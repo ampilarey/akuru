@@ -4983,6 +4983,31 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vb. Akuru Curriculum: a plan, nothing built (2026-11-28)
+
+The owner asked for a tool that makes course outlines in the CoC and MQA
+formats — for Akuru, and for others who pay — with every document filled
+from facts typed once, old outlines imported, and Claude or Gemini helping
+with the writing. They asked for thoughts, then for a plan, and said not to
+implement anything.
+- **`docs/CURRICULUM_PLAN.md`** (v0; named *Akuru Curriculum* by the owner, at
+  `/curriculum`, because it holds course documents as well as outlines): the shape (workspace → course →
+  modules; a format's documents are views of one record), the data, formats
+  and templates as data, the no-AI checks, Word and PDF output, import with
+  a person accepting every value, the assistant behind a domain contract
+  and off by default, payment through Commerce, risks, twelve decisions
+  with defaults, slices OM0–OM10.
+- **Written before any sample was seen.** Its field names are guesses. OM0
+  reads the owner's samples, proves the regulators' Word files can be
+  filled, and revises the plan before any code.
+- Bake & Grill's assistant (`ampilarey/Bakeandgrill`, read-only) was read
+  for how the key, the provider switch, the feature switches and the
+  failures are handled; the plan says what is taken from it and what
+  Akuru's rules 4 and 8 change.
+- **Waiting on the owner:** the samples (plan §14).
+
+Docs only. No code, no migration, no test.
+
 ## 5va. The running version is on every page (PW2, 2026-11-28)
 
 The owner asked how to see the app's version: after a pull there was no way
