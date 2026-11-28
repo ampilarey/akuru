@@ -22,7 +22,7 @@ This file governs every AI-assisted coding session in this repo. It encodes the 
 | `docs/NAME_TAGS_PLAN.md` | name tags and print products in the Bookstore: the owner's eight decisions (2026-10-12), the design model, the render path (HTML → Chrome PDF and watermarked proof), data, risks, slices NT0–NT7 |
 | `docs/PRINT_PRODUCTS_PLAN.md` | print products beyond name tags: the desk's A4 and name-tag assumptions audited (F1–F9 with their code), eleven decisions with defaults (2026-10-20), slices PP1–PP7 (sheet sizes, products, cards, stickers, photo prints, for a class and quotes, other vendors) |
 | `docs/BLOG_PLAN.md` | blogs in the Digital Library for students and full writers: the owner's decisions (2026-10-17), student vs writer rules, page customisation, checking before publishing, minors' consent and money, slices BL1–BL7 |
-| `docs/OUTLINE_MAKER_PLAN.md` | Outline Maker (course outlines and course documents in the CoC and MQA formats, for Akuru and for paying institutions): plan v0 written before any sample was seen (2026-11-28), twelve decisions with defaults, slices OM0–OM10 — **nothing is built; OM0 (read the owner's samples) comes first** |
+| `docs/CURRICULUM_PLAN.md` | Akuru Curriculum (course outlines and course documents in the CoC and MQA formats, for Akuru and for paying institutions): plan v0 written before any sample was seen (2026-11-28), twelve decisions with defaults, slices OM0–OM10 — **nothing is built; OM0 (read the owner's samples) comes first** |
 | `docs/PHASE_0_CHECKLIST.md`, `docs/S1_SPEC.md`, `docs/S2_SPEC.md`, `docs/S3_SPEC.md`, `docs/W1_SPEC.md` | per-phase build specs |
 | `STATUS.md` | what is done, in progress, next — UPDATE AFTER EVERY SLICE |
 | `docs/adr/` | architecture decision records |

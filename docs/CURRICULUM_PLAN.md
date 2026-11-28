@@ -1,4 +1,4 @@
-# Outline Maker — plan v0 (2026-11-28)
+# Akuru Curriculum — plan v0 (2026-11-28)
 
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
@@ -49,10 +49,29 @@ One sentence: **enter each fact once; every document is a view of it.**
 - **The assistant** drafts and checks wording. It is optional and can be
   switched off; nothing depends on it.
 
-Working name: **Outline Maker**. The e-learning engine already calls a
-course's lesson structure an "outline" (`Courses`, the outline editor), so
-the code must not reuse that word for its tables or routes: this plan uses
-the domain name `Curriculum` and the prefix `curriculum_`.
+**Name: Akuru Curriculum** (the owner, 2026-11-28: "its not only for
+outlines" — it holds the course documents too). One word everywhere: the
+domain `Curriculum`, the table prefix `curriculum_`, the address
+`/curriculum`. The e-learning engine already calls a course's lesson
+structure an "outline" (`Courses`, the outline editor), which is a second
+reason not to name this after outlines.
+
+### Where it lives
+
+Inside the Akuru app, as its own section — not a separate app or server.
+- **Code:** a domain of its own, `app/Domains/Curriculum`, beside the other
+  24. It shares sign-in, Commerce and the document renderer through their
+  contracts and reads no other domain's models.
+- **Public page:** `/curriculum` — what it is, the price, sign-up.
+- **The tool:** `/curriculum/…` after sign-in, as its own workspace in the
+  switcher beside Institute, School and Bookstore. Someone who holds only
+  this workspace sees only it.
+- **The office:** `/admin/curriculum` (formats, templates, usage) and a
+  *Curriculum* card on `/admin/settings`.
+- **One login.** Akuru staff use the account they have; an outside lecturer
+  signs up with a phone or email as a Bookstore customer does.
+- **Its own address later, if wanted:** `curriculum.akuru.edu.mv` on the
+  same app, the way the Bookstore's shop host works. Not at launch.
 
 ## 2. Who uses it
 
@@ -71,7 +90,7 @@ the domain name `Curriculum` and the prefix `curriculum_`.
 | PDF | `DocumentRendererInterface` (HTML → Chrome PDF), used for report cards and print proofs; Thaana and Arabic already render | Templates for each document type. |
 | Word files | Nothing writes `.docx` today | A second renderer behind the same kind of contract (§7). One new dependency. |
 | Payment | Commerce: wallet, BML card, webhook confirmation (rule 12) | A product to buy: download rights and assistant credits (§9). |
-| Settings on a screen | `config/office-knobs.php` and `/admin/settings` (ADR-047) | An *Outline Maker* card: prices, limits, assistant switches. |
+| Settings on a screen | `config/office-knobs.php` and `/admin/settings` (ADR-047) | A *Curriculum* card: prices, limits, assistant switches. |
 | An AI seam | `Pronunciation` keeps its model behind a domain contract, flagged off by default (rule 8) | A general assistant contract, modelled on Bake & Grill's (§6). |
 | Three languages | Phrase books in EN, DV, AR | The tool's screens in all three. Document *content* is in whatever language the lecturer types; see OD9. |
 

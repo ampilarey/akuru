@@ -4983,14 +4983,15 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
-## 5vb. Outline Maker: a plan, nothing built (2026-11-28)
+## 5vb. Akuru Curriculum: a plan, nothing built (2026-11-28)
 
 The owner asked for a tool that makes course outlines in the CoC and MQA
 formats — for Akuru, and for others who pay — with every document filled
 from facts typed once, old outlines imported, and Claude or Gemini helping
 with the writing. They asked for thoughts, then for a plan, and said not to
 implement anything.
-- **`docs/OUTLINE_MAKER_PLAN.md`** (v0): the shape (workspace → course →
+- **`docs/CURRICULUM_PLAN.md`** (v0; named *Akuru Curriculum* by the owner, at
+  `/curriculum`, because it holds course documents as well as outlines): the shape (workspace → course →
   modules; a format's documents are views of one record), the data, formats
   and templates as data, the no-AI checks, Word and PDF output, import with
   a person accepting every value, the assistant behind a domain contract
