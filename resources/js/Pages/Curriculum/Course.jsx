@@ -6,6 +6,7 @@ import Tabs from '../../Components/Curriculum/Tabs';
 import CheckList from '../../Components/Curriculum/CheckList';
 import DocumentPanel from '../../Components/Curriculum/DocumentPanel';
 import { Reviews, Versions } from '../../Components/Curriculum/CourseWork';
+import ImportPanel from '../../Components/Curriculum/ImportPanel';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
 
 /**
@@ -251,13 +252,15 @@ function CourseChecks({ checks, t, setTab }) {
     );
 }
 
-const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents', 'versions', 'reviews'];
+const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents', 'versions', 'reviews', 'import'];
 
-export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, can_edit: canEdit, options, t = {} }) {
+export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, assistant = [], imports = [], can_edit: canEdit, options, t = {} }) {
     const [tab, setTab] = useState(() => {
         const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
         return COURSE_TABS.includes(asked) ? asked : 'subjects';
     });
+    // The Import tab shows only while the assistant's import is offered, or once something was imported.
+    const showImport = assistant.includes('import') || imports.length > 0;
     const errors = checks ? checks.counts.error + checks.subjects.reduce((n, s) => n + s.counts.error, 0) : 0;
 
     return (
@@ -266,12 +269,13 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {course.qualification_type ? t[`qtype_${course.qualification_type}`] : ''}{course.mnqf_level ? ` · ${t.mnqf_level} ${course.mnqf_level}` : ''} · {t[`stage_${course.stage}`]}
             </p>
             <Link href="/curriculum/courses" className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm">{t.all_courses}</Link>
-            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['document', t.tab_course_document], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents], ['versions', t.tab_versions], ['reviews', work?.reviews?.some((r) => r.status === 'open') ? `${t.tab_reviews} (${work.reviews.filter((r) => r.status === 'open').length})` : t.tab_reviews]]} />
+            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['document', t.tab_course_document], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents], ['versions', t.tab_versions], ['reviews', work?.reviews?.some((r) => r.status === 'open') ? `${t.tab_reviews} (${work.reviews.filter((r) => r.status === 'open').length})` : t.tab_reviews], ...(showImport ? [['import', t.tab_import]] : [])]} />
             <section data-phone-main data-testid={`course-page-${tab}`}>
                 {tab === 'subjects' && <Subjects course={course} subjects={subjects} t={t} canEdit={canEdit} />}
                 {tab === 'details' && <Details course={course} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'objectives' && <Objectives course={course} objectives={objectives} t={t} canEdit={canEdit} />}
                 {tab === 'checks' && checks && <CourseChecks checks={checks} t={t} setTab={setTab} />}
+                {tab === 'import' && showImport && <ImportPanel course={course} imports={imports} offered={assistant.includes('import')} t={t} canEdit={canEdit} />}
                 {tab === 'versions' && work && <Versions course={course} work={work} t={t} canEdit={canEdit} />}
                 {tab === 'reviews' && work && <Reviews course={course} subjects={subjects} work={work} t={t} canEdit={canEdit} />}
                 {tab === 'document' && <DocumentFields course={course} fields={documentFields} parts={options.document_parts} t={t} canEdit={canEdit} />}

@@ -459,6 +459,17 @@ one per feature. Each failure becomes one plain sentence. Uploaded files
 are content to read, never instructions. The assistant is never given
 another workspace's text.
 
+*Settled in S8 (STATUS §5vr):* a Word file is given to the assistant as
+its text (paragraphs, and table rows as cells joined by " | ", in order;
+`Support\OutlineText`), never cut short: a file over 400,000 characters is
+refused. A PDF is given whole. One file holds one subject; a whole course
+is many files at once. The proposal (`Support\ImportSchema`) gives every
+value the passage it came from. On the review screen nothing starts ticked.
+The person ticks, corrects and saves, and a subject is made from the ticked
+values only, with no outcome links (those are chosen afterwards, as
+everywhere). An existing proposal can be reviewed with the assistant off;
+uploading needs it on.
+
 *Settled in S7 (ADR-052):* the key is typed on the curriculum office's
 assistant screen (`/admin/curriculum/assistant`, system admin) rather than
 on System Settings, beside the usage log. The switches and model names are
@@ -487,7 +498,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S5** | **Done 2026-12-03 (STATUS §5vo), D4 skipped until the owner's sample.** D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
 | **S6** | **Done 2026-12-03 (STATUS §5vp).** Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
 | **S7** | **Done 2026-12-03 (STATUS §5vq, ADR-052); waiting on the owner's key.** The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |
-| **S8** | Import: upload a `.docx` or `.pdf`, the assistant proposes values in the form's schema with the passage each came from, a person accepts or corrects each, then saves. A whole course as a batch. | An outline in the mixed layouts of §13's samples lands in the form with every value reviewable; nothing is saved without acceptance. |
+| **S8** | **Done 2026-12-03 (STATUS §5vr); off until the owner's key.** Import: upload a `.docx` or `.pdf`, the assistant proposes values in the form's schema with the passage each came from, a person accepts or corrects each, then saves. A whole course as a batch. | An outline in the mixed layouts of §13's samples lands in the form with every value reviewable; nothing is saved without acceptance. |
 | **S9** | Draft a field; improve wording; check (outcomes and lesson objectives behavioural and measurable, Bloom's verbs for the level, content that belongs to another field); translate sections for D5; consistency across a course. | Each returns a suggestion a person must accept; none writes to the record itself. |
 | **S10** | Payment through Commerce (wallet or BML; unlock on the **webhook** only, rule 12): pay per course per year to download, an assistant allowance, top-ups; watermarked previews when unpaid; public page `/curriculum` and sign-up; usage page; office overview and prices. | A workspace other than Akuru's cannot download until the webhook confirms; a refund locks it again. |
 | **S11** | MQA's published two-part Programme Accreditation document for institutions outside MNU: the institution's own sections typed once per workspace, the programme part, and D4. | Structure test against the published sequence (`CURRICULUM_PLAN.md` §3a). |

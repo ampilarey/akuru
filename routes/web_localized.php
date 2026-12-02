@@ -1018,6 +1018,11 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('reviews/{review}/status', [$work, 'reviewStatus'])->name('curriculum.reviews.status')->whereNumber('review')->middleware('throttle:60,1,curriculum-reviews');
         Route::post('courses/{course}/rounds', [$work, 'createRound'])->name('curriculum.courses.rounds.store')->whereNumber('course')->middleware('throttle:20,1,curriculum-rounds');
         Route::post('rounds/items/{item}/done', [$work, 'roundDone'])->name('curriculum.rounds.done')->whereNumber('item')->middleware('throttle:120,1,curriculum-rounds');
+        $imports = \App\Domains\Curriculum\Http\Controllers\ImportController::class;
+        Route::post('courses/{course}/imports', [$imports, 'store'])->name('curriculum.courses.imports.store')->whereNumber('course')->middleware('throttle:10,1,curriculum-imports');
+        Route::get('imports/{import}', [$imports, 'show'])->name('curriculum.imports.show')->whereNumber('import');
+        Route::post('imports/{import}/accept', [$imports, 'accept'])->name('curriculum.imports.accept')->whereNumber('import')->middleware('throttle:30,1,curriculum-imports');
+        Route::post('imports/{import}/discard', [$imports, 'discard'])->name('curriculum.imports.discard')->whereNumber('import')->middleware('throttle:30,1,curriculum-imports');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-limits');

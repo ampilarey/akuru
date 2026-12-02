@@ -187,6 +187,7 @@ return [
     'curriculum_round_subject' => \App\Domains\Curriculum\Models\CurriculumRoundSubject::class,
     'curriculum_round' => \App\Domains\Curriculum\Models\CurriculumRound::class,
     'curriculum_assistant_run' => \App\Domains\Curriculum\Models\CurriculumAssistantRun::class,
+    'curriculum_import' => \App\Domains\Curriculum\Models\CurriculumImport::class,
     'curriculum_review' => \App\Domains\Curriculum\Models\CurriculumReview::class,
     'vendor_newsletter_subscriber' => \App\Domains\Bookshop\Models\VendorNewsletterSubscriber::class,
     'quote_request' => \App\Domains\Bookshop\Models\QuoteRequest::class,
