@@ -190,6 +190,28 @@ instruction paragraphs, then:
 | Signatories | Head of Department, Head of Faculty or Centre, each with a date | blank lines |
 | **Annex 1** (revised courses only) | The old structure beside the new, semester by semester, then electives: code, name, pre-requisite, credit points on each side, *Any changes?* and *Rationale and justification* | two versions of the course structure (§10) |
 
+*Corrected and settled in S5 (STATUS §5vo):*
+- **Parts B, C, D (beyond entry criteria) and E had no screen.** S2 built
+  the columns but no form, so S5 adds a *Course document* tab on the course
+  for them (`Support\CourseDocumentFields`: one list read by the form, its
+  validation and D3).
+- **Wording to check against a sample:** the five instruction paragraphs,
+  Part E's six confirmations (a)–(f) and its two monitoring yes/no lines,
+  and Part F's lines (27 in the six groups, each answered from the checks
+  where a check decides it) were written from this spec, not copied from
+  the owner's samples (§13). The owner should compare them with one sample.
+- **Annex 1** needs two versions of the structure and arrives with S6.
+- **The zip** holds Word files only (D3, and each subject's D1 and D2 in a
+  folder per subject), so a large course does not wait on a PDF per file;
+  each PDF is made from its own tab.
+- **D2** answers ✔ lines Yes or No with a remark for each No; the rest
+  stay blank. D2, D3 and the zip are refused while the course or any
+  subject shows an error, as D1 is.
+- **Known PDF-only gap:** Chrome can leave a long table's title and heading
+  rows at the foot of a page (they repeat at the top of the next). Word
+  keeps them with the table. Neither `break-after` on `thead` nor a kept
+  first row group changed it.
+
 Rules the form states: a subject's credit points are one of **3, 6, 9, 10,
 12, 15, 18, 20, 30, 60**; a new subject's code is given by the Registrar,
 so a subject may have no code yet (print the level placeholder the user
@@ -443,7 +465,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S2** | **Done 2026-12-03 (STATUS §5vl).** Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
 | **S3** | **Done 2026-12-03 (STATUS §5vm).** The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
 | **S4** | **Done 2026-12-03 (STATUS §5vn, ADR-051); waiting on the owner's look beside a sample.** D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
-| **S5** | D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
+| **S5** | **Done 2026-12-03 (STATUS §5vo), D4 skipped until the owner's sample.** D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
 | **S6** | Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
 | **S7** | The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |
 | **S8** | Import: upload a `.docx` or `.pdf`, the assistant proposes values in the form's schema with the passage each came from, a person accepts or corrects each, then saves. A whole course as a batch. | An outline in the mixed layouts of §13's samples lands in the form with every value reviewable; nothing is saved without acceptance. |

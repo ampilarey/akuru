@@ -1,10 +1,11 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import AppShell from '../../Layouts/AppShell';
 import FormErrors from '../../Components/FormErrors';
 import Tabs from '../../Components/Curriculum/Tabs';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
 import CheckList from '../../Components/Curriculum/CheckList';
+import DocumentPanel from '../../Components/Curriculum/DocumentPanel';
 
 /**
  * Akuru Curriculum S2: one subject's record (CURRICULUM_BUILD_SPEC §5) — its
@@ -281,49 +282,6 @@ function Texts({ subject, texts, options, t, canEdit }) {
 
 const SUBJECT_TABS = ['weeks', 'outcomes', 'details', 'assessment', 'texts', 'checks', 'documents'];
 
-function Documents({ subject, documents, errors, t, canEdit, onChecks }) {
-    const [busy, setBusy] = useState(null);
-    const page = usePage();
-    const make = (format) => router.post(`/curriculum/subjects/${subject.id}/documents`, { format }, { preserveScroll: true, onStart: () => setBusy(format), onFinish: () => setBusy(null) });
-    const problem = page.props.errors?.document;
-
-    return (
-        <div data-testid="subject-documents">
-            <p className="mb-3 text-sm text-gray-600">{t.documents_intro}</p>
-            {problem && <p className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-sm" role="alert" data-testid="document-error">{problem}</p>}
-            <div className="mb-6 rounded-lg border bg-white p-4">
-                <h2 className="mb-2 font-semibold">{t.document_d1}</h2>
-                {errors > 0 ? (
-                    <div className="rounded border border-red-300 bg-red-50 p-3 text-sm" data-testid="documents-blocked">
-                        <p>{fill(t.document_blocked_short, { count: errors })}</p>
-                        <button type="button" className="btn-secondary mt-2 min-h-[2.75rem]" onClick={onChecks}>{t.tab_checks}</button>
-                    </div>
-                ) : canEdit ? (
-                    <div className="flex flex-col gap-2 sm:flex-row">
-                        <button type="button" className="btn-primary min-h-[2.75rem]" disabled={busy !== null} onClick={() => make('docx')} data-testid="make-docx">{t.make_docx}</button>
-                        <button type="button" className="btn-secondary min-h-[2.75rem]" disabled={busy !== null} onClick={() => make('pdf')} data-testid="make-pdf">{t.make_pdf}</button>
-                    </div>
-                ) : <p className="text-sm text-gray-600">{t.documents_read_only}</p>}
-            </div>
-            <h2 className="mb-2 text-lg font-semibold">{t.documents_made}</h2>
-            {documents.length === 0 ? <p className="rounded border bg-white p-3 text-sm text-gray-600" data-testid="documents-none">{t.documents_none}</p> : (
-                <table className="table-stack w-full text-sm">
-                    <thead><tr><th className="text-start">{t.col_document}</th><th className="text-start">{t.col_format}</th><th className="text-start">{t.col_made}</th><th /></tr></thead>
-                    <tbody>
-                        {documents.map((d) => (
-                            <tr key={d.id} className="border-t" data-testid={`document-${d.id}`} data-format={d.format}>
-                                <td data-label={t.col_document}>{t.document_d1}</td>
-                                <td data-label={t.col_format}>{d.format === 'pdf' ? 'PDF' : 'Word'} · <bdi dir="ltr">{Math.max(1, Math.round(d.size / 1024))} KB</bdi></td>
-                                <td data-label={t.col_made}><bdi dir="ltr">{d.created_at}</bdi></td>
-                                <td data-label={t.download}><a href={`/curriculum/documents/${d.id}`} className="btn-secondary inline-flex min-h-[2.75rem] items-center" data-testid={`document-download-${d.id}`}>{t.download}</a></td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            )}
-        </div>
-    );
-}
 const startTab = (tabs, fallback) => {
     const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
     return tabs.includes(asked) ? asked : fallback;
@@ -346,7 +304,10 @@ export default function Subject({ subject, course, objectives = [], siblings = [
                 {tab === 'weeks' && <Weeks subject={subject} weeks={weeks} outcomes={outcomes} totals={totals} t={t} canEdit={canEdit} />}
                 {tab === 'assessment' && <Assessments key={assessments.map((a) => a.id).join()} subject={subject} assessments={assessments} outcomes={outcomes} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'checks' && checks && <><p className="mb-3 text-sm text-gray-600">{t.checks_intro}</p><CheckList checks={checks} t={t} go={go} /></>}
-                {tab === 'documents' && <Documents subject={subject} documents={documents} errors={errors} t={t} canEdit={canEdit} onChecks={() => setTab('checks')} />}
+                {tab === 'documents' && (
+                    <DocumentPanel url={`/curriculum/subjects/${subject.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_intro} t={t} testid="subject-documents"
+                        kinds={[{ type: 'D1', label: t.document_d1, formats: ['docx', 'pdf'] }, { type: 'D2', label: t.document_d2, about: t.document_d2_about, formats: ['docx', 'pdf'] }]} />
+                )}
                 {tab === 'texts' && <Texts key={texts.map((x) => x.id).join()} subject={subject} texts={texts} options={options} t={t} canEdit={canEdit} />}
             </section>
         </AppShell>

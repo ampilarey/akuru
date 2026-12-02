@@ -1,7 +1,8 @@
 <?php
 
-use App\Domains\Curriculum\Actions\Workspace\SubjectDocumentAction;
+use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Documents\HtmlWriter;
+use App\Domains\Curriculum\Enums\DocumentType;
 use App\Domains\Curriculum\Models\CurriculumDocument;
 use App\Domains\Curriculum\Models\CurriculumMember;
 use App\Domains\Curriculum\Models\CurriculumSubject;
@@ -170,7 +171,7 @@ it('writes the PDF from the same tree: the same labels in the same order, headin
         ->and($printed[0])->toContain('<thead>')->toContain('dir="rtl"')->toContain('class="dv" lang="dv"')->toContain('class="ar" lang="ar"');
 
     // The Word file and the PDF are written from one tree: their texts are the same, paragraph for paragraph.
-    $tree = app(SubjectDocumentAction::class)->tree(curScope($workspace, $owner), $subject->id);
+    $tree = app(DocumentsAction::class)->subjectTree(curScope($workspace, $owner), $subject->id, DocumentType::SubjectOutline);
     $word = array_values(array_filter(d1Paragraphs(d1Parts(app(\App\Domains\Curriculum\Contracts\WordWriter::class)->write($tree))['word/document.xml']), fn ($t) => $t !== ''));
     $html = new DOMDocument;
     @$html->loadHTML('<?xml encoding="utf-8"?>'.(new HtmlWriter)->write($tree));

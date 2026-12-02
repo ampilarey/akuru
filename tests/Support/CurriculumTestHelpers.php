@@ -62,7 +62,8 @@ function curCourse(User $owner): CurriculumCourse
  */
 function curCleanSubject(User $owner, CurriculumCourse $course, array $data = []): CurriculumSubject
 {
-    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/subjects", $data + ['name' => 'ތަޙުޤީޤުގެ އުސޫލު', 'code' => 'SYN701', 'credits' => 15, 'semester' => 1, 'kind' => 'core'])->assertSessionHasNoErrors();
+    // A refusal by the rate limit carries no errors either: insist on the redirect back.
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/subjects", $data + ['name' => 'ތަޙުޤީޤުގެ އުސޫލު', 'code' => 'SYN701', 'credits' => 15, 'semester' => 1, 'kind' => 'core'])->assertSessionHasNoErrors()->assertRedirect();
     $subject = CurriculumSubject::query()->where('course_id', $course->id)->latest('id')->firstOrFail();
     curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}", [
         'name' => $subject->name, 'code' => $subject->code, 'credits' => 15, 'learning_hours' => 150, 'contact_hours' => 60,
