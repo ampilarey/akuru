@@ -4983,6 +4983,30 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vi. Akuru Curriculum: a build spec an implementer can start from (2026-12-03)
+
+The owner asked whether the plan is complete enough for another model to
+start implementing. It was not: the plan grew in six layers with
+corrections, its early sections were out of date, and it named documents
+without their fields. So:
+- **`docs/CURRICULUM_BUILD_SPEC.md`** (v1) is the brief to build from, and
+  wins over the plan. It holds the five documents with their exact
+  sections and labels (the CoC subject outline, the subject approval form,
+  the course document; the MQA-layout outline provisional), 27 checks with
+  severities and an acceptance test, every table with its columns, how
+  rendering works (one neutral tree, a Word writer and a PDF writer, so
+  the two cannot differ), which repository tests will bite, slices S0–S11
+  each with what "done" means, and what waits on the owner.
+- The sample Word files' page setup, fonts and right-to-left flags were
+  read for it: A4, Faruma and Traditional Arabic, tables with merged
+  cells; several samples carry no direction flags at all.
+- `docs/CURRICULUM_PLAN.md` is now marked as the history.
+- **What can start now:** S0 (the Word proof), then S1–S4 and S6. **What
+  waits:** the MQA-layout outline (the owner will send a sample later) and
+  prices.
+
+Docs only. Nothing is built.
+
 ## 5vh. Akuru Curriculum: two layouts of the subject outline (2026-12-02)
 
 The owner corrected plan v1 the same day: **the subject outline for CoC and
