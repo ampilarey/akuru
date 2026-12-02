@@ -331,9 +331,12 @@ both take that tree. The PDF is the HTML through the existing
 neither writer reads the database.
 
 The Word writer sits behind `Curriculum\Contracts\WordWriter` (rule 4).
-PhpWord is the candidate library; S0 decides. If PhpWord's right-to-left
-or merged-cell support falls short, write the WordprocessingML parts
-directly — a `.docx` is a zip of XML and the tree is small.
+**S0 decided (ADR-048): the WordprocessingML parts are written directly,
+with no library.** The tree and both writers were proven in
+`scripts/curriculum/s0/Documents`; S4 moves them into the domain. Known
+gaps for S4: repeat a table's header rows on each page (`w:tblHeader`,
+HTML `<thead>`), keep a table's shaded title row with its first rows, and
+size narrow columns so header words do not break.
 
 **Screens.** Inertia + React in `AppShell`, phone-first at 390 px
 (`docs/MOBILE_FIRST.md`), three phrase books' worth of strings in a new
@@ -390,7 +393,7 @@ STATUS.md entry, and an ADR where a decision is made.
 
 | # | Delivers | Done when |
 |---|---|---|
-| **S0** | **The Word proof.** No product code, no migration. A script in the scratch area builds one subject outline (§5) from hard-coded synthetic content in Thaana, Arabic and English, as `.docx` and PDF, through a first version of the tree and both writers. | The `.docx` is valid (opens in LibreOffice headless and converts without error); Thaana and Arabic read right to left with Latin codes and digits in place; merged cells and shaded header rows are right; the PDF matches. **Send both files to the owner and wait for "it opens correctly in Word"** — only Word on the owner's machine settles it. Record the result and the library decision in STATUS.md. If it cannot be made right, stop and say so. |
+| **S0** | **The Word proof — done 2026-12-02 (STATUS §5vj, ADR-048).** No product code, no migration. A script in the scratch area builds one subject outline (§5) from hard-coded synthetic content in Thaana, Arabic and English, as `.docx` and PDF, through a first version of the tree and both writers. | The `.docx` is valid (opens in LibreOffice headless and converts without error); Thaana and Arabic read right to left with Latin codes and digits in place; merged cells and shaded header rows are right; the PDF matches. **Send both files to the owner and wait for "it opens correctly in Word"** — only Word on the owner's machine settles it. Record the result and the library decision in STATUS.md. If it cannot be made right, stop and say so. |
 | **S1** | The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, an empty home screen. Akuru's own workspace created by a seeder for local and test data only. ADR for OD10. | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
 | **S2** | Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
 | **S3** | The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
