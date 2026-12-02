@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** The course record (CURRICULUM_BUILD_SPEC §10): what MQA calls the programme. */
 class CurriculumCourse extends Model
 {
-    protected $fillable = ['workspace_id', 'title', 'short_name', 'faculty', 'department', 'mnqf_level', 'qualification_type', 'study_modes', 'delivery_modes', 'duration', 'start_term', 'leader', 'replaces', 'students_transfer', 'rationale', 'demand', 'entry_general', 'entry_alternative', 'subject_relationships', 'based_on', 'advanced_standing', 'benchmarks', 'support', 'monitoring', 'issues', 'staff', 'part_time_share', 'external', 'consultation', 'confirmations', 'summary_answers', 'stage', 'accredited_on', 'accreditation_ends_on', 'created_by'];
+    protected $fillable = ['workspace_id', 'title', 'short_name', 'faculty', 'department', 'mnqf_level', 'qualification_type', 'study_modes', 'delivery_modes', 'duration', 'start_term', 'leader', 'replaces', 'students_transfer', 'rationale', 'demand', 'entry_general', 'entry_alternative', 'subject_relationships', 'based_on', 'advanced_standing', 'benchmarks', 'support', 'monitoring', 'issues', 'staff', 'part_time_share', 'external', 'consultation', 'confirmations', 'summary_answers', 'mqa', 'stage', 'accredited_on', 'accreditation_ends_on', 'created_by'];
 
     protected function casts(): array
     {
@@ -21,6 +21,7 @@ class CurriculumCourse extends Model
             'leader' => 'array',
             'students_transfer' => 'boolean',
             'demand' => 'array',
+            'mqa' => 'array',
             'advanced_standing' => 'array',
             'benchmarks' => 'array',
             'monitoring' => 'array',

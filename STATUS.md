@@ -4983,6 +4983,56 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vu. Akuru Curriculum S11: MQA's programme document (2026-12-03)
+
+The twelfth and last slice of `docs/CURRICULUM_BUILD_SPEC.md` (ADR-054).
+**D4, the module outline in MQA's layout, is not built: it waits for the
+owner's sample.**
+- **D6, MQA's Programme Accreditation document**, in the published sequence:
+  - a cover;
+  - **Part A, the institution:** A1 capacity and management, A2 coordinator
+    and teaching staff, A3 assessment policies, A4 withdrawal and refund;
+  - **Part B, the programme:** B1 admission, B2 advanced standing, B3
+    description, B4 e-learning readiness, B5 a landscape grid mapping each
+    module's outcomes to the five descriptor domains, B6 the summary table
+    with totals, B7 the module list ("attached separately" until D4).
+
+  It comes as Word and PDF from the course's Documents tab, gated by the
+  checks like D3, and stamped as a preview for an unpaid paying workspace
+  (S10).
+- **Part A** is typed once per workspace on `/curriculum/institution`
+  (eighteen sections), reached from Limits and the course's MQA tab.
+- **Part B:** the record supplies most of it. The course's **MQA tab**
+  holds the five fields the record lacks, and says how many Part A
+  sections are still empty.
+- Everything shows only while the workspace has the MQA layout on (Limits).
+- Data: `curriculum_institution_sections`; `curriculum_courses.mqa`
+  (additive migration `2026_12_03_000009`).
+
+**Tests:** `CurriculumMqaTest` (5).
+- Off: no tab, 404s, D6 refused.
+- Part A is shared by every course and Part B is per course. Unknown keys
+  are dropped. A reviewer reads but cannot write; another workspace is out.
+- D6 follows the published sequence label by label, and carries Thaana.
+  The grid's ticks equal the outcomes' domains; the totals read 60 and 600;
+  a landscape section; the PDF goes through the HTML writer; the download
+  name is `…-d6-mqa-programme.docx`.
+- A course with an error is stopped.
+- Three languages.
+
+**Walk:** `curriculum-mqa.mjs` (new, in `all.mjs`), at 390 px under /dv,
+**11/11**.
+- No MQA tab while the layout is off. Saving it on in Limits shows the
+  link to Part A.
+- Part A starts on the first screen in four groups, right to left. Two
+  sections are typed and counted.
+- The MQA tab says sixteen are empty and saves the medium of instruction.
+- Documents offers D6, stopped by the checks like D3.
+- /en reads left to right. Every control is thumb-sized and nothing scrolls
+  sideways.
+
+**Owner:** send one module outline in MQA's layout to unblock D4.
+
 ## 5vt. Akuru Curriculum S10: payment, the public page and sign-up (2026-12-03)
 
 The eleventh slice of `docs/CURRICULUM_BUILD_SPEC.md` (ADR-053). **Nothing

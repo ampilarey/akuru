@@ -38,6 +38,7 @@ export default function Limits({ limits, defaults, ranges, mqa, can_edit: canEdi
                     <input type="checkbox" checked={!!form.data.mqa} disabled={!canEdit} onChange={(e) => form.setData('mqa', e.target.checked)} data-testid="limit-mqa" />
                     <span>{t.limit_mqa}</span>
                 </label>
+                {mqa && <Link href="/curriculum/institution" className="btn-secondary inline-flex min-h-[2.75rem] items-center text-sm sm:col-span-2 sm:justify-self-start" data-testid="open-institution">{t.mqa_institution_title}</Link>}
                 <div className="sm:col-span-2">
                     {canEdit
                         ? <button type="submit" className="btn-primary min-h-[2.75rem] w-full sm:w-auto" disabled={form.processing} data-testid="limits-save">{t.save}</button>

@@ -23,10 +23,12 @@ class DocumentController extends CurriculumController
     public function storeCourse(Request $request, int $course): RedirectResponse
     {
         $scope = $this->authorizeCurriculum($request, 'edit');
-        $data = $request->validate(['format' => ['required', 'in:docx,pdf,zip']]);
-        $data['format'] === 'zip'
-            ? app(DocumentsAction::class)->makePack($scope, $course)
-            : app(DocumentsAction::class)->makeCourse($scope, $course, $data['format']);
+        $data = $request->validate(['format' => ['required', 'in:docx,pdf,zip'], 'type' => ['nullable', 'in:D3,D6,ZIP']]);
+        match (true) {
+            $data['format'] === 'zip' => app(DocumentsAction::class)->makePack($scope, $course),
+            ($data['type'] ?? null) === 'D6' => app(DocumentsAction::class)->makeMqa($scope, $course, $data['format']),
+            default => app(DocumentsAction::class)->makeCourse($scope, $course, $data['format']),
+        };
 
         return back()->with('success', __('curriculum.document_made'));
     }

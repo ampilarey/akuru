@@ -32,4 +32,5 @@ return [
     'resources/js/Pages/Website/CourseCategories.jsx' => 'one field: add a category',
     'resources/js/Pages/Website/Events/Show.jsx' => 'an event editor',
     'resources/js/Pages/Website/NewsCategories.jsx' => 'one field: add a category',
+    'resources/js/Pages/Curriculum/Institution.jsx' => 'Curriculum S11: the form is the page — Part A of the MQA document, one record per workspace, edited in place; there is no list.',
 ];

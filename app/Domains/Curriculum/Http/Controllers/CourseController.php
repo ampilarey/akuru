@@ -8,6 +8,7 @@ use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
 use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Actions\Workspace\ImportAction;
 use App\Domains\Curriculum\Actions\Workspace\ListMembersAction;
+use App\Domains\Curriculum\Actions\Workspace\MqaAction;
 use App\Domains\Curriculum\Actions\Workspace\ReviewsAction;
 use App\Domains\Curriculum\Actions\Workspace\RoundsAction;
 use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
@@ -69,6 +70,7 @@ class CourseController extends CurriculumController
             'assistant' => app(AssistantAction::class)->offered($scope),
             // S10: whether this course's documents come out final, or as marked previews.
             'billing' => ['final' => app(BillingAction::class)->mayFinalise($scope, $course)],
+            'mqa' => app(MqaAction::class)->on($scope) ? ['fields' => app(MqaAction::class)->programme($scope, $course), 'missing' => app(MqaAction::class)->missing($scope)] : null,
             // S8: old outlines being read into this course.
             'imports' => app(ImportAction::class)->list($scope, $course),
             'work' => [
