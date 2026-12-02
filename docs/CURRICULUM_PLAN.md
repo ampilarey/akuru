@@ -1,4 +1,4 @@
-# Akuru Curriculum — plan v0 (2026-11-28)
+# Akuru Curriculum — plan v0.1 (2026-12-02)
 
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
@@ -16,6 +16,11 @@
 > was written **before any sample was seen**, so every field name in §4 is a
 > working guess. Slice OM0 replaces the guesses with what the samples say,
 > and the plan is revised before OM1 starts.
+
+> **v0.1 (2026-12-02):** the owner asked that MQA's website be read. §3a
+> records what MQA's own published documents say; it replaced several
+> guesses and added a level the first draft missed (facts about the
+> institution). The CoC format is still unseen.
 
 Written against `main` at `f88b5c9` (#854). Names of existing code were read
 from the tree. The Bake & Grill notes in §6 were read from
@@ -100,6 +105,97 @@ works with it off (rule 8); access to anything paid depends on the BML
 webhook, never the return page (rule 12); every pseudo-polymorphic column
 registers its alias (ADR-005).
 
+## 3a. What MQA publishes (read 2026-12-02 from mqa.gov.mv)
+
+Read: the site's pages, and three documents in full text — *Guidelines for
+Programme Accreditation* (Guideline No. 2022/G-39, 17 October 2022), *The
+Maldives National Qualifications Framework* (V2.2, effective 1 January
+2017) and *Entry Criteria for MNQF Qualifications*. Not yet read: the
+Regulation for Programme Accreditation (R-77/2022), the application form,
+the Policy for Student Enrolment and Teaching (G-6/2022) and the e-learning
+guidelines. OM0 reads those.
+
+**MQA's words for things.** What Akuru calls a course, MQA calls a
+**programme**; approval is **Programme Accreditation** (the name changed
+from *Programme Approval* on 16 May 2022). The thing submitted is the
+**Programme Accreditation document**, with an application form. A programme
+is made of **modules or units**, each with a **module outline**. So the
+plan's reading (OD1) holds: one programme, several module outlines.
+
+**The document's structure is published**, in Chapter 2 of the guidelines.
+It has two parts, and applicants are asked to "follow the sequence":
+- **Part A — the institution:** capacity and management (introduction,
+  organisation, facilities, internal quality assurance); the programme
+  coordinator and teaching staff (minimum number, minimum qualifications,
+  the ratio of PhDs and Master's, workload, appraisal, student evaluation);
+  general assessment policies (processes, proctoring, reporting progress,
+  graduation requirements, academic misconduct); student withdrawal and
+  refund policies.
+- **Part B — the programme:** admission (general and alternative entry,
+  language); advanced standing; programme description (goals, outcomes, how
+  it was developed, mode of study, delivery modality, medium of
+  instruction); e-learning readiness where it applies; a mapping grid of
+  every module's learning outcomes to the framework's level descriptors; a
+  programme summary table; the module outlines.
+
+**A module outline has eleven sections** (11.1–11.11): name and short
+description; code; credits, learning hours and contact hours; delivery
+modality (with why, and each delivery site); minimum qualification and
+experience of lecturers; pre-requisites; co-requisites; expected learning
+outcomes (with why the teaching method suits them); curricula content as a
+weekly table (week, topics, pedagogy, credits, learning hours, contact
+hours); assessment methods and grading criteria (with why each suits the
+outcomes); reference materials.
+
+**Rules that can be checked by the tool without AI:**
+- One credit is 10 learning hours.
+- Contact hours are expected to be half of learning hours for Certificate 1
+  to 3, and a third for Certificate 4 and above.
+- A semester is at least 15 weeks.
+- Each level has minimum credits (MNQF §5.4): Certificate I 10, II 30,
+  III 40; Certificate IV and Diploma 120 with 90 at the level; Advanced
+  Diploma 240; Bachelor's 360; and so on up the ten levels.
+- The level descriptors have five domains (knowledge and understanding;
+  practice; generic cognitive skills; communication, ICT and numeracy;
+  autonomy, accountability and working with others). The mapping grid marks
+  each outcome against them.
+- Entry criteria per level are published and can be offered as the default
+  text for a programme at that level.
+- Accreditation lasts five years; renewal is applied for at least six
+  months before it ends.
+
+**What this changes in the plan:**
+1. **A third level of facts: the institution.** Part A is the same in every
+   programme document an institution submits. It is typed once per
+   workspace and reused. §4 gains `curriculum_institution_sections`.
+2. **MQA does not publish a Word template.** Only PDFs are offered; the
+   guidelines describe the sequence and give three table layouts. So for
+   MQA the tool builds the document from the published structure. The
+   "fill the regulator's own Word file" approach in §7 applies only where a
+   regulator supplies one — which may be the case for CoC.
+3. **The checks in §5 become specific** (the list above), and the framework
+   itself — levels, minimum credits, descriptor domains, entry criteria —
+   is reference data the office maintains, with a version.
+4. **Renewal dates.** A programme records when it was accredited; the tool
+   reminds the workspace before the six-month point.
+5. **Copyright is an accreditation criterion.** The guidelines say the
+   document "must be an authentic work done by the applicant" and that one
+   infringing another institution's work is denied. So: an import is only
+   of the workspace's own documents (the upload screen says so and asks for
+   confirmation); no content ever crosses workspaces; the assistant is
+   never shown another workspace's text; and its drafts are suggestions a
+   person rewrites and owns.
+6. **How a submission is made is not stated** on the site ("via the set
+   arrangements"); no portal or file format was found. The owner knows
+   this from practice (§14).
+7. **Akuru's own field has its own standard:** *Minimum Standards in
+   Educational Programs of Qur'anic Knowledge* (version 15.06.2025). OM0
+   reads it, since Akuru's programmes fall under it.
+
+**"Committee on Courses" does not appear on MQA's site** in any page read.
+It is presumably another body's or an institution's own committee with its
+own format. The plan needs to know whose it is (§14).
+
 ## 4. The data (provisional until OM0)
 
 All additive. One table per kind of fact, plus one open table for the fields
@@ -108,12 +204,14 @@ only one format asks for, so a new format field never needs a migration.
 | Table | Holds |
 |---|---|
 | `curriculum_workspaces`, `curriculum_members` | The institution, its people and their role (owner, editor, reviewer). |
-| `curriculum_courses` | Title, awarding body, level, credits, duration, mode of delivery, entry requirements, language of instruction, status. |
-| `curriculum_modules` | Code, title, credits, contact and self-study hours, semester, prerequisites, aim, teaching methods. |
+| `curriculum_institution_sections` | The institution's own facts and policies (MQA's Part A): typed once per workspace, used in every programme document. |
+| `curriculum_frameworks` | Reference data the office maintains, versioned: the levels, minimum credits, descriptor domains and default entry criteria. |
+| `curriculum_courses` | The programme: title, level, credits, duration, mode of study, delivery modality, medium of instruction, entry and alternative entry, advanced standing, goals, how it was developed, accreditation date and expiry, status. |
+| `curriculum_modules` | Code, name, short description, credits, learning and contact hours, semester, delivery modality and sites, lecturers' minimum qualification, pre- and co-requisites. |
 | `curriculum_outcomes` | Learning outcomes, ordered, for a course or a module. |
-| `curriculum_topics` | Topics and subtopics as a tree, with week and hours. |
+| `curriculum_topics` | Topics and subtopics as a tree, with week, pedagogy, credits, learning and contact hours (MQA's weekly table). |
 | `curriculum_assessments` | Type, weight, week, description. |
-| `curriculum_links` | Which outcome each topic and each assessment serves (the mapping tables most formats repeat). |
+| `curriculum_links` | Which outcome each topic and each assessment serves, and which level descriptor domains each outcome meets (MQA's mapping grid). |
 | `curriculum_references` | Reading list entries, structured (author, year, title, publisher). |
 | `curriculum_staff` | People named on documents, with qualifications. |
 | `curriculum_extra_values` | A value for a field one format needs and the tables above do not carry, by field key. |
@@ -141,9 +239,12 @@ the date it takes effect and a free-text intake or year. OD10 records this.
   office uploads the new template as a new version. Old documents keep the
   version they were made with; new ones use the latest.
 - **Checks that need no AI** run before every download and are shown as a
-  list, each linked to the field: assessment weights add to 100; hours add
-  to the credit value; weeks are continuous; every outcome is assessed;
-  every topic serves an outcome; required fields are filled. These are
+  list, each linked to the field: MQA's own rules from §3a (ten learning
+  hours a credit, the contact-hour share for the level, fifteen-week
+  semesters, the level's minimum credits, module credits adding to the
+  programme's); assessment weights add to 100; weeks are continuous; every
+  outcome is assessed and mapped to a descriptor domain; every topic serves
+  an outcome; required fields are filled. These are
   cheap, exact and catch most of what makes a regulator send a form back.
 
 ## 6. The assistant (Claude or Gemini)
@@ -257,6 +358,7 @@ A whole course can be imported as a batch: several files, one review queue.
 
 | Risk | What the plan does about it |
 |---|---|
+| A paying workspace uploads another institution's document | MQA denies accreditation for copied work (§3a). The upload asks the person to confirm the document is their institution's own; nothing crosses workspaces. |
 | The formats differ more than "mostly the same" | OM0 maps both field by field before any table is made. The open `extra_values` table absorbs the differences. |
 | A regulator's Word layout cannot be filled reliably | OM0 proves it on the real files. The fallback is a rebuilt layout, shown to the owner beside the original before it is accepted. |
 | Import puts a wrong value in a regulator's document | Nothing is saved without a person accepting it; each value shows its source passage. |
@@ -304,10 +406,15 @@ if updating old outlines is the urgent need, OM6 and OM7 move ahead of OM5.
 
 ## 14. What the owner provides
 
-1. **Samples**, as Word files where they exist: the blank CoC format, the
-   blank MQA format, one or two filled examples of each, and each course
-   document meant by "course documents". Sent as files, not pasted.
-2. **Which output each regulator accepts** (Word, PDF, or a portal).
+1. **Whose format "CoC" is.** MQA's site does not mention a Committee on
+   Courses. Which body is it, and does it supply a Word form?
+2. **Samples**, as Word files where they exist: the CoC format, one or two
+   of Akuru's own submitted documents for CoC and for MQA (an accredited
+   programme's document is the best sample there is), and each course
+   document meant by "course documents". Sent as files, not pasted. MQA's
+   blank structure is no longer needed: it is published (§3a).
+   **How a submission reaches each body** in practice: email, a portal, on
+   paper; Word or PDF.
 3. **Answers to §12**, or silence, which takes the defaults.
 4. **An API key** from Anthropic or Google when OM6 is reached, typed on the
    settings screen. Never sent in chat.

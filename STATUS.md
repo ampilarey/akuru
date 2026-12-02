@@ -4983,6 +4983,29 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vc. Akuru Curriculum: MQA's own documents read into the plan (2026-12-02)
+
+The owner asked that mqa.gov.mv be read before the plan is taken further.
+Read: the site's pages and, in full text, the *Guidelines for Programme
+Accreditation* (2022/G-39), the MNQF (V2.2) and the entry criteria.
+`docs/CURRICULUM_PLAN.md` is v0.1, with a new §3a:
+- MQA publishes the programme document's structure: Part A (the
+  institution), Part B (the programme) and eleven sections per module
+  outline. The plan's guesses are replaced by it.
+- **Institution facts are a third level**, typed once per workspace.
+- MQA offers no Word template, so its document is built from the published
+  structure; filling a regulator's own Word file is for bodies that supply
+  one.
+- Exact rules the tool can check: ten learning hours a credit, the
+  contact-hour share by level, fifteen-week semesters, minimum credits per
+  level, the five descriptor domains.
+- Copyright is an accreditation criterion, which constrains import and the
+  assistant: a workspace's own documents only, nothing across workspaces.
+- **"Committee on Courses" is not on MQA's site.** Whose format it is, is
+  the first question for the owner.
+
+Docs only. Nothing is built.
+
 ## 5vb. Akuru Curriculum: a plan, nothing built (2026-11-28)
 
 The owner asked for a tool that makes course outlines in the CoC and MQA
