@@ -1,4 +1,4 @@
-# Akuru Curriculum — plan v0.1 (2026-12-02)
+# Akuru Curriculum — plan v0.2 (2026-12-02)
 
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
@@ -21,6 +21,11 @@
 > records what MQA's own published documents say; it replaced several
 > guesses and added a level the first draft missed (facts about the
 > institution). The CoC format is still unseen.
+>
+> **v0.2 (2026-12-02):** the owner said what the two are. **CoC is the
+> Committee on Courses of the Maldives National University (MNU)**, whose
+> format is needed *before* a course goes to MQA. **"Course document" means
+> the MQA document** (§3a). §3b records this and what follows from it.
 
 Written against `main` at `f88b5c9` (#854). Names of existing code were read
 from the tree. The Bake & Grill notes in §6 were read from
@@ -192,9 +197,30 @@ outcomes); reference materials.
    Educational Programs of Qur'anic Knowledge* (version 15.06.2025). OM0
    reads it, since Akuru's programmes fall under it.
 
-**"Committee on Courses" does not appear on MQA's site** in any page read.
-It is presumably another body's or an institution's own committee with its
-own format. The plan needs to know whose it is (§14).
+## 3b. The two formats, and the order they come in (the owner, 2026-12-02)
+
+| | For | Its format |
+|---|---|---|
+| **1. CoC** | MNU's Committee on Courses, a subcommittee of its Academic Senate that approves new courses and changes to existing ones. A course goes to MQA only after CoC approves it. | MNU's own. **Not yet seen.** Public descriptions of MNU's process name four things a course leader prepares: a course specification, a curriculum map, the subject outlines and a financial plan; MNU's curriculum development and approval manual is said to carry the templates and checklists. That is a pointer to what to ask for, not a specification: OM0 works from the files the owner sends. |
+| **2. MQA** | The Maldives Qualifications Authority. | The Programme Accreditation document (§3a) — what the owner calls the **course document**. Its structure is published. |
+
+**What follows:**
+- **Two vocabularies for the same things.** MNU says *course* and
+  *subject*; MQA says *programme* and *module or unit*. The owner's brief
+  used MNU's words. The record is one; each format prints its own words.
+  The tool's screens use the owner's: **course** and **subject**.
+- **An order, not only two layouts.** A course has a stage: drafting, with
+  CoC, approved by CoC, with MQA, accredited. The MQA document is generated
+  from the same record once CoC has approved, so nothing is typed twice.
+  Comments from CoC are kept against the course.
+- **The CoC pack has parts MQA does not ask for** — a financial plan, at
+  least — and MQA's Part A (the institution) is not a CoC matter. These are
+  the "some other information" the brief mentioned; `extra_values` and
+  format-specific document types carry them.
+- **Who the outside users are** changes with this. The CoC format matters
+  only to MNU's faculties, schools and centres. An institution outside MNU
+  needs only the MQA format. So a workspace chooses its formats, and the
+  price may differ (OD4, OD13).
 
 ## 4. The data (provisional until OM0)
 
@@ -371,8 +397,8 @@ A whole course can be imported as a batch: several files, one review queue.
 
 | # | Decision | Default |
 |---|---|---|
-| OD1 | What "course" and "outline" mean | A course (the approved programme) has modules; each module has an outline. |
-| OD2 | Formats at launch | CoC and MQA only. Others are added as templates later. |
+| OD1 | What "course" and "outline" mean | A course (MQA's *programme*) has subjects (MQA's *modules*); each subject has an outline. Settled by §3a and §3b. |
+| OD2 | Formats at launch | MNU's CoC and MQA only. Others are added as templates later. |
 | OD3 | Output | Word and PDF for every document. |
 | OD4 | How outside users pay | Free to fill and preview; pay per course per year to download; assistant top-ups. |
 | OD5 | Who may sign up | Anyone with a verified phone or email; the office can suspend a workspace. |
@@ -383,6 +409,8 @@ A whole course can be imported as a batch: several files, one review queue.
 | OD10 | Academic year on revisions | An effective date and a free-text intake, not Akuru's academic year table. Needs an ADR. |
 | OD11 | Sharing outside the workspace | A read-only link to a generated document, switched on per document, off by default. |
 | OD12 | Keeping uploads | Kept until the workspace deletes them; deleted with the workspace. |
+| OD13 | Who it is sold to first | MNU's own course leaders (CoC and MQA formats); other institutions (MQA only) after. |
+| OD14 | Words on the screens | MNU's: *course* and *subject*. Each document prints its own body's words. |
 
 ## 13. Slices (one PR each; tests and a 390 px walk in English and Dhivehi with each)
 
@@ -406,15 +434,15 @@ if updating old outlines is the urgent need, OM6 and OM7 move ahead of OM5.
 
 ## 14. What the owner provides
 
-1. **Whose format "CoC" is.** MQA's site does not mention a Committee on
-   Courses. Which body is it, and does it supply a Word form?
-2. **Samples**, as Word files where they exist: the CoC format, one or two
-   of Akuru's own submitted documents for CoC and for MQA (an accredited
-   programme's document is the best sample there is), and each course
-   document meant by "course documents". Sent as files, not pasted. MQA's
-   blank structure is no longer needed: it is published (§3a).
-   **How a submission reaches each body** in practice: email, a portal, on
-   paper; Word or PDF.
+1. **MNU's CoC files**, as Word files: the forms or templates CoC asks
+   for (the course specification, curriculum map, subject outline and
+   financial plan, or whatever the current pack holds), with its checklist
+   if there is one.
+2. **One course Akuru (or the owner) has taken through both**: its CoC
+   submission and its MQA document. One real pair shows exactly what
+   repeats and what differs. Sent as files, not pasted.
+   **How each is submitted** in practice: email, a portal, on paper; Word
+   or PDF.
 3. **Answers to §12**, or silence, which takes the defaults.
 4. **An API key** from Anthropic or Google when OM6 is reached, typed on the
    settings screen. Never sent in chat.

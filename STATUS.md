@@ -4983,6 +4983,22 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vd. Akuru Curriculum: what CoC is, and the order of the two formats (2026-12-02)
+
+The owner answered the plan's first question: **CoC is MNU's Committee on
+Courses**, whose format is needed before a course goes to MQA, and **"course
+document" is the MQA document**. `docs/CURRICULUM_PLAN.md` is v0.2 (§3b):
+- Two formats in an order: MNU's CoC pack first, MQA's Programme
+  Accreditation document after CoC approves. A course gains a stage.
+- Two vocabularies for one record: MNU's *course* and *subject*, MQA's
+  *programme* and *module*. Screens use MNU's; each document prints its own.
+- The CoC format matters only inside MNU; other institutions need MQA's
+  alone. Two decisions added (OD13, OD14).
+- **Still needed from the owner:** MNU's CoC files, and one course's real
+  CoC submission with its MQA document.
+
+Docs only. Nothing is built.
+
 ## 5vc. Akuru Curriculum: MQA's own documents read into the plan (2026-12-02)
 
 The owner asked that mqa.gov.mv be read before the plan is taken further.
