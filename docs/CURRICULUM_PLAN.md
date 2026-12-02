@@ -1,4 +1,4 @@
-# Akuru Curriculum — plan v0.4 (2026-12-02)
+# Akuru Curriculum — plan v1 (2026-12-02)
 
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
@@ -38,6 +38,13 @@
 > on it, the subject approval forms, the subject outlines and English
 > translations of their Arabic sections. §3d. The CoC side is now seen end
 > to end; only an MQA document is still unseen.
+>
+> **v1 (2026-12-02):** the owner's three answers (§3e): the course document
+> in the second folder **is** what goes to MQA; there is no blank template,
+> so the templates are made from the files given; submissions are Word and
+> PDF. Every sample the plan was waiting for is in hand, the slices are
+> reordered for MNU's documents first, and OM0 has one thing left: the
+> proof that Word comes out right in Thaana and Arabic.
 
 Written against `main` at `f88b5c9` (#854). Names of existing code were read
 from the tree. The Bake & Grill notes in §6 were read from
@@ -434,7 +441,45 @@ checked by the lecturer.
 7. **Translation joins the assistant's features** (§6), with its own
    switch.
 
-## 4. The data (CoC documents from the samples; the MQA side from its guideline)
+## 3e. The owner's answers (2026-12-02), and what they settle
+
+1. **"The course document in the MNU folder is the MQA document."** The
+   file read in §3d — headed *Course Approval Form for New and Revised
+   Courses* — is the document that goes on to MQA for an MNU course. So for
+   MNU there is **one course document and one set of subject outlines**,
+   seen first by the faculty committee, then CoC, then MQA. There is no
+   second MQA layout to produce for these courses.
+
+   This differs from MQA's published guideline (§3a), which describes a
+   two-part Programme Accreditation document with the institution's own
+   policies in Part A. The plan takes the owner's word for MNU's practice
+   and keeps §3a's structure as **a second format, for institutions outside
+   MNU**, built later (OM11). The facts §3a established still apply to
+   every course: the credit and hour rules, minimum credits per level, the
+   five descriptor domains, the entry criteria, the five-year cycle.
+2. **"I don't have a blank template. You can make the template from the
+   files I gave."** The tool's templates are derived from the samples: one
+   clean layout per document, taking the most complete and most recent
+   sample as the pattern and settling each place the samples disagree
+   (§3c). Where they disagree on a label, the newest files' wording is
+   used. The owner sees each generated document beside a sample before it
+   is accepted (OM4).
+3. **"I submit Word and PDF."** OD3 is settled: every document downloads as
+   both, and the PDF is made from the same content as the Word file so the
+   two cannot differ.
+
+**The documents the tool makes for an MNU course** (all seen in the
+samples):
+
+| Document | One per | Mostly filled from |
+|---|---|---|
+| Subject outline | subject | The subject's record. |
+| Subject approval form (the faculty committee's checklist) | subject | The tool's own checks; judgement lines left to the developer. |
+| Course document (the Course Approval Form, with its annex for a revised course) | course | The course record, the subjects, two versions of the structure. |
+| English reading copy of Arabic or Dhivehi sections | subject | The assistant, checked by the lecturer. |
+| Reply to a body's comments | course | The review comments and what was changed. |
+
+## 4. The data (MNU's documents from the samples)
 
 All additive. One table per kind of fact, plus one open table for the fields
 only one format asks for, so a new format field never needs a migration.
@@ -616,8 +661,8 @@ A whole course can be imported as a batch: several files, one review queue.
 | # | Decision | Default |
 |---|---|---|
 | OD1 | What "course" and "outline" mean | A course (MQA's *programme*) has subjects (MQA's *modules*); each subject has an outline. Settled by §3a and §3b. |
-| OD2 | Formats at launch | MNU's CoC and MQA only. Others are added as templates later. |
-| OD3 | Output | Word and PDF for every document. |
+| OD2 | Formats at launch | MNU's set (§3e). MQA's published two-part document for other institutions comes after (OM11). |
+| OD3 | Output | **Settled by the owner:** Word and PDF for every document. |
 | OD4 | How outside users pay | Free to fill and preview; pay per course per year to download; assistant top-ups. |
 | OD5 | Who may sign up | Anyone with a verified phone or email; the office can suspend a workspace. |
 | OD6 | Assistant provider | Claude first; Gemini available as a setting. One key, typed on System Settings. |
@@ -627,43 +672,41 @@ A whole course can be imported as a batch: several files, one review queue.
 | OD10 | Academic year on revisions | An effective date and a free-text intake, not Akuru's academic year table. Needs an ADR. |
 | OD11 | Sharing outside the workspace | A read-only link to a generated document, switched on per document, off by default. |
 | OD12 | Keeping uploads | Kept until the workspace deletes them; deleted with the workspace. |
-| OD13 | Who it is sold to first | MNU's own course leaders (CoC and MQA formats); other institutions (MQA only) after. |
+| OD13 | Who it is sold to first | MNU's own course leaders; other institutions, on MQA's published format, after. |
+| OD15 | Templates | **Settled by the owner:** made from the samples; the newest files' wording where they disagree. |
 | OD14 | Words on the screens | MNU's: *course* and *subject*. Each document prints its own body's words. |
 
 ## 13. Slices (one PR each; tests and a 390 px walk in English and Dhivehi with each)
 
 | Slice | Delivers | Depends on |
 |---|---|---|
-| **OM0** | **Read the samples.** Begun 2026-12-02: the CoC subject outline, its approval form, the Course Approval Form and a real set of committee comments are mapped (§3c, §3d). Left: an MQA document mapped beside them; **a proof that a subject outline in Thaana comes out of the tool as a correct Word file**; this plan revised to v1. No product code. | An MQA document from the owner. |
+| **OM0** | **Read the samples — done (§3a–§3e).** One thing left, and it is a proof, not product code: a subject outline with Thaana and Arabic content written out as a Word file and as a PDF, opened in Word, compared with a sample. If Word output cannot be made right, the plan changes before anything is built on it. | — |
 | OM1 | Workspaces, members, roles, the scope class and its architecture test. Akuru's workspace seeded. | OM0 |
-| OM2 | Courses and modules: the forms for shared facts (outcomes, topics tree, assessments, links, references, staff), with revisions. CSV export of each list. | OM1 |
-| OM3 | Formats and document types as data; the format-specific fields; the no-AI checks. | OM2 |
-| OM4 | Word output for the module outline in both formats; download; template versions. | OM3 |
-| OM5 | PDF output; the course documents; zip of a course. | OM4 |
-| OM6 | The assistant contract, the two adapters, the null default, the key screen, switches, usage log. No feature yet. ADR. | OM1 |
-| OM7 | Import an old outline: upload, propose, review, accept; batch for a course. | OM3, OM6 |
-| OM8 | Draft, improve wording, check, consistency across a course. | OM6 |
-| OM9 | Payment: the product, the unlock on the webhook, watermark on unpaid previews, allowances and top-ups, the office's price settings. | OM5 |
-| OM10 | Public sign-up page, the workspace owner's usage and billing page, the office's overview. | OM9 |
+| OM2 | Courses and subjects: the course record, the structure by semester with electives, and for each subject its details, outcomes, fifteen weeks (topics, subtopics, objectives, hours and their blended split, readings), assessments, texts and standard clauses. CSV export of each list. | OM1 |
+| OM3 | The checks, with no AI: the regulators' rules (§3a), the checklist's and the department's (§3c), and the committee's (§3d). **Acceptance test: the Master's course of §3d entered as it was submitted raises every comment the tool claims to catch.** | OM2 |
+| OM4 | The subject outline as Word and PDF, from the template derived from the samples; the owner compares it with a sample. | OM3 |
+| OM5 | The subject approval form, pre-filled from the checks. The course document, with its three generated tables. Zip of a course. | OM4 |
+| OM6 | Course versions and the annex for a revised course; stages (faculty committee, CoC, MQA); review comments kept with their replies; a revision round assigned to lecturers with a deadline. | OM5 |
+| OM7 | The assistant contract, the two adapters, the null default, the key screen, switches, usage log. No feature yet. ADR. | OM1 |
+| OM8 | Import an old outline: upload, propose, review, accept; a whole course as a batch. Test set: the owner's two folders. | OM3, OM7 |
+| OM9 | Draft, improve wording, check (behavioural outcomes, Bloom's verbs for the level), translate for the reading copy, consistency across a course. | OM7 |
+| OM10 | Payment: the product, the unlock on the webhook, watermark on unpaid previews, allowances and top-ups, the office's price settings. Public sign-up, the workspace owner's usage and billing page, the office's overview. | OM6 |
+| OM11 | MQA's published two-part Programme Accreditation document (§3a), with the institution's own facts typed once, for institutions outside MNU. | OM6 |
 
-OM1–OM5 give Akuru a working tool with no AI and no payment. OM6–OM8 add
-the assistant. OM9–OM10 open it to others. The order can change after OM0:
-if updating old outlines is the urgent need, OM6 and OM7 move ahead of OM5.
+OM1–OM6 give the owner a working tool for MNU's documents with no AI and
+no payment. OM7–OM9 add the assistant. OM10 opens it to others; OM11 adds
+their format. **If bringing the old outlines up to date is the urgent
+need — the two folders suggest it is — OM7 and OM8 move ahead of OM5.**
 
 ## 14. What the owner provides
 
-1. ~~CoC subject outlines and checklists~~ **Received** (§3c).
-   ~~The CoC course-level form, with a course's comments~~ **Received**
-   (§3d).
-2. **Still needed:**
-   - **An MQA document** — the programme accreditation document for either
-     course, as submitted or as it stands. It is the one side still resting
-     on the published guideline alone.
-   - **The CoC's Information Pack**, which the form says to read first, and
-     MNU's **blank templates** for the subject outline and the forms, if
-     issued, so the output matches the official layout.
-   - **How each is submitted** in practice: email, a portal, on paper; Word
-     or PDF.
+1. ~~Samples~~ **All received** (§3c, §3d): subject outlines, approval
+   forms, the course document that goes to MQA, a committee's comments.
+   ~~Blank templates~~ none exist; derived from the samples (§3e).
+   ~~How documents are submitted~~ Word and PDF (§3e).
+2. **Would still help, not required:** the CoC's *Information Pack*, which
+   the course form says to read first; it may state rules the samples do
+   not show.
 3. **Answers to §12**, or silence, which takes the defaults.
 4. **An API key** from Anthropic or Google when OM6 is reached, typed on the
    settings screen. Never sent in chat.
@@ -672,7 +715,7 @@ if updating old outlines is the urgent need, OM6 and OM7 move ahead of OM5.
 ## 15. Not in this plan
 
 - Submitting to a regulator's portal.
-- Automatic translation of document content.
+- Translating whole documents. (An English reading copy of a subject's sections is in: §3d.)
 - Linking a module here to a course in the e-learning engine (possible
   later through a contract; the engine stays subject-ignorant, rule 6).
 - A free-form document designer.
