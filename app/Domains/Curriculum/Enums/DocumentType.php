@@ -10,4 +10,5 @@ enum DocumentType: string
     case CourseDocument = 'D3';
     case MqaOutline = 'D4';
     case ReadingCopy = 'D5';
+    case MqaProgramme = 'D6';
 }

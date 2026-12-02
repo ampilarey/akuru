@@ -27,9 +27,9 @@ final class CourseDocument
         'autonomy' => 'Autonomy, accountability and working with others',
     ];
 
-    private const STUDY = ['full_time' => 'Full time', 'part_time' => 'Part time'];
+    public const STUDY = ['full_time' => 'Full time', 'part_time' => 'Part time'];
 
-    private const DELIVERY = ['face_to_face' => 'Face-to-face', 'blended' => 'Blended', 'distance' => 'Distance', 'online' => 'Online'];
+    public const DELIVERY = ['face_to_face' => 'Face-to-face', 'blended' => 'Blended', 'distance' => 'Distance', 'online' => 'Online'];
 
     private const TICK = '✓';
 

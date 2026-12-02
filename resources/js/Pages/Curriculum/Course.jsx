@@ -3,7 +3,7 @@ import { useState } from 'react';
 import AppShell from '../../Layouts/AppShell';
 import FormErrors from '../../Components/FormErrors';
 import Tabs from '../../Components/Curriculum/Tabs';
-import CheckList from '../../Components/Curriculum/CheckList';
+import CheckList, { fillPhrase } from '../../Components/Curriculum/CheckList';
 import DocumentPanel from '../../Components/Curriculum/DocumentPanel';
 import { Reviews, Versions } from '../../Components/Curriculum/CourseWork';
 import ImportPanel from '../../Components/Curriculum/ImportPanel';
@@ -253,9 +253,43 @@ function CourseChecks({ checks, t, setTab }) {
     );
 }
 
-const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents', 'versions', 'reviews', 'import', 'assistant'];
+/** S11: Part B of MQA's programme document — the fields the course record does not hold. Part A is the workspace's Institution page. */
+const MQA_FIELDS = ['entry_language', 'outcomes', 'development', 'medium', 'elearning'];
 
-export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, assistant = [], imports = [], billing, can_edit: canEdit, options, t = {} }) {
+function MqaProgramme({ course, mqa, t, canEdit, setTab }) {
+    const form = useForm({ fields: { ...mqa.fields } });
+
+    return (
+        <div data-testid="course-mqa">
+            <p className="mb-3 text-sm text-gray-600">{t.mqa_intro}</p>
+            <div className={`mb-4 rounded border p-3 text-sm ${mqa.missing.length ? 'border-amber-300 bg-amber-50' : 'bg-white'}`} data-testid="mqa-part-a" data-missing={mqa.missing.length}>
+                <p>{mqa.missing.length ? fillPhrase(t.mqa_part_a_missing, { count: mqa.missing.length }) : t.mqa_part_a_done}</p>
+                <Link href="/curriculum/institution" className="btn-secondary mt-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-institution">{t.mqa_part_a_open}</Link>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); form.post(`/curriculum/courses/${course.id}/mqa`, { preserveScroll: true }); }} className="grid gap-4 rounded-lg border bg-white p-4">
+                <h2 className="text-lg font-semibold">{t.mqa_part_b}</h2>
+                <FormErrors errors={form.errors} />
+                {MQA_FIELDS.map((k) => (
+                    <label key={k} className="block text-sm">
+                        <span className="mb-1 block font-medium">{t[`mqa_b_${k}`]}</span>
+                        {k === 'medium' ? (
+                            <input className="form-input min-h-[2.75rem] w-full" dir="auto" value={form.data.fields[k]} disabled={!canEdit} maxLength={8000} onChange={(e) => form.setData('fields', { ...form.data.fields, [k]: e.target.value })} data-testid={`mqa-b-${k}`} />
+                        ) : (
+                            <textarea className="form-input w-full" rows={4} dir="auto" value={form.data.fields[k]} disabled={!canEdit} maxLength={8000} onChange={(e) => form.setData('fields', { ...form.data.fields, [k]: e.target.value })} data-testid={`mqa-b-${k}`} />
+                        )}
+                        <span className="mt-1 block text-xs text-gray-600">{t[`mqa_b_${k}_hint`]}</span>
+                    </label>
+                ))}
+                {canEdit && <button type="submit" className="btn-primary min-h-[2.75rem] w-full sm:w-auto" disabled={form.processing} data-testid="mqa-b-save">{t.save}</button>}
+            </form>
+            <p className="mt-4 text-sm text-gray-600">{t.mqa_from_record} <button type="button" className="inline-flex min-h-[2.75rem] items-center text-blue-700 underline" onClick={() => setTab('documents')}>{t.tab_documents}</button></p>
+        </div>
+    );
+}
+
+const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents', 'versions', 'reviews', 'import', 'assistant', 'mqa'];
+
+export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, assistant = [], imports = [], billing, mqa = null, can_edit: canEdit, options, t = {} }) {
     const [tab, setTab] = useState(() => {
         const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
         return COURSE_TABS.includes(asked) ? asked : 'subjects';
@@ -270,12 +304,13 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {course.qualification_type ? t[`qtype_${course.qualification_type}`] : ''}{course.mnqf_level ? ` · ${t.mnqf_level} ${course.mnqf_level}` : ''} · {t[`stage_${course.stage}`]}
             </p>
             <Link href="/curriculum/courses" className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm">{t.all_courses}</Link>
-            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['document', t.tab_course_document], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents], ['versions', t.tab_versions], ['reviews', work?.reviews?.some((r) => r.status === 'open') ? `${t.tab_reviews} (${work.reviews.filter((r) => r.status === 'open').length})` : t.tab_reviews], ...(showImport ? [['import', t.tab_import]] : []), ...(assistant.includes('consistency') ? [['assistant', t.tab_assistant]] : [])]} />
+            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['document', t.tab_course_document], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents], ['versions', t.tab_versions], ['reviews', work?.reviews?.some((r) => r.status === 'open') ? `${t.tab_reviews} (${work.reviews.filter((r) => r.status === 'open').length})` : t.tab_reviews], ...(showImport ? [['import', t.tab_import]] : []), ...(assistant.includes('consistency') ? [['assistant', t.tab_assistant]] : []), ...(mqa ? [['mqa', t.tab_mqa]] : [])]} />
             <section data-phone-main data-testid={`course-page-${tab}`}>
                 {tab === 'subjects' && <Subjects course={course} subjects={subjects} t={t} canEdit={canEdit} />}
                 {tab === 'details' && <Details course={course} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'objectives' && <Objectives course={course} objectives={objectives} t={t} canEdit={canEdit} />}
                 {tab === 'checks' && checks && <CourseChecks checks={checks} t={t} setTab={setTab} />}
+                {tab === 'mqa' && mqa && <MqaProgramme course={course} mqa={mqa} t={t} canEdit={canEdit} setTab={setTab} />}
                 {tab === 'assistant' && assistant.includes('consistency') && <CourseAssist course={course} t={t} />}
                 {tab === 'import' && showImport && <ImportPanel course={course} imports={imports} offered={assistant.includes('import')} t={t} canEdit={canEdit} />}
                 {tab === 'versions' && work && <Versions course={course} work={work} t={t} canEdit={canEdit} />}
@@ -283,7 +318,7 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {tab === 'document' && <DocumentFields course={course} fields={documentFields} parts={options.document_parts} t={t} canEdit={canEdit} />}
                 {tab === 'documents' && (
                     <DocumentPanel url={`/curriculum/courses/${course.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_course_intro} t={t} testid="course-documents" final={billing?.final ?? true}
-                        kinds={[{ type: 'D3', label: t.document_d3, formats: ['docx', 'pdf'] }, { type: 'ZIP', label: t.document_zip, about: t.document_zip_about, formats: ['zip'] }]} />
+                        kinds={[{ type: 'D3', label: t.document_d3, formats: ['docx', 'pdf'] }, ...(mqa ? [{ type: 'D6', label: t.document_d6, about: t.document_d6_about, formats: ['docx', 'pdf'] }] : []), { type: 'ZIP', label: t.document_zip, about: t.document_zip_about, formats: ['zip'] }]} />
                 )}
                 {tab === 'clauses' && <Clauses course={course} clauses={clauses} t={t} canEdit={canEdit} />}
             </section>

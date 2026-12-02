@@ -6,6 +6,7 @@ use App\Domains\Curriculum\Contracts\WordWriter;
 use App\Domains\Curriculum\Documents\ApprovalForm;
 use App\Domains\Curriculum\Documents\CourseDocument;
 use App\Domains\Curriculum\Documents\HtmlWriter;
+use App\Domains\Curriculum\Documents\MqaProgramme;
 use App\Domains\Curriculum\Documents\Preview;
 use App\Domains\Curriculum\Documents\SubjectOutline;
 use App\Domains\Curriculum\Documents\Tree;
@@ -36,7 +37,7 @@ class DocumentsAction
 {
     public const DISK = 'local';
 
-    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'D5' => 'reading-copy', 'ZIP' => 'course-documents'];
+    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'D5' => 'reading-copy', 'D6' => 'mqa-programme', 'ZIP' => 'course-documents'];
 
     /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> a subject's documents */
     public function forSubject(CurriculumScope $scope, int $subjectId): array
@@ -88,6 +89,39 @@ class DocumentsAction
         [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->courseTree($scope, $courseId));
 
         return $this->keep($scope, $courseId, null, DocumentType::CourseDocument->value, $format, $this->bytes($tree, $format), $counts + ['preview' => $preview]);
+    }
+
+    /**
+     * Make D6, MQA's programme document (S11), as `docx` or `pdf`: only
+     * while the workspace has the MQA layout on, and gated by the course's
+     * checks like D3. Part A sections still empty print blank; the MQA tab
+     * lists them.
+     */
+    public function makeMqa(CurriculumScope $scope, int $courseId, string $format): int
+    {
+        $this->mayMake($scope);
+        if (! app(MqaAction::class)->on($scope)) {
+            throw ValidationException::withMessages(['document' => __('curriculum.mqa_off')]);
+        }
+        $counts = $this->courseErrors($scope, $courseId);
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->mqaTree($scope, $courseId));
+
+        return $this->keep($scope, $courseId, null, DocumentType::MqaProgramme->value, $format, $this->bytes($tree, $format), $counts + ['preview' => $preview]);
+    }
+
+    /** The tree D6 is written from. */
+    public function mqaTree(CurriculumScope $scope, int $courseId): Tree
+    {
+        $presented = app(CourseRecordsAction::class)->present($scope, $courseId);
+        $course = CurriculumCourse::query()->where('workspace_id', $scope->workspaceId)->findOrFail($courseId);
+        $subjects = [];
+        foreach ($presented['subjects'] as $s) {
+            $subjects[] = ['record' => app(SubjectRecordsAction::class)->present($scope, $s['id']), 'semester' => $s['semester'], 'kind' => $s['kind']];
+        }
+        $type = $course->qualification_type;
+        $mqa = app(MqaAction::class);
+
+        return MqaProgramme::build($scope->workspaceName, $mqa->institution($scope), $course->attributesToArray(), $type ? (string) __('curriculum.qtype_'.$type, [], 'en') : '', $mqa->programme($scope, $courseId), $presented['objectives'], $subjects);
     }
 
     /**

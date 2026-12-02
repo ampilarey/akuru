@@ -1037,6 +1037,11 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('courses/{course}/buy', [$billing, 'buyCourse'])->name('curriculum.courses.buy')->whereNumber('course')->middleware('throttle:10,1,curriculum-buy');
         Route::post('topup', [$billing, 'topup'])->name('curriculum.topup')->middleware('throttle:10,1,curriculum-buy');
         Route::post('start', [\App\Domains\Curriculum\Http\Controllers\PublicCurriculumController::class, 'start'])->name('curriculum.start')->middleware('throttle:5,10,curriculum-signup');
+        // S11: MQA's programme document — Part A once per workspace, Part B per course.
+        $mqa = \App\Domains\Curriculum\Http\Controllers\MqaController::class;
+        Route::get('institution', [$mqa, 'institution'])->name('curriculum.institution');
+        Route::post('institution', [$mqa, 'saveInstitution'])->name('curriculum.institution.update')->middleware('throttle:30,1,curriculum-mqa');
+        Route::post('courses/{course}/mqa', [$mqa, 'saveProgramme'])->name('curriculum.courses.mqa')->whereNumber('course')->middleware('throttle:60,1,curriculum-mqa');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-limits');
