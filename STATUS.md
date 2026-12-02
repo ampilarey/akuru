@@ -4983,6 +4983,45 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vh. Akuru Curriculum: two layouts of the subject outline (2026-12-02)
+
+The owner corrected plan v1 the same day: **the subject outline for CoC and
+the one for MQA are different layouts of almost the same information.**
+`docs/CURRICULUM_PLAN.md` is v1.1 (§3f):
+- Each subject has two generated outlines. Every outline in the owner's two
+  folders is CoC's layout (the Master's ten were checked heading by
+  heading); MQA's is known only from its published eleven sections.
+- Mapped side by side: one record prints both, and MQA's layout needs four
+  or five short fields the CoC outline does not have (why the delivery mode
+  and the teaching method suit the outcomes, delivery sites, how assessment
+  relates to outcomes).
+- The MQA outline moves up to OM5.
+- §5vg's "nothing else is waiting on the owner" no longer holds: **one
+  outline in MQA's layout is needed.**
+
+Docs only. Nothing is built.
+
+## 5vg. Akuru Curriculum: plan v1 — every sample in hand (2026-12-02)
+
+The owner's three answers close the plan's open questions
+(`docs/CURRICULUM_PLAN.md` §3e, v1):
+- **The course document in the second folder is what goes to MQA.** For an
+  MNU course there is one course document and one set of subject outlines,
+  seen by the faculty committee, CoC, then MQA. MQA's published two-part
+  document (§3a) is kept as a second format for institutions outside MNU
+  and moved to the end (OM11).
+- **No blank template exists**; the tool's templates are derived from the
+  samples, the newest wording where they disagree.
+- **Submissions are Word and PDF** (OD3 settled).
+- Slices reordered: MNU's documents first (OM1–OM6), the assistant
+  (OM7–OM9), payment and other institutions (OM10–OM11). OM3's acceptance
+  test is the committee's own comment sheet.
+- **Next, and the only thing left of OM0:** prove that a subject outline
+  with Thaana and Arabic content comes out as a correct Word file.
+  Nothing else is waiting on the owner.
+
+Docs only. Nothing is built.
+
 ## 5vf. Akuru Curriculum: a whole course as it went to CoC (2026-12-02)
 
 A second folder from the owner: one Master's course's Course Approval Form,
