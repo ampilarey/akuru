@@ -4983,6 +4983,59 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vl. Akuru Curriculum S2: courses, subjects and the weeks editor (2026-12-03)
+
+The third slice of `docs/CURRICULUM_BUILD_SPEC.md`: everything a subject
+outline (§5) holds can now be typed in by hand, on a phone.
+- **Tables:** courses (every field D3 needs, a stage, accreditation dates),
+  course versions (version 1 made with the course), structure rows
+  (semester, core or elective group, position, a snapshot for Annex 1),
+  objectives, subjects, subject–objective ticks, requisites, outcomes with
+  their domains, fifteen weeks per subject (the workspace setting decides
+  how many), week lines (subtopics, lesson objectives, readings), week and
+  assessment outcome links, assessments, texts, and the standard clauses
+  (late work, academic honesty, the pass rule — written with the course
+  from the default). Morph-map aliases for every model.
+- **Screens:** `/curriculum/courses` (list, new course, CSV);
+  a course with tabs *Subjects* (by semester, new subject, CSV),
+  *Details*, *Objectives* (ordered), *Standard text*; a subject with tabs
+  *Weeks* (the fifteen weeks, each opened in place, with totals of credits,
+  learning and contact hours against what the subject states — red where
+  they disagree), *Outcomes* (each with its domains), *Details*
+  (requisites chosen from the course's own subjects, objectives served,
+  vetters, the four `mqa.*` fields only when the workspace switches them
+  on), *Assessment* (weights add to 100, outcomes chosen), *Texts*.
+- **Outcomes are only chosen** — in weeks and assessments, from the
+  subject's own list; an id from another subject is refused.
+- Reviewers read and cannot write; another workspace's course or subject is
+  a 404 (the scope, ADR-049).
+- **Fixed while walking:** a list whose new item was sent before a saved
+  one came back reordered, because validation returns items carrying an id
+  first. Every list is now read by its keys.
+- **Spec corrected (§10):** no `lang` columns (direction is per paragraph,
+  read from the text); the subject states its own `contact_hours`; the
+  links table is two (framework ticks; requisites, plus a free note for one
+  outside the course); structure rows keep a snapshot.
+
+**Tests:** `CurriculumCoursesTest` (7): a course with version 1 and its
+pass rule, kept from a reviewer and a stranger; details, objectives in
+order, standard text; a subject with fifteen weeks placed in the
+structure; requisites and objectives from its own course only; outcomes,
+weeks, assessments and texts with outcomes chosen from the subject's own;
+a reviewer reads and one workspace cannot reach another's; three
+languages. `DetailScreensDoNotCrashTest` opens the course, the subject and
+the subjects CSV.
+
+**Walk:** `curriculum-courses.mjs` (new, in `all.mjs`), at 390 px under
+/dv: the office opens a workspace; a course with a Thaana title opens on
+its subjects; a three-credit subject opens on fifteen weeks with the totals
+red; two outcomes (Thaana, English — the English reads left to right
+inside the Dhivehi page) save in order; week 1 filled and the credits total
+turns right; controls thumb-sized; nothing sideways; /en left to right;
+last, the walk's workspace is suspended. 12/12. The totals first printed
+their numbers in the wrong order in Dhivehi (a forced left-to-right
+isolate around a Thaana phrase); they now follow the page.
+
 ## 5vk. Akuru Curriculum S1: workspaces, members and the one door (2026-12-03)
 
 The second slice of `docs/CURRICULUM_BUILD_SPEC.md`.

@@ -6,7 +6,7 @@ import AppShell from '../../Layouts/AppShell';
  * it is, the person's role, its members, and the other workspaces they may
  * switch to. Courses arrive in S2.
  */
-export default function Home({ workspace, workspaces = [], t = {} }) {
+export default function Home({ workspace, workspaces = [], courses = [], t = {} }) {
     const others = workspaces.filter((w) => w.id !== workspace.id);
 
     return (
@@ -26,7 +26,19 @@ export default function Home({ workspace, workspaces = [], t = {} }) {
             </section>
             <section className="mb-6 rounded-lg border bg-white p-4" data-testid="curriculum-courses">
                 <h2 className="text-lg font-semibold">{t.courses_heading}</h2>
-                <p className="mt-1 text-sm text-gray-600">{t.courses_none}</p>
+                {courses.length === 0 ? <p className="mt-1 text-sm text-gray-600">{t.courses_none}</p> : (
+                    <ul className="mt-2 divide-y">
+                        {courses.map((c) => (
+                            <li key={c.id}>
+                                <Link href={`/curriculum/courses/${c.id}`} className="flex min-h-[2.75rem] items-center justify-between gap-2 py-1" data-testid={`home-course-${c.id}`}>
+                                    <span className="font-medium text-blue-700 underline" dir="auto">{c.title}</span>
+                                    <span className="text-sm text-gray-500">{t[`stage_${c.stage}`]}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <Link href="/curriculum/courses" className="btn-secondary mt-3 inline-flex min-h-[2.75rem] items-center" data-testid="open-courses">{t.all_courses}</Link>
             </section>
             {others.length > 0 && (
                 <section className="rounded-lg border bg-white p-4" data-testid="curriculum-switch">

@@ -108,6 +108,7 @@ final class NavigationMap
             // Akuru Curriculum (CURRICULUM_BUILD_SPEC): a workspace member's bar.
             'curriculum' => [
                 ['key' => 'curriculum_home', 'href' => '/curriculum'],
+                ['key' => 'curriculum_courses', 'href' => '/curriculum/courses'],
                 ['key' => 'curriculum_members', 'href' => '/curriculum/members'],
             ],
             // *My account* (SIGN_IN_PLAN ID2b): a person who holds no other
@@ -372,6 +373,7 @@ final class NavigationMap
             // Akuru Curriculum: the workspace's own screens, in its own workspace only.
             ['key' => 'curriculum_group', 'items' => [
                 ['key' => 'curriculum_home', 'href' => '/curriculum', 'workspaces' => ['curriculum']],
+                ['key' => 'curriculum_courses', 'href' => '/curriculum/courses', 'workspaces' => ['curriculum']],
                 ['key' => 'curriculum_members', 'href' => '/curriculum/members', 'workspaces' => ['curriculum']],
             ]],
             ['key' => 'me', 'items' => [

@@ -290,17 +290,18 @@ them, as `VendorScope` is for shops; copy the pattern and its test
 | `curriculum_members` | user_id, role (`owner`, `editor`, `reviewer`) |
 | `curriculum_courses` | title, short_name, faculty, department, mnqf_level, qualification_type, study_modes (json), delivery_modes (json), duration (json: full and part time, years and semesters), start_term, leader (json: name, phones, email), replaces (text), students_transfer (bool), rationale, demand (json: three years' numbers, in_addition, research, similar, nature), entry_general, entry_alternative, subject_relationships, based_on, advanced_standing (json), benchmarks (json list), support, monitoring (json), issues, staff (text), part_time_share, external (json), consultation (json), confirmations (json), summary_answers (json), stage, accredited_on, accreditation_ends_on |
 | `curriculum_course_versions` | course_id, number, label, note, is_current, created_by — a snapshot boundary for the structure |
-| `curriculum_structure_rows` | version_id, subject_id, semester, kind (`core`, `elective`), elective_group, position, change_note (the annex's rationale) |
-| `curriculum_objectives` | course_id, position, text, lang |
-| `curriculum_subjects` | course_id, code (nullable), name, name_alt (the transliterated or Arabic name), synopsis, lang, credits, learning_hours, delivery_modes (json), lecturer_requirement, year, updated_on, vetters (json: two of name and title), mqa (json: the four `mqa.*` fields) |
-| `curriculum_subject_links` | subject_id, objective_id (the curriculum framework), prerequisite_subject_id / corequisite_subject_id |
-| `curriculum_outcomes` | subject_id, position, text, lang, domains (json: which of the five) |
+| `curriculum_structure_rows` | version_id, subject_id (nulled if the subject is deleted), semester, kind (`core`, `elective`), elective_group, position, snapshot (json: code, name, credits and pre-requisites as they stood, so an old version still prints after a subject changes), change_note (the annex's rationale) |
+| `curriculum_objectives` | course_id, position, text |
+| `curriculum_subjects` | course_id, code (nullable), name, name_alt (the transliterated or Arabic name), synopsis, credits, learning_hours, contact_hours (stated, nullable), delivery_modes (json), lecturer_requirement, requisites_note, year, updated_on, vetters (json: two of name and title), mqa (json: the four `mqa.*` fields) |
+| `curriculum_subject_objectives` | subject_id, objective_id (the curriculum framework) |
+| `curriculum_subject_requisites` | subject_id, requisite_subject_id, kind (`pre`, `co`) |
+| `curriculum_outcomes` | subject_id, position, text, domains (json: which of the five) |
 | `curriculum_weeks` | subject_id, number, topic, pedagogy, credits (decimal 4,1), learning_hours, contact_hours, f2f_hours, block_label, block_hours, sync_hours, async_hours, is_review |
 | `curriculum_week_items` | week_id, kind (`subtopic`, `objective`, `reading`), position, text, pages (readings only) |
 | `curriculum_week_outcomes` | week_id, outcome_id |
 | `curriculum_assessments` | subject_id, position, task, type, length, weight, due, aided (`aided`, `unaided`, `either`), details, rubric (json table, nullable) |
 | `curriculum_assessment_outcomes` | assessment_id, outcome_id |
-| `curriculum_texts` | subject_id, kind (`core`, `supplementary`), position, author, title, year, publisher, edition_note, lang |
+| `curriculum_texts` | subject_id, kind (`core`, `supplementary`), position, author, title, year, publisher, edition_note |
 | `curriculum_clauses` | course_id (nullable = workspace default), key (`late`, `honesty`, `pass_rule`), text |
 | `curriculum_reviews` | course_id, subject_id (nullable), body (`faculty`, `coc`, `mqa`), comment, status (`open`, `answered`, `closed`), reply, round |
 | `curriculum_rounds` | course_id, title, due_on; `curriculum_round_subjects`: round_id, subject_id, assignee_user_id, done_at |
@@ -320,6 +321,24 @@ Repository rules that apply here:
   tables carry `workspace_id` and their own dates (ADR-049, OD10).
 - Outcomes are **chosen** from the subject's list wherever they are cited
   (weeks, assessments). They are never typed as numbers.
+
+*Corrected in S2 (STATUS §5vl):*
+- **No `lang` columns.** One paragraph of a Dhivehi outline often holds
+  English or Arabic; a column per row cannot say which. Direction is read
+  from each paragraph's own text: the screens use `dir="auto"`, and the
+  writers pick script runs per character as S0 did (ADR-048).
+- **`contact_hours` on the subject.** §5's Time Commitment states contact
+  hours apart from learning hours, and the weeks' contact hours are
+  checked against that stated figure, not against a guess.
+- **Links split in two.** `curriculum_subject_links` held two unrelated
+  things in one row. The framework ticks are `curriculum_subject_objectives`;
+  pre- and co-requisites are `curriculum_subject_requisites`, chosen from
+  the same course's subjects. A requisite outside the course (another
+  faculty's subject, "Grade C in O-level English") goes in
+  `requisites_note`, which D1 prints after the chosen ones.
+- **The structure row keeps a snapshot.** Annex 1 (S6) prints an old
+  version beside the new; without a copy of what each row said then, the
+  old side would show today's subject.
 
 ## 11. How it is built
 
@@ -397,7 +416,7 @@ STATUS.md entry, and an ADR where a decision is made.
 |---|---|---|
 | **S0** | **The Word proof — done 2026-12-02 (STATUS §5vj, ADR-048).** No product code, no migration. A script in the scratch area builds one subject outline (§5) from hard-coded synthetic content in Thaana, Arabic and English, as `.docx` and PDF, through a first version of the tree and both writers. | The `.docx` is valid (opens in LibreOffice headless and converts without error); Thaana and Arabic read right to left with Latin codes and digits in place; merged cells and shaded header rows are right; the PDF matches. **Send both files to the owner and wait for "it opens correctly in Word"** — only Word on the owner's machine settles it. Record the result and the library decision in STATUS.md. If it cannot be made right, stop and say so. |
 | **S1** | **Done 2026-12-03 (STATUS §5vk, ADR-049).** The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, a home screen, the members screen. *Changed in S1:* instead of a seeder, the office opens workspaces at `/admin/curriculum` and names each owner, so the owner can use the tool on the live site before public sign-up (S10). | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
-| **S2** | Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
+| **S2** | **Done 2026-12-03 (STATUS §5vl).** Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
 | **S3** | The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
 | **S4** | D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
 | **S5** | D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
