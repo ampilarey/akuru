@@ -526,6 +526,8 @@ final class NavigationMap
                     ['key' => 'curriculum_framework', 'href' => '/admin/curriculum/framework'],
                     // S7: the writing assistant — its key, switches and usage.
                     ['key' => 'curriculum_assistant', 'href' => '/admin/curriculum/assistant'],
+                    // S10: prices are settings; this is every purchase and who pays.
+                    ['key' => 'curriculum_billing', 'href' => '/admin/curriculum/billing'],
                     ['key' => 'curriculum_settings', 'href' => '/admin/settings/office/curriculum'],
                 ]],
             ]],

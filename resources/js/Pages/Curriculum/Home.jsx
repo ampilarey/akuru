@@ -23,6 +23,7 @@ export default function Home({ workspace, workspaces = [], courses = [], outstan
                     <p className="mt-1 text-lg font-semibold" data-testid="curriculum-member-count">{workspace.members}</p>
                     <Link href="/curriculum/members" className="btn-secondary mt-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-members">{t.open_members}</Link>
                     <Link href="/curriculum/limits" className="btn-secondary mt-2 ms-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-limits">{t.open_limits}</Link>
+                    <Link href="/curriculum/usage" className="btn-secondary mt-2 ms-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-usage">{t.usage_title}</Link>
                 </div>
             </section>
             {outstanding.length > 0 && (

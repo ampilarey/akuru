@@ -181,6 +181,10 @@ require __DIR__.'/auth.php';
 Route::get('/locale/{locale}', [LocaleController::class, 'setLocale'])->name('locale');
 
 // Dashboard routes
+// Akuru Curriculum S10: what the tool is, for anyone; a member's own home
+// (PublicCurriculumController::show resolves the membership itself).
+Route::get('curriculum', [\App\Domains\Curriculum\Http\Controllers\PublicCurriculumController::class, 'show'])->name('curriculum.home');
+
 Route::middleware(['auth', 'trackActivity'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     // The full dashboards administrators used to land on; `/dashboard` now
@@ -977,7 +981,6 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
     // is the system admin's.
     Route::prefix('curriculum')->group(function () {
         $c = \App\Domains\Curriculum\Http\Controllers\WorkspaceController::class;
-        Route::get('/', [$c, 'home'])->name('curriculum.home');
         Route::post('workspace/{workspace}', [$c, 'choose'])->name('curriculum.choose')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-choose');
         Route::get('members', [$c, 'members'])->name('curriculum.members');
         Route::get('members/export', [$c, 'exportMembers'])->name('curriculum.members.export');
@@ -1029,6 +1032,11 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::get('assist/runs/{run}', [$assist, 'run'])->name('curriculum.assist.run')->whereNumber('run')->middleware('throttle:240,1,curriculum-assist-poll');
         Route::post('assist/runs/{run}/accept', [$assist, 'accept'])->name('curriculum.assist.accept')->whereNumber('run')->middleware('throttle:60,1,curriculum-assist');
         Route::post('subjects/{subject}/reading-copy', [$assist, 'readingCopy'])->name('curriculum.subjects.reading-copy')->whereNumber('subject')->middleware('throttle:10,1,curriculum-documents');
+        $billing = \App\Domains\Curriculum\Http\Controllers\BillingController::class;
+        Route::get('usage', [$billing, 'usage'])->name('curriculum.usage');
+        Route::post('courses/{course}/buy', [$billing, 'buyCourse'])->name('curriculum.courses.buy')->whereNumber('course')->middleware('throttle:10,1,curriculum-buy');
+        Route::post('topup', [$billing, 'topup'])->name('curriculum.topup')->middleware('throttle:10,1,curriculum-buy');
+        Route::post('start', [\App\Domains\Curriculum\Http\Controllers\PublicCurriculumController::class, 'start'])->name('curriculum.start')->middleware('throttle:5,10,curriculum-signup');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-limits');
@@ -1039,6 +1047,8 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::get('export', [$c, 'export'])->name('admin.curriculum.export');
         Route::post('/', [$c, 'store'])->name('admin.curriculum.store')->middleware('throttle:30,1,curriculum-office');
         Route::post('{workspace}/status', [$c, 'status'])->name('admin.curriculum.status')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
+        Route::post('{workspace}/billing', [$c, 'paying'])->name('admin.curriculum.paying')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
+        Route::get('billing', [$c, 'billing'])->name('admin.curriculum.billing');
         $assistant = \App\Domains\Curriculum\Http\Controllers\AdminAssistantController::class;
         Route::get('assistant', [$assistant, 'show'])->name('admin.curriculum.assistant');
         Route::get('assistant/export', [$assistant, 'export'])->name('admin.curriculum.assistant.export');

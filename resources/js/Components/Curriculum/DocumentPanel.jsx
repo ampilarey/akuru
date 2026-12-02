@@ -9,7 +9,7 @@ import { fillPhrase } from './CheckList';
  */
 const FORMAT = { docx: 'Word', pdf: 'PDF', zip: 'ZIP' };
 
-export default function DocumentPanel({ url, kinds, documents, errors, canEdit, onChecks, intro, t, testid = 'documents' }) {
+export default function DocumentPanel({ url, kinds, documents, errors, canEdit, onChecks, intro, t, testid = 'documents', final = true }) {
     const [busy, setBusy] = useState(null);
     const problem = usePage().props.errors?.document;
     const make = (type, format) => router.post(url, { type, format }, { preserveScroll: true, onStart: () => setBusy(`${type}-${format}`), onFinish: () => setBusy(null) });
@@ -18,6 +18,7 @@ export default function DocumentPanel({ url, kinds, documents, errors, canEdit, 
     return (
         <div data-testid={testid}>
             <p className="mb-3 text-sm text-gray-600">{intro}</p>
+            {!final && <p className="mb-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm" data-testid="documents-preview">{t.billing_preview_note} <a href="/curriculum/usage" className="text-blue-700 underline">{t.usage_title}</a></p>}
             {problem && <p className="mb-3 rounded border border-red-300 bg-red-50 p-3 text-sm" role="alert" data-testid="document-error">{problem}</p>}
             {errors > 0 ? (
                 <div className="mb-6 rounded border border-red-300 bg-red-50 p-3 text-sm" data-testid="documents-blocked">
@@ -50,7 +51,7 @@ export default function DocumentPanel({ url, kinds, documents, errors, canEdit, 
                     <tbody>
                         {documents.map((d) => (
                             <tr key={d.id} className="border-t" data-testid={`document-${d.id}`} data-type={d.type} data-format={d.format}>
-                                <td data-label={t.col_document}>{label(d.type)}</td>
+                                <td data-label={t.col_document}>{label(d.type)}{d.preview ? ` · ${t.billing_preview}` : ''}</td>
                                 <td data-label={t.col_format}>{FORMAT[d.format] ?? d.format} · <bdi dir="ltr">{Math.max(1, Math.round(d.size / 1024))} KB</bdi></td>
                                 <td data-label={t.col_made}><bdi dir="ltr">{d.created_at}</bdi></td>
                                 <td data-label={t.download}><a href={`/curriculum/documents/${d.id}`} className="btn-secondary inline-flex min-h-[2.75rem] items-center" data-testid={`document-download-${d.id}`}>{t.download}</a></td>

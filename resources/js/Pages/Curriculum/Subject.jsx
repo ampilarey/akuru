@@ -288,7 +288,7 @@ const startTab = (tabs, fallback) => {
     return tabs.includes(asked) ? asked : fallback;
 };
 
-export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, checks, documents = [], assistant = [], can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
+export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, checks, documents = [], assistant = [], billing, can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
     const [tab, setTab] = useState(() => startTab(SUBJECT_TABS, 'weeks'));
     const go = (f) => (f.tab === 'clauses' ? `/curriculum/courses/${course.id}?tab=clauses` : () => setTab(f.tab));
     const errors = checks?.counts?.error ?? 0;
@@ -306,7 +306,7 @@ export default function Subject({ subject, course, objectives = [], siblings = [
                 {tab === 'assessment' && <Assessments key={assessments.map((a) => a.id).join()} subject={subject} assessments={assessments} outcomes={outcomes} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'checks' && checks && <><p className="mb-3 text-sm text-gray-600">{t.checks_intro}</p><CheckList checks={checks} t={t} go={go} /></>}
                 {tab === 'documents' && (
-                    <DocumentPanel url={`/curriculum/subjects/${subject.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_intro} t={t} testid="subject-documents"
+                    <DocumentPanel url={`/curriculum/subjects/${subject.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_intro} t={t} testid="subject-documents" final={billing?.final ?? true}
                         kinds={[{ type: 'D1', label: t.document_d1, formats: ['docx', 'pdf'] }, { type: 'D2', label: t.document_d2, about: t.document_d2_about, formats: ['docx', 'pdf'] }]} />
                 )}
                 {tab === 'assistant' && assistant.length > 0 && <SubjectAssist subject={subject} offered={assistant} hasOutcomes={outcomes.length > 0} t={t} />}

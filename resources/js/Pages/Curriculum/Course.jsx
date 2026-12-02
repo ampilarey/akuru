@@ -255,7 +255,7 @@ function CourseChecks({ checks, t, setTab }) {
 
 const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents', 'versions', 'reviews', 'import', 'assistant'];
 
-export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, assistant = [], imports = [], can_edit: canEdit, options, t = {} }) {
+export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, work, assistant = [], imports = [], billing, can_edit: canEdit, options, t = {} }) {
     const [tab, setTab] = useState(() => {
         const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
         return COURSE_TABS.includes(asked) ? asked : 'subjects';
@@ -282,7 +282,7 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {tab === 'reviews' && work && <Reviews course={course} subjects={subjects} work={work} t={t} canEdit={canEdit} />}
                 {tab === 'document' && <DocumentFields course={course} fields={documentFields} parts={options.document_parts} t={t} canEdit={canEdit} />}
                 {tab === 'documents' && (
-                    <DocumentPanel url={`/curriculum/courses/${course.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_course_intro} t={t} testid="course-documents"
+                    <DocumentPanel url={`/curriculum/courses/${course.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_course_intro} t={t} testid="course-documents" final={billing?.final ?? true}
                         kinds={[{ type: 'D3', label: t.document_d3, formats: ['docx', 'pdf'] }, { type: 'ZIP', label: t.document_zip, about: t.document_zip_about, formats: ['zip'] }]} />
                 )}
                 {tab === 'clauses' && <Clauses course={course} clauses={clauses} t={t} canEdit={canEdit} />}

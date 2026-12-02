@@ -21,7 +21,12 @@ class AssistantAction
     /** @return list<string> features a screen may show a button for — none without a key and the switches */
     public function offered(CurriculumScope $scope): array
     {
-        return $scope->canEdit() && app(WritingAssistant::class)->available() ? AssistantSettings::features() : [];
+        // S10: a paying workspace whose allowance is used up is offered nothing until it tops up.
+        if (! $scope->canEdit() || ! app(WritingAssistant::class)->available() || app(BillingAction::class)->tokensLeft($scope) === 0) {
+            return [];
+        }
+
+        return AssistantSettings::features();
     }
 
     /** Queue a call; returns its run's id. */

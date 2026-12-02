@@ -43,6 +43,7 @@ export default function Office({ workspaces = [], t = {} }) {
             <div className="mb-4 flex flex-wrap gap-3 text-sm">
                 <a href="/admin/curriculum/export" className="btn-secondary" data-testid="export-csv">{t.export_csv}</a>
                 <a href="/admin/curriculum/framework" className="btn-secondary" data-testid="open-framework">{t.open_framework}</a>
+                <a href="/admin/curriculum/billing" className="btn-secondary" data-testid="open-billing">{t.billing_office_title}</a>
             </div>
             <section className="mb-6" data-phone-main data-testid="workspaces">
                 {workspaces.length === 0 ? (
@@ -71,6 +72,9 @@ export default function Office({ workspaces = [], t = {} }) {
                                         {w.status === 'active'
                                             ? <button type="button" className="btn-secondary min-h-[2.75rem]" onClick={() => setStatus(w, 'suspended')} data-testid={`workspace-suspend-${w.slug}`}>{t.suspend}</button>
                                             : <button type="button" className="btn-secondary min-h-[2.75rem]" onClick={() => setStatus(w, 'active')} data-testid={`workspace-resume-${w.slug}`}>{t.resume}</button>}
+                                        <button type="button" className="btn-secondary mt-2 min-h-[2.75rem] sm:ms-2 sm:mt-0" data-paying={w.paying ? 'yes' : 'no'} onClick={() => router.post(`/admin/curriculum/${w.id}/billing`, { paying: !w.paying }, { preserveScroll: true })} data-testid={`workspace-paying-${w.slug}`}>
+                                            {w.paying ? t.billing_make_exempt : t.billing_make_paying}
+                                        </button>
                                     </td>
                                 </tr>
                             ))}

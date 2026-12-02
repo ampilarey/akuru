@@ -112,4 +112,20 @@ return [
     'curriculum_model_claude_hint' => 'معرّف النموذج، مثل claude-opus-5-5.',
     'curriculum_model_gemini' => 'نموذج Gemini',
     'curriculum_model_gemini_hint' => 'معرّف النموذج كما تسمّيه Google.',
+
+    // Akuru Curriculum S10.
+    'curriculum_group_prices' => 'أسعار المؤسسات الأخرى',
+    'curriculum_billing_enabled' => 'حصّل الرسوم من مساحات العمل الدافعة',
+    'curriculum_billing_enabled_hint' => 'مطفأ، أو بلا سعر للمقرر: لا تُحصَّل رسوم ولا يُقفل شيء. مساحات أكورو لا تدفع أبدًا.',
+    'curriculum_price_course_year' => 'سعر المقرر لسنة',
+    'curriculum_price_course_year_hint' => 'بالروفية. 0 يعني غير محدد.',
+    'curriculum_allowance_tokens' => 'رموز المساعد مع المقرر-السنة',
+    'curriculum_allowance_tokens_hint' => 'رموز الإدخال والإخراج معًا.',
+    'curriculum_topup_price' => 'سعر التعبئة',
+    'curriculum_topup_price_hint' => 'بالروفية. 0 يعني لا تعبئة للبيع.',
+    'curriculum_topup_tokens' => 'الرموز في التعبئة',
+    'curriculum_topup_tokens_hint' => 'تُضاف إلى رصيد مساحة العمل؛ لا تنتهي.',
+    'curriculum_group_signup' => 'التسجيل',
+    'curriculum_signup_enabled' => 'يمكن لأي مسجّل فتح مساحة عمل',
+    'curriculum_signup_enabled_hint' => 'مساحات العمل المفتوحة بهذه الطريقة تدفع؛ ما يفتحه المكتب لا يدفع.',
 ];

@@ -110,6 +110,17 @@ return [
                 'feature_translate' => ['config' => 'curriculum.assistant.features.translate', 'type' => 'bool'],
                 'feature_consistency' => ['config' => 'curriculum.assistant.features.consistency', 'type' => 'bool'],
             ],
+            // S10: prices, all empty and off until the office sets them.
+            'prices' => [
+                'billing_enabled' => ['config' => 'curriculum.billing.enabled', 'type' => 'bool'],
+                'price_course_year' => ['config' => 'curriculum.billing.price_course_year', 'type' => 'decimal', 'min' => 0, 'max' => 1000000],
+                'allowance_tokens' => ['config' => 'curriculum.billing.allowance_tokens', 'type' => 'int', 'min' => 0, 'max' => 100000000],
+                'topup_price' => ['config' => 'curriculum.billing.topup_price', 'type' => 'decimal', 'min' => 0, 'max' => 1000000],
+                'topup_tokens' => ['config' => 'curriculum.billing.topup_tokens', 'type' => 'int', 'min' => 0, 'max' => 100000000],
+            ],
+            'signup' => [
+                'signup_enabled' => ['config' => 'curriculum.billing.signup_enabled', 'type' => 'bool'],
+            ],
             'models' => [
                 'model_claude' => ['config' => 'curriculum.assistant.models.claude', 'type' => 'text', 'min' => 1, 'max' => 80],
                 'model_gemini' => ['config' => 'curriculum.assistant.models.gemini', 'type' => 'text', 'min' => 1, 'max' => 80],

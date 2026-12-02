@@ -308,5 +308,6 @@ return [
     'curriculum_courses' => 'Courses',
     'curriculum_framework' => 'Curriculum framework',
     'curriculum_assistant' => 'Curriculum assistant',
+    'curriculum_billing' => 'Curriculum billing',
     'curriculum_settings' => 'Curriculum settings',
 ];

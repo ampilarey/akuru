@@ -305,5 +305,6 @@ return [
     'curriculum_courses' => 'ކަރިކިއުލަމްގެ ކޯސްތައް',
     'curriculum_framework' => 'ކަރިކިއުލަމްގެ ފްރޭމްވޯކް',
     'curriculum_assistant' => 'ކަރިކިއުލަމް އެސިސްޓެންޓް',
+    'curriculum_billing' => 'ކަރިކިއުލަމް ބިލިންގ',
     'curriculum_settings' => 'ކަރިކިއުލަމްގެ ސެޓިންގްސް',
 ];

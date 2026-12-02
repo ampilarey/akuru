@@ -6,6 +6,7 @@ use App\Domains\Curriculum\Contracts\WordWriter;
 use App\Domains\Curriculum\Documents\ApprovalForm;
 use App\Domains\Curriculum\Documents\CourseDocument;
 use App\Domains\Curriculum\Documents\HtmlWriter;
+use App\Domains\Curriculum\Documents\Preview;
 use App\Domains\Curriculum\Documents\SubjectOutline;
 use App\Domains\Curriculum\Documents\Tree;
 use App\Domains\Curriculum\DTOs\CurriculumScope;
@@ -57,8 +58,9 @@ class DocumentsAction
         $this->refuseErrors($checks['counts']['error']);
         $tree = $this->subjectTree($scope, $subjectId, $type);
         $courseId = (int) DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('id', $subjectId)->value('course_id');
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $tree);
 
-        return $this->keep($scope, $courseId, $subjectId, $type->value, $format, $this->bytes($tree, $format), $checks['counts']);
+        return $this->keep($scope, $courseId, $subjectId, $type->value, $format, $this->bytes($tree, $format), $checks['counts'] + ['preview' => $preview]);
     }
 
     /**
@@ -73,8 +75,9 @@ class DocumentsAction
         $this->mayMake($scope);
         $record = app(SubjectRecordsAction::class)->present($scope, $subjectId);
         $tree = \App\Domains\Curriculum\Documents\ReadingCopy::build($record, (string) $record['course']['title'], $sections);
+        [$tree, $preview] = $this->finalOrPreview($scope, (int) $record['course']['id'], $tree);
 
-        return $this->keep($scope, (int) $record['course']['id'], $subjectId, DocumentType::ReadingCopy->value, $format, $this->bytes($tree, $format), ['error' => 0, 'warning' => 0, 'note' => 0]);
+        return $this->keep($scope, (int) $record['course']['id'], $subjectId, DocumentType::ReadingCopy->value, $format, $this->bytes($tree, $format), ['error' => 0, 'warning' => 0, 'note' => 0, 'preview' => $preview]);
     }
 
     /** Make D3 for a course, as `docx` or `pdf`. */
@@ -82,8 +85,9 @@ class DocumentsAction
     {
         $this->mayMake($scope);
         $counts = $this->courseErrors($scope, $courseId);
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->courseTree($scope, $courseId));
 
-        return $this->keep($scope, $courseId, null, DocumentType::CourseDocument->value, $format, $this->bytes($this->courseTree($scope, $courseId), $format), $counts);
+        return $this->keep($scope, $courseId, null, DocumentType::CourseDocument->value, $format, $this->bytes($tree, $format), $counts + ['preview' => $preview]);
     }
 
     /**
@@ -94,6 +98,9 @@ class DocumentsAction
     public function makePack(CurriculumScope $scope, int $courseId): int
     {
         $this->mayMake($scope);
+        if (! app(BillingAction::class)->mayFinalise($scope, $courseId)) {
+            throw ValidationException::withMessages(['document' => __('curriculum.billing_pay_for_zip')]);
+        }
         $counts = $this->courseErrors($scope, $courseId);
         $writer = app(WordWriter::class);
         $path = tempnam(sys_get_temp_dir(), 'curzip');
@@ -184,6 +191,17 @@ class DocumentsAction
         return (string) ($course?->short_name ?: Str::limit(Str::slug((string) $course?->title), 40, '') ?: 'course-'.$courseId);
     }
 
+    /**
+     * S10: a course not yet paid for by a paying workspace gets a marked
+     * preview; everyone else, the final document.
+     *
+     * @return array{0: Tree, 1: bool}
+     */
+    private function finalOrPreview(CurriculumScope $scope, int $courseId, Tree $tree): array
+    {
+        return app(BillingAction::class)->mayFinalise($scope, $courseId) ? [$tree, false] : [Preview::stamp($tree), true];
+    }
+
     private function mayMake(CurriculumScope $scope): void
     {
         if (! $scope->canEdit()) {
@@ -249,7 +267,7 @@ class DocumentsAction
     private function rows($query): array
     {
         return $query->latest('id')->limit(30)->get()
-            ->map(fn (CurriculumDocument $d) => ['id' => (int) $d->id, 'type' => (string) $d->type, 'format' => (string) $d->format, 'size' => (int) $d->size, 'created_at' => $d->created_at?->format('Y-m-d H:i') ?? ''])
+            ->map(fn (CurriculumDocument $d) => ['id' => (int) $d->id, 'type' => (string) $d->type, 'format' => (string) $d->format, 'size' => (int) $d->size, 'preview' => (bool) data_get($d->checks_snapshot, 'preview', false), 'created_at' => $d->created_at?->format('Y-m-d H:i') ?? ''])
             ->values()->all();
     }
 

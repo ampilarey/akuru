@@ -63,28 +63,6 @@ function s5MissingInOrder(array $texts, array $labels): ?string
 }
 
 /** A graduate certificate (60 credits) of four clean subjects, with its document fields filled. */
-function s5Course(User $owner): CurriculumCourse
-{
-    $course = curCourse($owner);
-    CurriculumCourse::query()->whereKey($course->id)->update(['qualification_type' => 'graduate_certificate', 'mnqf_level' => 8]);
-    foreach ([1, 2, 3, 4] as $n) {
-        curCleanSubject($owner, $course, ['name' => "Synthetic subject {$n}", 'code' => "SYN70{$n}", 'semester' => $n <= 2 ? 1 : 2]);
-    }
-    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/document-fields", [
-        'replaces' => '', 'students_transfer' => false, 'rationale' => 'ތަޙުޤީޤީ ދިރާސާއަށް ބޭނުންވާ ހުނަރު ދިނުން.',
-        'demand' => ['year1' => 20, 'year2' => 25, 'year3' => 30, 'in_addition' => true, 'research' => 'A synthetic survey of graduates.', 'similar' => 'None in the country.', 'nature' => 'Steady.'],
-        'subject_relationships' => 'Semester 1 prepares semester 2.', 'based_on' => '',
-        'advanced_standing' => ['allowed' => false, 'details' => ''],
-        'benchmarks' => "Sample University — MA Research\nOther University — MRes",
-        'support' => 'Advisers each semester.', 'monitoring' => ['plan' => 'Annual review.', 'feedback' => true, 'review' => true],
-        'issues' => '', 'staff' => 'Four lecturers.', 'part_time_share' => '25%',
-        'external' => ['involvement' => 'Industry panel.', 'accreditation' => ''], 'consultation' => ['text' => 'Faculty board.'],
-        'confirmations' => ['a' => true, 'b' => true, 'c' => true, 'd' => true, 'e' => true, 'f' => null, 'comments' => ''],
-    ])->assertSessionHasNoErrors();
-
-    return $course->fresh();
-}
-
 it('writes D2 against §6: every group and line in order, Yes or No where the record settles it, a remark with every No', function () {
     Storage::fake('local');
     [, $owner] = curWorkspace();
@@ -126,7 +104,7 @@ it('writes D2 against §6: every group and line in order, Yes or No where the re
 it('writes D3 against §7: Parts A–F in order, the three generated tables, the vetting table, landscape for the wide ones', function () {
     Storage::fake('local');
     [, $owner] = curWorkspace();
-    $course = s5Course($owner);
+    $course = curCleanCourse($owner);
 
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'docx'])->assertSessionHasNoErrors();
     $document = CurriculumDocument::query()->sole();
@@ -180,7 +158,7 @@ it('stops D3 and the zip while the course or any subject shows an error', functi
 it('zips the whole course as Word files: D3, and each subject\'s D1 and D2', function () {
     Storage::fake('local');
     [, $owner] = curWorkspace();
-    $course = s5Course($owner);
+    $course = curCleanCourse($owner);
 
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'zip'])->assertSessionHasNoErrors();
     $document = CurriculumDocument::query()->sole();
