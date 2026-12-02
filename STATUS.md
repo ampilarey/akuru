@@ -4983,6 +4983,24 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vh. Akuru Curriculum: two layouts of the subject outline (2026-12-02)
+
+The owner corrected plan v1 the same day: **the subject outline for CoC and
+the one for MQA are different layouts of almost the same information.**
+`docs/CURRICULUM_PLAN.md` is v1.1 (§3f):
+- Each subject has two generated outlines. Every outline in the owner's two
+  folders is CoC's layout (the Master's ten were checked heading by
+  heading); MQA's is known only from its published eleven sections.
+- Mapped side by side: one record prints both, and MQA's layout needs four
+  or five short fields the CoC outline does not have (why the delivery mode
+  and the teaching method suit the outcomes, delivery sites, how assessment
+  relates to outcomes).
+- The MQA outline moves up to OM5.
+- §5vg's "nothing else is waiting on the owner" no longer holds: **one
+  outline in MQA's layout is needed.**
+
+Docs only. Nothing is built.
+
 ## 5vg. Akuru Curriculum: plan v1 — every sample in hand (2026-12-02)
 
 The owner's three answers close the plan's open questions
