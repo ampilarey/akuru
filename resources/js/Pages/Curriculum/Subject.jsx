@@ -6,6 +6,7 @@ import Tabs from '../../Components/Curriculum/Tabs';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
 import CheckList from '../../Components/Curriculum/CheckList';
 import DocumentPanel from '../../Components/Curriculum/DocumentPanel';
+import { SubjectAssist } from '../../Components/Curriculum/AssistPanel';
 
 /**
  * Akuru Curriculum S2: one subject's record (CURRICULUM_BUILD_SPEC §5) — its
@@ -280,14 +281,14 @@ function Texts({ subject, texts, options, t, canEdit }) {
     );
 }
 
-const SUBJECT_TABS = ['weeks', 'outcomes', 'details', 'assessment', 'texts', 'checks', 'documents'];
+const SUBJECT_TABS = ['weeks', 'outcomes', 'details', 'assessment', 'texts', 'checks', 'documents', 'assistant'];
 
 const startTab = (tabs, fallback) => {
     const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
     return tabs.includes(asked) ? asked : fallback;
 };
 
-export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, checks, documents = [], can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
+export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, checks, documents = [], assistant = [], can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
     const [tab, setTab] = useState(() => startTab(SUBJECT_TABS, 'weeks'));
     const go = (f) => (f.tab === 'clauses' ? `/curriculum/courses/${course.id}?tab=clauses` : () => setTab(f.tab));
     const errors = checks?.counts?.error ?? 0;
@@ -297,7 +298,7 @@ export default function Subject({ subject, course, objectives = [], siblings = [
         <AppShell title={title}>
             <p className="mb-3 text-sm text-gray-600" dir="auto">{course.title}{course.short_name ? ` (${course.short_name})` : ''}</p>
             <Link href={`/curriculum/courses/${course.id}`} className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm" data-testid="back-course">{t.back_course}</Link>
-            <Tabs label={title} current={tab} onChange={setTab} tabs={[['weeks', t.tab_weeks], ['outcomes', t.tab_outcomes], ['details', t.tab_details], ['assessment', t.tab_assessment], ['texts', t.tab_texts], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents]]} />
+            <Tabs label={title} current={tab} onChange={setTab} tabs={[['weeks', t.tab_weeks], ['outcomes', t.tab_outcomes], ['details', t.tab_details], ['assessment', t.tab_assessment], ['texts', t.tab_texts], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents], ...(assistant.length ? [['assistant', t.tab_assistant]] : [])]} />
             <section data-phone-main data-testid={`subject-page-${tab}`}>
                 {tab === 'details' && <Details subject={subject} objectives={objectives} siblings={siblings} options={options} showMqa={showMqa} t={t} canEdit={canEdit} />}
                 {tab === 'outcomes' && <Outcomes key={outcomes.map((o) => o.id).join()} subject={subject} outcomes={outcomes} options={options} t={t} canEdit={canEdit} />}
@@ -308,6 +309,7 @@ export default function Subject({ subject, course, objectives = [], siblings = [
                     <DocumentPanel url={`/curriculum/subjects/${subject.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_intro} t={t} testid="subject-documents"
                         kinds={[{ type: 'D1', label: t.document_d1, formats: ['docx', 'pdf'] }, { type: 'D2', label: t.document_d2, about: t.document_d2_about, formats: ['docx', 'pdf'] }]} />
                 )}
+                {tab === 'assistant' && assistant.length > 0 && <SubjectAssist subject={subject} offered={assistant} hasOutcomes={outcomes.length > 0} t={t} />}
                 {tab === 'texts' && <Texts key={texts.map((x) => x.id).join()} subject={subject} texts={texts} options={options} t={t} canEdit={canEdit} />}
             </section>
         </AppShell>

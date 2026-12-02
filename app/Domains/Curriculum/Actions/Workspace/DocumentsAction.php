@@ -35,7 +35,7 @@ class DocumentsAction
 {
     public const DISK = 'local';
 
-    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'ZIP' => 'course-documents'];
+    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'D5' => 'reading-copy', 'ZIP' => 'course-documents'];
 
     /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> a subject's documents */
     public function forSubject(CurriculumScope $scope, int $subjectId): array
@@ -59,6 +59,22 @@ class DocumentsAction
         $courseId = (int) DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('id', $subjectId)->value('course_id');
 
         return $this->keep($scope, $courseId, $subjectId, $type->value, $format, $this->bytes($tree, $format), $checks['counts']);
+    }
+
+    /**
+     * Make D5, the English reading copy, from the translation a person
+     * accepted (S9). Not gated by the checks: it is a reading aid, not one
+     * of the documents submitted for approval.
+     *
+     * @param  list<array{heading: string, translation: string}>  $sections
+     */
+    public function makeReadingCopy(CurriculumScope $scope, int $subjectId, array $sections, string $format): int
+    {
+        $this->mayMake($scope);
+        $record = app(SubjectRecordsAction::class)->present($scope, $subjectId);
+        $tree = \App\Domains\Curriculum\Documents\ReadingCopy::build($record, (string) $record['course']['title'], $sections);
+
+        return $this->keep($scope, (int) $record['course']['id'], $subjectId, DocumentType::ReadingCopy->value, $format, $this->bytes($tree, $format), ['error' => 0, 'warning' => 0, 'note' => 0]);
     }
 
     /** Make D3 for a course, as `docx` or `pdf`. */

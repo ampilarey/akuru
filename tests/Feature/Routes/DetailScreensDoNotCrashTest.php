@@ -188,6 +188,7 @@ function detailDeclaredParams(): array
         'curriculum/subjects/{subject}' => fn (array $s): array => ['subject' => $s['curriculum_subject']],
         'curriculum/documents/{document}' => fn (array $s): array => ['document' => $s['curriculum_document']],
         'curriculum/imports/{import}' => fn (array $s): array => ['import' => $s['curriculum_import']],
+        'curriculum/assist/runs/{run}' => fn (array $s): array => ['run' => $s['curriculum_assistant_run']],
         'quran/mushafs/{mushaf}/pages/{pageNumber}' => fn (array $s): array => [
             'mushaf' => $s['mushaf'],
             'pageNumber' => $s['mushaf_page'],
@@ -305,6 +306,8 @@ function detailSeededIds(): array
     return [
         'curriculum_course' => (int) $curriculumCourse->id,
         'curriculum_subject' => (int) $curriculumSubject->id,
+        // S9: an assistant call the writing help waits on.
+        'curriculum_assistant_run' => (int) \App\Domains\Curriculum\Models\CurriculumAssistantRun::query()->create(['workspace_id' => $workspace->id, 'user_id' => $curriculumOwner, 'feature' => 'check', 'provider' => 'none', 'status' => 'queued'])->id,
         // S8: an import still being read — its review page says so.
         'curriculum_import' => (int) \App\Domains\Curriculum\Models\CurriculumImport::query()->create(['workspace_id' => $workspace->id, 'course_id' => $curriculumCourse->id, 'path' => 'curriculum/sweep.docx', 'original_name' => 'sweep.docx', 'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'status' => 'queued'])->id,
         // A document row whose file is not on this disk: the download answers 404, never a 500.

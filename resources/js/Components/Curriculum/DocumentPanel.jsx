@@ -13,7 +13,7 @@ export default function DocumentPanel({ url, kinds, documents, errors, canEdit, 
     const [busy, setBusy] = useState(null);
     const problem = usePage().props.errors?.document;
     const make = (type, format) => router.post(url, { type, format }, { preserveScroll: true, onStart: () => setBusy(`${type}-${format}`), onFinish: () => setBusy(null) });
-    const label = (type) => kinds.find((k) => k.type === type)?.label ?? type;
+    const label = (type) => kinds.find((k) => k.type === type)?.label ?? t[`document_${type.toLowerCase()}`] ?? type;
 
     return (
         <div data-testid={testid}>

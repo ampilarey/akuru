@@ -4983,6 +4983,53 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vs. Akuru Curriculum S9: the writing help (2026-12-03)
+
+The tenth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **It is off until the
+owner's key is saved and its switches are on.** Each feature returns a
+suggestion; nothing reaches the record without the person's *Accept*.
+- **An *Assistant* tab** on a subject (only while a feature is offered):
+  draft or improve the synopsis, the lecturer requirement or the outcomes
+  (drafting outcomes only when there are none). The suggestion is editable;
+  *Accept* saves it as corrected, and *Let it go* drops it. Improving the
+  outcomes keeps each one's id and domains, so what covers it survives.
+- **Check:** outcomes and every week's lesson objectives, for measurable
+  behaviour, a Bloom's verb for the course's MNQF level, and content in the
+  wrong field. Findings only.
+- **Translate:** the subject's Dhivehi and Arabic sections into English.
+  The corrected translation becomes **D5**, the English reading copy (each
+  heading, *Translation*, the text), as Word or PDF, listed on Documents.
+- **Consistency** on the course's *Assistant* tab reads every subject
+  together and reports overlaps and disagreements. Findings only.
+- Prompts and schemas in `Support\AssistPrompts`; calls go through S7's one
+  door; the page asks in JSON and waits on the run.
+- **For walks:** `StandInAssistant`, bound only with
+  `CURRICULUM_ASSISTANT_STAND_IN=1` on a local or testing site, with the
+  master switch on.
+- **Found while walking:** `window.axios` is not set on these pages (the
+  app's bootstrap file is not loaded), so the panel imports axios itself.
+  Saving office settings runs `queue:restart` by design; a supervisor
+  restarts workers on the server, and the local walk runner now loops its
+  worker.
+
+**Tests:** `CurriculumAssistTest` (6), with a stand-in. Improving the
+synopsis writes nothing until acceptance, then writes the corrected text.
+Improving the outcomes keeps ids, domains and the fifteen week links.
+Drafting outcomes over existing ones is refused; a check has nothing to
+accept. The check and consistency carry the level and every subject. A
+translation, edited, makes D5 with its download name. With the switches off
+nothing is offered; reviewers cannot ask or accept; another workspace gets
+404. The stand-in is bound only on local or testing with the switch on.
+Three languages.
+
+**Walk:** `curriculum-assist.mjs` (new, in `all.mjs`; needs the local
+stand-in), at 390 px under /dv. The switches go on from the settings page.
+The subject's Assistant tab starts on the first screen. The synopsis
+suggestion arrives through the queue in Thaana, unsaved; corrected and
+accepted, it shows on Details. A check lists its finding; the translation
+becomes D5 on Documents. The course's consistency check lists its finding;
+/en reads left to right; the switches go back off. 9/9.
+
 ## 5vr. Akuru Curriculum S8: old outlines read into the form (2026-12-03)
 
 The ninth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **It is off until the
