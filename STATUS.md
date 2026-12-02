@@ -4983,6 +4983,33 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vj. Akuru Curriculum S0: the Word proof (2026-12-02)
+
+The first slice of `docs/CURRICULUM_BUILD_SPEC.md`: can a subject outline
+with Thaana and Arabic content come out of the tool as a correct Word file?
+- **A document tree and two writers** (`scripts/curriculum/s0/Documents`):
+  headings, paragraphs of runs, lists, tables with spans and shading,
+  sections. The Word writer writes WordprocessingML by hand; the HTML
+  writer's page becomes the PDF through the existing Chrome converter.
+  ADR-048 records why there is no library.
+- **`scripts/curriculum/s0-word-proof.php`** builds one subject outline in
+  the CoC layout (§5) from synthetic content written for it (no text from
+  the owner's samples).
+- **Result:** the `.docx`'s nine parts are well-formed; LibreOffice opens
+  and converts it without error to 11 pages, the same as the Chrome PDF;
+  in both, Thaana and Arabic read right to left with codes and digits in
+  place, row and column merges are right (the contact-hour summary's
+  blended blocks span four weeks), shaded header rows show. The PDF embeds
+  Faruma and Amiri.
+- **Not checked here: Word itself.** Both files were sent to the owner to
+  open in Word; a problem they report is fixed before S4.
+- **Found, for S4:** header rows should repeat on each page; a table's
+  shaded title row can be left alone at the foot of a page; narrow columns
+  break header words; a right-to-left paragraph ending in an English
+  sentence shows its final full stop at the left (as Word does).
+
+No product code, no migration. `vendor/bin/pint` clean.
+
 ## 5vi. Akuru Curriculum: a build spec an implementer can start from (2026-12-03)
 
 The owner asked whether the plan is complete enough for another model to
