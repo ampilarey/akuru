@@ -10,7 +10,7 @@ use App\Domains\Curriculum\Models\CurriculumMember;
 class PresentWorkspaceHomeAction
 {
     /**
-     * @return array{workspace: array{id: int, name: string, role: string, members: int, can_manage_members: bool, can_edit: bool}, workspaces: list<array{id: int, name: string, role: string}>}
+     * @return array<string, mixed>
      */
     public function execute(CurriculumScope $scope): array
     {
@@ -24,6 +24,8 @@ class PresentWorkspaceHomeAction
                 'can_edit' => $scope->canEdit(),
             ],
             'workspaces' => app(ResolveCurriculumScopeAction::class)->workspaces($scope->userId),
+            // S2: the latest courses, the rest on the courses page.
+            'courses' => array_slice(app(CourseRecordsAction::class)->list($scope), 0, 6),
         ];
     }
 }

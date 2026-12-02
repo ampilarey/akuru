@@ -302,4 +302,5 @@ return [
     'curriculum_home' => 'ވޯކްސްޕޭސް',
     'curriculum_members' => 'ވޯކްސްޕޭހުގެ މެމްބަރުން',
     'curriculum_office' => 'ކަރިކިއުލަމް ވޯކްސްޕޭސްތަކުގެ އޮފީސް',
+    'curriculum_courses' => 'ކަރިކިއުލަމްގެ ކޯސްތައް',
 ];

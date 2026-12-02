@@ -298,4 +298,5 @@ return [
     'curriculum_home' => 'مساحة العمل',
     'curriculum_members' => 'أعضاء المساحة',
     'curriculum_office' => 'مكتب مساحات المناهج',
+    'curriculum_courses' => 'مقررات المناهج',
 ];

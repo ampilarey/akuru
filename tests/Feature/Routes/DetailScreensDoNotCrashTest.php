@@ -182,6 +182,10 @@ function detailDeclaredParams(): array
         // Mushaf page mapping (F5). `{pageNumber}` is a scalar the route looks
         // up against the mushaf, so reflection cannot resolve it and the pair
         // has to be declared together.
+        // Akuru Curriculum S2: a course and a subject, built through the real Actions below.
+        'curriculum/courses/{course}' => fn (array $s): array => ['course' => $s['curriculum_course']],
+        'curriculum/courses/{course}/subjects/export' => fn (array $s): array => ['course' => $s['curriculum_course']],
+        'curriculum/subjects/{subject}' => fn (array $s): array => ['subject' => $s['curriculum_subject']],
         'quran/mushafs/{mushaf}/pages/{pageNumber}' => fn (array $s): array => [
             'mushaf' => $s['mushaf'],
             'pageNumber' => $s['mushaf_page'],
@@ -288,7 +292,17 @@ function detailSeededIds(): array
         );
     }
 
+    // Akuru Curriculum: a workspace with one course and one subject, made the way the screens make them.
+    $curriculumOwner = (int) User::query()->value('id');
+    $workspace = \App\Domains\Curriculum\Models\CurriculumWorkspace::query()->create(['name' => 'Sweep workspace', 'slug' => 'sweep-'.Str::random(6), 'owner_user_id' => $curriculumOwner]);
+    \App\Domains\Curriculum\Models\CurriculumMember::query()->create(['workspace_id' => $workspace->id, 'user_id' => $curriculumOwner, 'role' => 'owner']);
+    $curriculumScope = new \App\Domains\Curriculum\DTOs\CurriculumScope((int) $workspace->id, $curriculumOwner, \App\Domains\Curriculum\Enums\MemberRole::Owner, 'Sweep workspace', (string) $workspace->slug);
+    $curriculumCourse = app(\App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction::class)->create($curriculumScope, ['title' => 'Sweep course']);
+    $curriculumSubject = app(\App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction::class)->create($curriculumScope, (int) $curriculumCourse->id, ['name' => 'Sweep subject', 'credits' => 15]);
+
     return [
+        'curriculum_course' => (int) $curriculumCourse->id,
+        'curriculum_subject' => (int) $curriculumSubject->id,
         'course' => (int) $course->id,
         'club' => (int) $club->id,
         'offering' => (int) $offering,

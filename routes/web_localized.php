@@ -982,6 +982,25 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('members', [$c, 'addMember'])->name('curriculum.members.store')->middleware('throttle:30,1,curriculum-members');
         Route::post('members/{member}/role', [$c, 'changeRole'])->name('curriculum.members.role')->whereNumber('member')->middleware('throttle:30,1,curriculum-members');
         Route::post('members/{member}/remove', [$c, 'removeMember'])->name('curriculum.members.remove')->whereNumber('member')->middleware('throttle:30,1,curriculum-members');
+        // S2: courses and subjects. Writes are an owner's or an editor's (the controller's gate).
+        $courses = \App\Domains\Curriculum\Http\Controllers\CourseController::class;
+        Route::get('courses', [$courses, 'index'])->name('curriculum.courses');
+        Route::get('courses/export', [$courses, 'export'])->name('curriculum.courses.export');
+        Route::post('courses', [$courses, 'store'])->name('curriculum.courses.store')->middleware('throttle:30,1,curriculum-write');
+        Route::get('courses/{course}', [$courses, 'show'])->name('curriculum.courses.show')->whereNumber('course');
+        Route::post('courses/{course}', [$courses, 'update'])->name('curriculum.courses.update')->whereNumber('course')->middleware('throttle:120,1,curriculum-write');
+        Route::post('courses/{course}/objectives', [$courses, 'objectives'])->name('curriculum.courses.objectives')->whereNumber('course')->middleware('throttle:120,1,curriculum-write');
+        Route::post('courses/{course}/clauses', [$courses, 'clauses'])->name('curriculum.courses.clauses')->whereNumber('course')->middleware('throttle:120,1,curriculum-write');
+        Route::post('courses/{course}/subjects', [$courses, 'storeSubject'])->name('curriculum.courses.subjects.store')->whereNumber('course')->middleware('throttle:60,1,curriculum-write');
+        Route::get('courses/{course}/subjects/export', [$courses, 'exportSubjects'])->name('curriculum.courses.subjects.export')->whereNumber('course');
+        $subjects = \App\Domains\Curriculum\Http\Controllers\SubjectController::class;
+        Route::get('subjects/{subject}', [$subjects, 'show'])->name('curriculum.subjects.show')->whereNumber('subject');
+        Route::post('subjects/{subject}', [$subjects, 'update'])->name('curriculum.subjects.update')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
+        Route::post('subjects/{subject}/outcomes', [$subjects, 'outcomes'])->name('curriculum.subjects.outcomes')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
+        Route::post('subjects/{subject}/weeks/{number}', [$subjects, 'week'])->name('curriculum.subjects.week')->whereNumber('subject')->whereNumber('number')->middleware('throttle:240,1,curriculum-write');
+        Route::post('subjects/{subject}/assessments', [$subjects, 'assessments'])->name('curriculum.subjects.assessments')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
+        Route::post('subjects/{subject}/texts', [$subjects, 'texts'])->name('curriculum.subjects.texts')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
+        Route::post('subjects/{subject}/delete', [$subjects, 'destroy'])->name('curriculum.subjects.delete')->whereNumber('subject')->middleware('throttle:30,1,curriculum-write');
     });
     Route::prefix('admin/curriculum')->middleware(['role:super_admin'])->group(function () {
         $c = \App\Domains\Curriculum\Http\Controllers\AdminCurriculumController::class;
