@@ -4983,6 +4983,67 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vf. Akuru Curriculum: a whole course as it went to CoC (2026-12-02)
+
+A second folder from the owner: one Master's course's Course Approval Form,
+the committee's comments on it, the subject approval forms, the outlines
+and English translations of their Arabic sections. Read in part (nine of
+thirty files, kept outside the repository). `docs/CURRICULUM_PLAN.md` is
+v0.4 (§3d):
+- **The Course Approval Form** is mapped: six parts and an annex. Its part
+  D restates the subject records in three large tables (structure,
+  curriculum framework, level descriptors), so it is generated.
+- **A course has versions**: the annex for revised courses is the old
+  structure beside the new.
+- **The committee's comments are a list of checks.** Of fourteen kinds of
+  comment, ten are things the tool prevents or checks without AI; the rest
+  are the assistant's. The comment sheet becomes OM3's acceptance test.
+- **Translation** of Arabic and Dhivehi sections for the committee's
+  reading copy joins the assistant's features (OD9 changed).
+- **Only an MQA document is still unseen.**
+
+Docs only. Nothing is built.
+
+## 5ve. Akuru Curriculum: the owner's real CoC outlines read (2026-12-02)
+
+The owner shared a folder: 35 files of CoC-format subject outlines for two
+courses under revision, with the faculty committee's checklists. Nine were
+read in full (kept outside the repository; nothing from them is committed).
+`docs/CURRICULUM_PLAN.md` is v0.3 (§3c):
+- **The CoC subject outline's real structure**: a title block and eight
+  sections. Its fourth section shows the same fifteen weeks three ways,
+  which is the repetition the owner described.
+- **A third body**: the Faculty Curriculum Committee endorses each subject
+  on a checklist of about 150 lines, 120 of them eight criteria repeated
+  for each week. The checklist becomes a generated document.
+- **Checkable rules** stated by the checklist and the department's note
+  (4 to 8 outcomes, 15 weeks, texts within five years, text counts).
+- **The samples disagree with each other** on headings, table columns and
+  the course's name, and one outline's weekly table does not add up to its
+  stated credits: the case for generating from one record.
+- **Content is in Dhivehi and Arabic.** Word output in Thaana is the first
+  thing to prove.
+- **Still needed from the owner:** an MQA document for one of the courses,
+  and the CoC's course-level form.
+
+Docs only. Nothing is built.
+
+## 5vd. Akuru Curriculum: what CoC is, and the order of the two formats (2026-12-02)
+
+The owner answered the plan's first question: **CoC is MNU's Committee on
+Courses**, whose format is needed before a course goes to MQA, and **"course
+document" is the MQA document**. `docs/CURRICULUM_PLAN.md` is v0.2 (§3b):
+- Two formats in an order: MNU's CoC pack first, MQA's Programme
+  Accreditation document after CoC approves. A course gains a stage.
+- Two vocabularies for one record: MNU's *course* and *subject*, MQA's
+  *programme* and *module*. Screens use MNU's; each document prints its own.
+- The CoC format matters only inside MNU; other institutions need MQA's
+  alone. Two decisions added (OD13, OD14).
+- **Still needed from the owner:** MNU's CoC files, and one course's real
+  CoC submission with its MQA document.
+
+Docs only. Nothing is built.
+
 ## 5vc. Akuru Curriculum: MQA's own documents read into the plan (2026-12-02)
 
 The owner asked that mqa.gov.mv be read before the plan is taken further.
