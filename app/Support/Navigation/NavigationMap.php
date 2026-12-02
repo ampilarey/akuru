@@ -520,7 +520,11 @@ final class NavigationMap
                 // LENDING_AND_USED_BOOKS_PLAN L1: lenders, their ID cards, the loans (D6: the Bookstore team).
                 ['key' => 'lending_office', 'href' => '/admin/lending', 'can' => ['bookshop.manage']],
                 // Akuru Curriculum (CURRICULUM_BUILD_SPEC S1): the workspaces, opened and suspended here.
-                ['key' => 'curriculum_office', 'href' => '/admin/curriculum'],
+                ['key' => 'curriculum_office', 'href' => '/admin/curriculum', 'children' => [
+                    ['key' => 'curriculum_office', 'href' => '/admin/curriculum'],
+                    // S3: the framework data the checks read, versioned by the office.
+                    ['key' => 'curriculum_framework', 'href' => '/admin/curriculum/framework'],
+                ]],
             ]],
             // Every product's settings in one part (ADMIN_PANEL.md §8), and
             // settings only (ST5): the index, then one entry per settings

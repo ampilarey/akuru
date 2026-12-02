@@ -1001,6 +1001,9 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('subjects/{subject}/assessments', [$subjects, 'assessments'])->name('curriculum.subjects.assessments')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
         Route::post('subjects/{subject}/texts', [$subjects, 'texts'])->name('curriculum.subjects.texts')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
         Route::post('subjects/{subject}/delete', [$subjects, 'destroy'])->name('curriculum.subjects.delete')->whereNumber('subject')->middleware('throttle:30,1,curriculum-write');
+        $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
+        Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
+        Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-write');
     });
     Route::prefix('admin/curriculum')->middleware(['role:super_admin'])->group(function () {
         $c = \App\Domains\Curriculum\Http\Controllers\AdminCurriculumController::class;
@@ -1008,6 +1011,10 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::get('export', [$c, 'export'])->name('admin.curriculum.export');
         Route::post('/', [$c, 'store'])->name('admin.curriculum.store')->middleware('throttle:30,1,curriculum-office');
         Route::post('{workspace}/status', [$c, 'status'])->name('admin.curriculum.status')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
+        $framework = \App\Domains\Curriculum\Http\Controllers\AdminFrameworkController::class;
+        Route::get('framework', [$framework, 'show'])->name('admin.curriculum.framework');
+        Route::get('framework/export', [$framework, 'export'])->name('admin.curriculum.framework.export');
+        Route::post('framework', [$framework, 'update'])->name('admin.curriculum.framework.update')->middleware('throttle:30,1,curriculum-office');
     });
     Route::prefix('admin/lending')->middleware(['role:super_admin|bookshop_manager', 'can:bookshop.manage'])->group(function () {
         Route::get('/', [\App\Domains\Lending\Http\Controllers\AdminLendingController::class, 'index'])->name('admin.lending.index');

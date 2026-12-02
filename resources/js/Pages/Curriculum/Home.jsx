@@ -22,6 +22,7 @@ export default function Home({ workspace, workspaces = [], courses = [], t = {} 
                     <h2 className="text-sm font-semibold text-gray-600">{t.members_count}</h2>
                     <p className="mt-1 text-lg font-semibold" data-testid="curriculum-member-count">{workspace.members}</p>
                     <Link href="/curriculum/members" className="btn-secondary mt-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-members">{t.open_members}</Link>
+                    <Link href="/curriculum/limits" className="btn-secondary mt-2 ms-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-limits">{t.open_limits}</Link>
                 </div>
             </section>
             <section className="mb-6 rounded-lg border bg-white p-4" data-testid="curriculum-courses">

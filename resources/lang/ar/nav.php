@@ -299,4 +299,5 @@ return [
     'curriculum_members' => 'أعضاء المساحة',
     'curriculum_office' => 'مكتب مساحات المناهج',
     'curriculum_courses' => 'مقررات المناهج',
+    'curriculum_framework' => 'إطار المناهج',
 ];

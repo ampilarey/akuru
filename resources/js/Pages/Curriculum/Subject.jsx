@@ -4,6 +4,7 @@ import AppShell from '../../Layouts/AppShell';
 import FormErrors from '../../Components/FormErrors';
 import Tabs from '../../Components/Curriculum/Tabs';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
+import CheckList from '../../Components/Curriculum/CheckList';
 
 /**
  * Akuru Curriculum S2: one subject's record (CURRICULUM_BUILD_SPEC §5) — its
@@ -278,20 +279,29 @@ function Texts({ subject, texts, options, t, canEdit }) {
     );
 }
 
-export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
-    const [tab, setTab] = useState('weeks');
+const SUBJECT_TABS = ['weeks', 'outcomes', 'details', 'assessment', 'texts', 'checks'];
+const startTab = (tabs, fallback) => {
+    const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+    return tabs.includes(asked) ? asked : fallback;
+};
+
+export default function Subject({ subject, course, objectives = [], siblings = [], outcomes = [], weeks = [], assessments = [], texts = [], totals, checks, can_edit: canEdit, show_mqa: showMqa, options, t = {} }) {
+    const [tab, setTab] = useState(() => startTab(SUBJECT_TABS, 'weeks'));
+    const go = (f) => (f.tab === 'clauses' ? `/curriculum/courses/${course.id}?tab=clauses` : () => setTab(f.tab));
+    const errors = checks?.counts?.error ?? 0;
     const title = `${subject.code ? `${subject.code} · ` : ''}${subject.name}`;
 
     return (
         <AppShell title={title}>
             <p className="mb-3 text-sm text-gray-600" dir="auto">{course.title}{course.short_name ? ` (${course.short_name})` : ''}</p>
             <Link href={`/curriculum/courses/${course.id}`} className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm" data-testid="back-course">{t.back_course}</Link>
-            <Tabs label={title} current={tab} onChange={setTab} tabs={[['weeks', t.tab_weeks], ['outcomes', t.tab_outcomes], ['details', t.tab_details], ['assessment', t.tab_assessment], ['texts', t.tab_texts]]} />
+            <Tabs label={title} current={tab} onChange={setTab} tabs={[['weeks', t.tab_weeks], ['outcomes', t.tab_outcomes], ['details', t.tab_details], ['assessment', t.tab_assessment], ['texts', t.tab_texts], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks]]} />
             <section data-phone-main data-testid={`subject-page-${tab}`}>
                 {tab === 'details' && <Details subject={subject} objectives={objectives} siblings={siblings} options={options} showMqa={showMqa} t={t} canEdit={canEdit} />}
                 {tab === 'outcomes' && <Outcomes key={outcomes.map((o) => o.id).join()} subject={subject} outcomes={outcomes} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'weeks' && <Weeks subject={subject} weeks={weeks} outcomes={outcomes} totals={totals} t={t} canEdit={canEdit} />}
                 {tab === 'assessment' && <Assessments key={assessments.map((a) => a.id).join()} subject={subject} assessments={assessments} outcomes={outcomes} options={options} t={t} canEdit={canEdit} />}
+                {tab === 'checks' && checks && <><p className="mb-3 text-sm text-gray-600">{t.checks_intro}</p><CheckList checks={checks} t={t} go={go} /></>}
                 {tab === 'texts' && <Texts key={texts.map((x) => x.id).join()} subject={subject} texts={texts} options={options} t={t} canEdit={canEdit} />}
             </section>
         </AppShell>
