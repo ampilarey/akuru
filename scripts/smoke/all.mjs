@@ -215,6 +215,7 @@ const WALKS = [
     { name: 'curriculum-workspace', writes: true, asks: 'Can the office open a curriculum workspace naming its owner, and the owner add, re-role and remove members — on a phone, in Dhivehi?' },
     { name: 'curriculum-courses', writes: true, asks: 'Can a curriculum workspace\'s owner create a course, add a subject, write its outcomes and fill a week, with the week totals checked against the subject — on a phone, in Dhivehi?' },
     { name: 'curriculum-checks', writes: true, asks: 'Do a subject\'s checks count its errors, list them in Dhivehi and take the person to the field; can the owner set the workspace\'s limits, and the office read the framework data — on a phone?' },
+    { name: 'curriculum-documents', writes: true, asks: 'Can a finished subject be made into its outline as Word and PDF and downloaded, while an unfinished one is stopped by its checks — on a phone, in Dhivehi?' },
     { name: 'app-update', writes: false, asks: 'Is an installed app told when a new version is out, and does it clear what a deploy retired — on a phone, in Dhivehi?' },
     { name: 'settings-index', writes: false, asks: 'Is Settings an index — a card per product\'s own settings page, nothing edited on it — on a phone, in Dhivehi?' },
     { name: 'office-settings', writes: true, asks: 'Are a product\'s business settings — loan lengths, the wallet alert — changed on its own page rather than on the server, on a phone, in Dhivehi?' },

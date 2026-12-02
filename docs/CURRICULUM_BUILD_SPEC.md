@@ -366,10 +366,22 @@ neither writer reads the database.
 The Word writer sits behind `Curriculum\Contracts\WordWriter` (rule 4).
 **S0 decided (ADR-048): the WordprocessingML parts are written directly,
 with no library.** The tree and both writers were proven in
-`scripts/curriculum/s0/Documents`; S4 moves them into the domain. Known
-gaps for S4: repeat a table's header rows on each page (`w:tblHeader`,
-HTML `<thead>`), keep a table's shaded title row with its first rows, and
-size narrow columns so header words do not break.
+`scripts/curriculum/s0/Documents`; S4 moved them into the domain
+(`app/Domains/Curriculum/Documents`, the Word writer as `DocxWriter`).
+*Closed in S4 (STATUS §5vn):* a table's heading rows repeat on each page
+(`w:tblHeader`, HTML `<thead>`); its title row is kept with the rows after
+it (`w:keepNext`, `break-after: avoid`); the wide tables' headings are 9 pt
+in columns wide enough that no heading word breaks; and a paragraph's
+closing punctuation is bound to the words it closes with an invisible
+direction mark, so a Dhivehi paragraph ending in English no longer puts
+its full stop at the far left (`Script::settle`).
+
+*Settled in S4:* every document made is kept on the private disk as a
+`curriculum_documents` row with the checks' counts as they stood, listed
+on the subject's *Documents* tab and downloaded only through the
+workspace's scope. A reviewer downloads; only the owner and editors make.
+The contact hour summary's blended total spans the three blended columns
+and adds those three (sessions, synchronous, asynchronous).
 
 **Screens.** Inertia + React in `AppShell`, phone-first at 390 px
 (`docs/MOBILE_FIRST.md`), three phrase books' worth of strings in a new
@@ -430,7 +442,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S1** | **Done 2026-12-03 (STATUS §5vk, ADR-049).** The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, a home screen, the members screen. *Changed in S1:* instead of a seeder, the office opens workspaces at `/admin/curriculum` and names each owner, so the owner can use the tool on the live site before public sign-up (S10). | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
 | **S2** | **Done 2026-12-03 (STATUS §5vl).** Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
 | **S3** | **Done 2026-12-03 (STATUS §5vm).** The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
-| **S4** | D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
+| **S4** | **Done 2026-12-03 (STATUS §5vn, ADR-051); waiting on the owner's look beside a sample.** D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
 | **S5** | D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
 | **S6** | Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
 | **S7** | The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |

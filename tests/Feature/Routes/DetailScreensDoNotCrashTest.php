@@ -186,6 +186,7 @@ function detailDeclaredParams(): array
         'curriculum/courses/{course}' => fn (array $s): array => ['course' => $s['curriculum_course']],
         'curriculum/courses/{course}/subjects/export' => fn (array $s): array => ['course' => $s['curriculum_course']],
         'curriculum/subjects/{subject}' => fn (array $s): array => ['subject' => $s['curriculum_subject']],
+        'curriculum/documents/{document}' => fn (array $s): array => ['document' => $s['curriculum_document']],
         'quran/mushafs/{mushaf}/pages/{pageNumber}' => fn (array $s): array => [
             'mushaf' => $s['mushaf'],
             'pageNumber' => $s['mushaf_page'],
@@ -303,6 +304,8 @@ function detailSeededIds(): array
     return [
         'curriculum_course' => (int) $curriculumCourse->id,
         'curriculum_subject' => (int) $curriculumSubject->id,
+        // A document row whose file is not on this disk: the download answers 404, never a 500.
+        'curriculum_document' => (int) \App\Domains\Curriculum\Models\CurriculumDocument::query()->create(['workspace_id' => $workspace->id, 'course_id' => $curriculumCourse->id, 'subject_id' => $curriculumSubject->id, 'type' => 'D1', 'format' => 'docx', 'path' => 'curriculum/sweep-missing.docx'])->id,
         'course' => (int) $course->id,
         'club' => (int) $club->id,
         'offering' => (int) $offering,
