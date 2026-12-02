@@ -307,4 +307,6 @@ return [
     'curriculum_office' => 'Curriculum workspaces',
     'curriculum_courses' => 'Courses',
     'curriculum_framework' => 'Curriculum framework',
+    'curriculum_assistant' => 'Curriculum assistant',
+    'curriculum_settings' => 'Curriculum settings',
 ];

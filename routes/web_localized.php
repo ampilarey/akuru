@@ -770,6 +770,8 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         'bookstore' => ['role:super_admin|bookshop_manager', 'can:bookshop.manage'],
         'bookstore_money' => ['role:super_admin', 'can:bookshop.manage'],
         'blogs' => ['role:super_admin', 'can:library.manage'],
+        // Akuru Curriculum S7: the writing assistant's switches and models.
+        'curriculum' => ['role:super_admin'],
     ] as $product => $gate) {
         Route::get("admin/settings/office/{$product}", [\App\Domains\Settings\Http\Controllers\Admin\OfficeSettingsController::class, 'show'])->defaults('product', $product)->middleware($gate)->name("admin.settings.office.{$product}");
         Route::post("admin/settings/office/{$product}", [\App\Domains\Settings\Http\Controllers\Admin\OfficeSettingsController::class, 'save'])->defaults('product', $product)->middleware($gate)->name("admin.settings.office.{$product}.save");
@@ -1026,6 +1028,11 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::get('export', [$c, 'export'])->name('admin.curriculum.export');
         Route::post('/', [$c, 'store'])->name('admin.curriculum.store')->middleware('throttle:30,1,curriculum-office');
         Route::post('{workspace}/status', [$c, 'status'])->name('admin.curriculum.status')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
+        $assistant = \App\Domains\Curriculum\Http\Controllers\AdminAssistantController::class;
+        Route::get('assistant', [$assistant, 'show'])->name('admin.curriculum.assistant');
+        Route::get('assistant/export', [$assistant, 'export'])->name('admin.curriculum.assistant.export');
+        Route::post('assistant', [$assistant, 'update'])->name('admin.curriculum.assistant.update')->middleware('throttle:20,1,curriculum-office');
+        Route::post('assistant/forget', [$assistant, 'forget'])->name('admin.curriculum.assistant.forget')->middleware('throttle:20,1,curriculum-office');
         $framework = \App\Domains\Curriculum\Http\Controllers\AdminFrameworkController::class;
         Route::get('framework', [$framework, 'show'])->name('admin.curriculum.framework');
         Route::get('framework/export', [$framework, 'export'])->name('admin.curriculum.framework.export');

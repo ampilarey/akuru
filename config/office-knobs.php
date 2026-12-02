@@ -94,4 +94,26 @@ return [
             ],
         ],
     ],
+    // Akuru Curriculum S7 (CURRICULUM_BUILD_SPEC §11): the writing assistant —
+    // one master switch, one per feature, all off; the models each provider
+    // runs. The key and the provider are on the assistant screen, encrypted.
+    'curriculum' => [
+        'office' => ['href' => '/admin/curriculum/assistant', 'nav' => 'curriculum_assistant'],
+        'gate' => 'super_admin',
+        'groups' => [
+            'assistant' => [
+                'enabled' => ['config' => 'curriculum.assistant.enabled', 'type' => 'bool'],
+                'feature_import' => ['config' => 'curriculum.assistant.features.import', 'type' => 'bool'],
+                'feature_draft' => ['config' => 'curriculum.assistant.features.draft', 'type' => 'bool'],
+                'feature_improve' => ['config' => 'curriculum.assistant.features.improve', 'type' => 'bool'],
+                'feature_check' => ['config' => 'curriculum.assistant.features.check', 'type' => 'bool'],
+                'feature_translate' => ['config' => 'curriculum.assistant.features.translate', 'type' => 'bool'],
+                'feature_consistency' => ['config' => 'curriculum.assistant.features.consistency', 'type' => 'bool'],
+            ],
+            'models' => [
+                'model_claude' => ['config' => 'curriculum.assistant.models.claude', 'type' => 'text', 'min' => 1, 'max' => 80],
+                'model_gemini' => ['config' => 'curriculum.assistant.models.gemini', 'type' => 'text', 'min' => 1, 'max' => 80],
+            ],
+        ],
+    ],
 ];

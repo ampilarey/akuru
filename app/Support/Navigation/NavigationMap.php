@@ -524,6 +524,9 @@ final class NavigationMap
                     ['key' => 'curriculum_office', 'href' => '/admin/curriculum'],
                     // S3: the framework data the checks read, versioned by the office.
                     ['key' => 'curriculum_framework', 'href' => '/admin/curriculum/framework'],
+                    // S7: the writing assistant — its key, switches and usage.
+                    ['key' => 'curriculum_assistant', 'href' => '/admin/curriculum/assistant'],
+                    ['key' => 'curriculum_settings', 'href' => '/admin/settings/office/curriculum'],
                 ]],
             ]],
             // Every product's settings in one part (ADMIN_PANEL.md §8), and

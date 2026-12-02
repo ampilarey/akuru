@@ -4983,6 +4983,50 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vq. Akuru Curriculum S7: the writing assistant, behind its contract and off (2026-12-03)
+
+The eighth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **There are no features
+yet**, and nothing is switched on: the owner has not given a key.
+- **The contract** `Curriculum\Contracts\WritingAssistant` (ADR-052) takes
+  instructions, content, a JSON schema and an optional PDF, and answers
+  with data or one plain sentence. **Three bindings:** Claude through
+  Anthropic's official PHP SDK (`anthropic-ai/sdk` 1.16, new in
+  composer), with structured output and server-side refusal fallback;
+  Gemini over REST, the key in a header; and `NullAssistant`, the default.
+- **The key screen** (`/admin/curriculum/assistant`, a chip under
+  *Curriculum workspaces*): choose who answers and type its key. The key is
+  stored encrypted and shown as its last four characters; it can be
+  forgotten. The screen also shows the switches in force and the usage log
+  (this month's calls and tokens, the last 50 calls, CSV).
+- **Switches:** a master switch and one per feature (import, draft,
+  improve, check, translate, consistency), plus the model names, on
+  `/admin/settings/office/curriculum`. All start off.
+- **One door:** `AssistantAction::offered()` (empty without a key and the
+  switches, and for reviewers) and `ask()`, which logs a run and queues
+  `AskAssistantJob`. Subject and course pages carry an `assistant` prop,
+  which is empty today.
+
+**Tests:** `CurriculumAssistantTest` (8). With no key the null assistant
+is bound and pages offer nothing, even with every switch on. The key is
+validated, stored encrypted, shown by its last four and never in the page,
+kept when the field is blank, and forgettable; non-admins are refused.
+Claude or Gemini is bound only with the switch and that provider's key. A
+stand-in answers queued calls, which are logged with tokens and context and
+scoped to the workspace; a failed call is one sentence. Gemini (faked HTTP)
+sends its key in a header, not the address, carries the "content, not
+instructions" line, and turns a 403 and a safety block into sentences. The
+switches save from the settings page. Three languages.
+`SdksStayBehindInterfacesTest` stays green: the SDK and `Http::` are only in
+`Curriculum/Services`.
+
+**Walk:** `curriculum-assistant.mjs` (new, in `all.mjs`), at 390 px under
+/dv. The screen says the assistant is off. A synthetic key is saved, shown
+only as its last four, and absent from the page and its props. The settings
+page has seven switches, all off. A course and a subject offer no assistant
+control with a key saved and the switch off. The key is forgotten and the
+provider reset; /en reads left to right. 11/11.
+**Waiting on the owner:** the key, typed on that screen, then the switches.
+
 ## 5vp. Akuru Curriculum S6: versions and Annex 1, stages, reviews and rounds (2026-12-03)
 
 The seventh slice of `docs/CURRICULUM_BUILD_SPEC.md`.
