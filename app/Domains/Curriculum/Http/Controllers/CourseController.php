@@ -3,6 +3,7 @@
 namespace App\Domains\Curriculum\Http\Controllers;
 
 use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
+use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
 use App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction;
 use App\Domains\Curriculum\Enums\DeliveryMode;
 use App\Domains\Curriculum\Enums\StructureKind;
@@ -51,6 +52,7 @@ class CourseController extends CurriculumController
         $scope = $this->authorizeCurriculum($request);
 
         return Inertia::render('Curriculum/Course', app(CourseRecordsAction::class)->present($scope, $course) + [
+            'checks' => app(RunChecksAction::class)->course($scope, $course),
             'options' => $this->options(),
             't' => Phrases::once('curriculum'),
         ]);

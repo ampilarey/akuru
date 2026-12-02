@@ -42,6 +42,7 @@ export default function Office({ workspaces = [], t = {} }) {
             <p className="mb-3 text-sm text-gray-600">{t.office_intro}</p>
             <div className="mb-4 flex flex-wrap gap-3 text-sm">
                 <a href="/admin/curriculum/export" className="btn-secondary" data-testid="export-csv">{t.export_csv}</a>
+                <a href="/admin/curriculum/framework" className="btn-secondary" data-testid="open-framework">{t.open_framework}</a>
             </div>
             <section className="mb-6" data-phone-main data-testid="workspaces">
                 {workspaces.length === 0 ? (

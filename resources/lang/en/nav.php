@@ -306,4 +306,5 @@ return [
     'curriculum_members' => 'Members',
     'curriculum_office' => 'Curriculum workspaces',
     'curriculum_courses' => 'Courses',
+    'curriculum_framework' => 'Curriculum framework',
 ];

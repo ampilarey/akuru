@@ -3,6 +3,7 @@ import { useState } from 'react';
 import AppShell from '../../Layouts/AppShell';
 import FormErrors from '../../Components/FormErrors';
 import Tabs from '../../Components/Curriculum/Tabs';
+import CheckList from '../../Components/Curriculum/CheckList';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
 
 /**
@@ -164,8 +165,43 @@ function Clauses({ course, clauses, t, canEdit }) {
     );
 }
 
-export default function Course({ course, objectives = [], subjects = [], clauses = {}, can_edit: canEdit, options, t = {} }) {
-    const [tab, setTab] = useState('subjects');
+function CourseChecks({ checks, t, setTab }) {
+    const go = (f) => (f.subject_id ? `/curriculum/subjects/${f.subject_id}?tab=${f.tab}` : () => setTab(f.tab));
+
+    return (
+        <div data-testid="course-checks">
+            <p className="mb-3 text-sm text-gray-600">{t.checks_course_intro}</p>
+            <CheckList checks={checks} t={t} go={go} />
+            {checks.subjects.length > 0 && (
+                <>
+                    <h2 className="mb-2 mt-6 text-lg font-semibold">{t.checks_subjects}</h2>
+                    <table className="table-stack w-full text-sm">
+                        <thead><tr><th className="text-start">{t.subject_name}</th><th>{t.col_errors}</th><th>{t.col_warnings}</th><th>{t.col_notes}</th></tr></thead>
+                        <tbody>
+                            {checks.subjects.map((s) => (
+                                <tr key={s.id} className="border-t" data-testid={`subject-checks-${s.id}`} data-errors={s.counts.error}>
+                                    <td data-label={t.subject_name}><Link href={`/curriculum/subjects/${s.id}?tab=checks`} className="inline-flex min-h-[2.75rem] items-center text-blue-700 underline" dir="auto">{s.code ? `${s.code} · ` : ''}{s.name}</Link></td>
+                                    <td data-label={t.col_errors} className={s.counts.error ? 'font-semibold text-red-700' : ''}>{s.counts.error}</td>
+                                    <td data-label={t.col_warnings}>{s.counts.warning}</td>
+                                    <td data-label={t.col_notes}>{s.counts.note}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </>
+            )}
+        </div>
+    );
+}
+
+const COURSE_TABS = ['subjects', 'details', 'objectives', 'clauses', 'checks'];
+
+export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, can_edit: canEdit, options, t = {} }) {
+    const [tab, setTab] = useState(() => {
+        const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
+        return COURSE_TABS.includes(asked) ? asked : 'subjects';
+    });
+    const errors = checks ? checks.counts.error + checks.subjects.reduce((n, s) => n + s.counts.error, 0) : 0;
 
     return (
         <AppShell title={course.title}>
@@ -173,11 +209,12 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {course.qualification_type ? t[`qtype_${course.qualification_type}`] : ''}{course.mnqf_level ? ` · ${t.mnqf_level} ${course.mnqf_level}` : ''} · {t[`stage_${course.stage}`]}
             </p>
             <Link href="/curriculum/courses" className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm">{t.all_courses}</Link>
-            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses]]} />
+            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks]]} />
             <section data-phone-main data-testid={`course-page-${tab}`}>
                 {tab === 'subjects' && <Subjects course={course} subjects={subjects} t={t} canEdit={canEdit} />}
                 {tab === 'details' && <Details course={course} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'objectives' && <Objectives course={course} objectives={objectives} t={t} canEdit={canEdit} />}
+                {tab === 'checks' && checks && <CourseChecks checks={checks} t={t} setTab={setTab} />}
                 {tab === 'clauses' && <Clauses course={course} clauses={clauses} t={t} canEdit={canEdit} />}
             </section>
         </AppShell>

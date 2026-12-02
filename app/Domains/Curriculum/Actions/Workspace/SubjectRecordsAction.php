@@ -16,6 +16,7 @@ use App\Domains\Curriculum\Models\CurriculumText;
 use App\Domains\Curriculum\Models\CurriculumWeek;
 use App\Domains\Curriculum\Models\CurriculumWeekItem;
 use App\Domains\Curriculum\Models\CurriculumWorkspace;
+use App\Domains\Curriculum\Support\WorkspaceLimits;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,7 @@ class SubjectRecordsAction
         $this->mayEdit($scope);
         $course = CurriculumCourse::query()->where('workspace_id', $scope->workspaceId)->findOrFail($courseId);
         $version = app(CourseRecordsAction::class)->currentVersion($scope, $courseId);
-        $weeks = (int) ($this->settings($scope)['weeks'] ?? 15) ?: 15;
+        $weeks = (int) WorkspaceLimits::from($this->settings($scope))['weeks'] ?: 15;
 
         return DB::transaction(function () use ($scope, $course, $version, $data, $weeks) {
             $credits = (int) ($data['credits'] ?? 15);

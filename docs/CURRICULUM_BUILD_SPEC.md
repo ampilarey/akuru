@@ -268,6 +268,18 @@ Bachelor's 360; Bachelor's Honours 480; Doctoral 360; the professional
 certificates 40 or 60), the five domains, and each level's default entry
 criteria text.
 
+*Settled in S3 (STATUS §5vm):* checks run whenever a subject or course
+page opens, so the *Checks* tab carries its error count in its label.
+Subject pages run K01–K21; the course page runs K22–K27 and lists each
+subject's tally. K20 sits with the subject because the clauses print in
+its outline (D1). An elective group counts once toward credits (K22, K23):
+a student takes one subject from it. K14's "no new topic" means no
+subtopics in a last week not marked as review. K19's *latest edition* is
+any text in the edition note. K27's placeholder is an empty code, `TBC`,
+`TBA`, `TBD`, `XXX`-like codes, question marks or zeros. A week's own
+findings (K06, K10, K12, K13, K14) name the week. A check that fires once
+per week shows three, then *show the rest*.
+
 **Acceptance test for the checks (S3).** A fixture written by you — a
 synthetic Master's course with the faults below, not the owner's text —
 must raise each named check: a week whose weekly-table hours differ from
@@ -306,7 +318,7 @@ them, as `VendorScope` is for shops; copy the pattern and its test
 | `curriculum_reviews` | course_id, subject_id (nullable), body (`faculty`, `coc`, `mqa`), comment, status (`open`, `answered`, `closed`), reply, round |
 | `curriculum_rounds` | course_id, title, due_on; `curriculum_round_subjects`: round_id, subject_id, assignee_user_id, done_at |
 | `curriculum_documents` | course_id, subject_id (nullable), type (`D1`…`D5`), format (`docx`, `pdf`), path, checks_snapshot (json), generated_by |
-| `curriculum_frameworks` | version, data (json), is_current |
+| `curriculum_frameworks` | version, data (json), is_current, note, created_by — office-wide, so **no `workspace_id`** (corrected in S3); version 1 is written by its migration, as reference data every deployment needs |
 | `curriculum_imports` (S8) | course_id, path, original_name, status, proposal (json), accepted (json) |
 | `curriculum_assistant_runs` (S7) | user_id, feature, provider, input_tokens, output_tokens, ok |
 
@@ -417,7 +429,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S0** | **The Word proof — done 2026-12-02 (STATUS §5vj, ADR-048).** No product code, no migration. A script in the scratch area builds one subject outline (§5) from hard-coded synthetic content in Thaana, Arabic and English, as `.docx` and PDF, through a first version of the tree and both writers. | The `.docx` is valid (opens in LibreOffice headless and converts without error); Thaana and Arabic read right to left with Latin codes and digits in place; merged cells and shaded header rows are right; the PDF matches. **Send both files to the owner and wait for "it opens correctly in Word"** — only Word on the owner's machine settles it. Record the result and the library decision in STATUS.md. If it cannot be made right, stop and say so. |
 | **S1** | **Done 2026-12-03 (STATUS §5vk, ADR-049).** The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, a home screen, the members screen. *Changed in S1:* instead of a seeder, the office opens workspaces at `/admin/curriculum` and names each owner, so the owner can use the tool on the live site before public sign-up (S10). | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
 | **S2** | **Done 2026-12-03 (STATUS §5vl).** Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
-| **S3** | The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
+| **S3** | **Done 2026-12-03 (STATUS §5vm).** The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
 | **S4** | D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
 | **S5** | D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
 | **S6** | Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |

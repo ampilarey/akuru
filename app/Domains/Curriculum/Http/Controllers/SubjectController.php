@@ -2,6 +2,7 @@
 
 namespace App\Domains\Curriculum\Http\Controllers;
 
+use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
 use App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction;
 use App\Domains\Curriculum\Enums\Aided;
 use App\Domains\Curriculum\Enums\DeliveryMode;
@@ -22,6 +23,7 @@ class SubjectController extends CurriculumController
         $scope = $this->authorizeCurriculum($request);
 
         return Inertia::render('Curriculum/Subject', app(SubjectRecordsAction::class)->present($scope, $subject) + [
+            'checks' => app(RunChecksAction::class)->subject($scope, $subject),
             'options' => [
                 'delivery_modes' => array_column(DeliveryMode::cases(), 'value'),
                 'aided' => array_column(Aided::cases(), 'value'),

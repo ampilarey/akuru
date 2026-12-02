@@ -182,6 +182,7 @@ return [
     'curriculum_assessment' => \App\Domains\Curriculum\Models\CurriculumAssessment::class,
     'curriculum_text' => \App\Domains\Curriculum\Models\CurriculumText::class,
     'curriculum_clause' => \App\Domains\Curriculum\Models\CurriculumClause::class,
+    'curriculum_framework' => \App\Domains\Curriculum\Models\CurriculumFramework::class,
     'vendor_newsletter_subscriber' => \App\Domains\Bookshop\Models\VendorNewsletterSubscriber::class,
     'quote_request' => \App\Domains\Bookshop\Models\QuoteRequest::class,
     'quote_item' => \App\Domains\Bookshop\Models\QuoteItem::class,

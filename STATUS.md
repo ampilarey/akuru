@@ -4983,6 +4983,55 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vm. Akuru Curriculum S3: the checks, the limits and the framework data (2026-12-03)
+
+The fourth slice of `docs/CURRICULUM_BUILD_SPEC.md`: the 27 checks of §9,
+computed from the record, with no assistant involved.
+- **`RunChecksAction`.** Checks K01–K21 run on a subject: hours and credits,
+  fifteen weeks, totals against what the subject states, each week's hours
+  split, the level's contact share, outcomes (count, domains, taught and
+  assessed), each week's parts, the review week, assessment weights and
+  parts, texts (count, age, a Dhivehi one if asked), the pass rule and
+  clauses, and the body's own wording. Checks K22–K27 run on a course: credits per
+  semester, the qualification's minimum, objectives served, vetters,
+  pre-requisites against the structure, and codes. Each finding names its tab (and its
+  week), errors first.
+- **The Checks tab** on a subject and on a course, its label carrying the
+  error count. *Go there* opens the tab the field is on; a course's
+  finding about one subject opens that subject. A check that fires every
+  week shows three, then a button for the rest. The course tab lists every
+  subject's tally.
+- **Workspace limits** (`/curriculum/limits`, linked from the home): the ⚙
+  numbers, plus whether subjects show the MQA fields. Every member reads
+  them; only the owner saves them, and a floor above its ceiling is raised
+  rather than left to fail every subject.
+- **Framework data** (`/admin/curriculum/framework`, a chip under
+  *Curriculum workspaces*): each qualification's fewest credits and each
+  level's default entry criteria. Each save is a new version made current,
+  with a note. CSV. Version 1 is written by the migration (reference data,
+  not demo content).
+- **Spec settled:** the frameworks table has no `workspace_id`; how
+  elective groups count, what K14, K19 and K27 read, and where K20 sits
+  (§9, §10).
+
+**Tests:** `CurriculumChecksTest` (6): a clean synthetic subject raises
+nothing. The acceptance fixture (a synthetic Master's course with the
+spec's nine faults) raises K04, K06, K10, K14, K18, K19, K20, K21 and K26,
+and refuses a week citing another subject's outcome. The course checks
+raise K22–K25 and K27, and K23 goes quiet with enough credits. The limits
+are read by the checks and set only by the owner. The framework is
+versioned by the office only, and K23 reads the new minimum. Three
+languages.
+
+**Walk:** `curriculum-checks.mjs` (new, in `all.mjs`), at 390 px under
+/dv: the framework data (version, a Master's 120); a workspace, course and
+subject; the Checks tab counts its errors, lists them errors first in
+Thaana, folds the fifteen K12s to three and shows all when asked; *Go
+there* opens Weeks; Limits saves five as the fewest outcomes; the course's
+Checks tab shows K23 and the subject's tally; /en left to right; the walk's
+workspace is suspended. 14/14. The first walk showed thirty near-identical
+lines for an empty subject; that is why repeats now fold.
+
 ## 5vl. Akuru Curriculum S2: courses, subjects and the weeks editor (2026-12-03)
 
 The third slice of `docs/CURRICULUM_BUILD_SPEC.md`: everything a subject
