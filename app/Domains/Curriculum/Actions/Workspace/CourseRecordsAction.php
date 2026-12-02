@@ -11,6 +11,7 @@ use App\Domains\Curriculum\Models\CurriculumCourseVersion;
 use App\Domains\Curriculum\Models\CurriculumObjective;
 use App\Domains\Curriculum\Models\CurriculumStructureRow;
 use App\Domains\Curriculum\Models\CurriculumSubject;
+use App\Domains\Curriculum\Support\CourseDocumentFields;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -100,6 +101,7 @@ class CourseRecordsAction
                 'entry_alternative' => $course->entry_alternative,
                 'stage' => $course->stage->value,
             ],
+            'document_fields' => CourseDocumentFields::values($course->only(array_unique(array_map(fn ($k) => explode('.', $k)[0], array_keys(CourseDocumentFields::all()))))),
             'objectives' => CurriculumObjective::query()->where('workspace_id', $scope->workspaceId)->where('course_id', $courseId)->orderBy('position')->orderBy('id')
                 ->get()->map(fn (CurriculumObjective $o) => ['id' => (int) $o->id, 'text' => (string) $o->text])->values()->all(),
             'subjects' => $subjects->map(function (CurriculumSubject $s) use ($rows) {
@@ -118,6 +120,18 @@ class CourseRecordsAction
             'clauses' => CurriculumClause::query()->where('workspace_id', $scope->workspaceId)->where('course_id', $courseId)->pluck('text', 'key')->all() + array_fill_keys(self::CLAUSES, null),
             'can_edit' => $scope->canEdit(),
         ];
+    }
+
+    /**
+     * The course document's own fields (D3 Parts B–E).
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function saveDocumentFields(CurriculumScope $scope, int $courseId, array $data): void
+    {
+        $this->mayEdit($scope);
+        $course = $this->course($scope, $courseId);
+        $course->update(CourseDocumentFields::columns($data, $course->only(['demand', 'advanced_standing', 'monitoring', 'external', 'consultation', 'confirmations'])));
     }
 
     /** @param list<array{id?: int|null, text: string}> $items */

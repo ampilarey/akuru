@@ -4983,6 +4983,57 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vo. Akuru Curriculum S5: the approval form, the course document and the zip (2026-12-03)
+
+The sixth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **D4 (the MQA-layout
+outline) is skipped** until the owner's sample arrives, as the owner asked.
+- **D2, the subject approval form** (§6): every group and line, answered
+  Yes or No only where the record settles it, with a remark on each No. The
+  judgement lines and the signatures stay blank. Made from the subject's
+  Documents tab, as Word or PDF.
+- **D3, the course document** (§7): Parts A–F. The course structure (each
+  semester with its total, a grand total, elective groups), the curriculum
+  framework (objectives × subjects, ticked), the level descriptors
+  (outcomes × the five domains, ticked) and the vetting table are generated
+  from the subjects. The two wide tables are in a landscape section. Part F
+  is answered from the checks where they decide a line. Annex 1 waits for S6.
+- **A zip of the whole course:** D3 and each subject's D1 and D2, as Word
+  files, one folder per subject.
+- **A *Course document* tab on the course** for Parts B, C, D and E, which
+  S2 had columns for but no screen (a spec correction). The fields are one
+  list, `Support\CourseDocumentFields`, read by the form, its validation and
+  the document.
+- **A *Documents* tab on the course** makes D3 (Word, PDF) and the zip, and
+  lists them. The subject's tab gains D2. One panel component serves both.
+  The course's errors and any subject's errors stop D3 and the zip.
+- `SubjectDocumentAction` became `DocumentsAction`, covering every document.
+- **Fixed while testing:** all curriculum write routes shared one rate
+  counter with different limits, so 60 writes of any kind in a minute
+  refused *add a subject* with a silent 429. Filling fifteen weeks gets an
+  editor most of the way there. Each route group now has its own counter
+  (course create and write, subject create, write and delete, weeks,
+  limits). The fixture insists on the redirect back.
+- **Wording to check against a sample** (recorded in the spec): the
+  instruction paragraphs, Part E's confirmations and Part F's lines were
+  written from the spec, not copied from the owner's documents.
+
+**Tests:** `CurriculumCourseDocumentsTest` (6): D2's groups and lines in
+order, Yes where settled, No with its remark, judgement lines blank. D3's
+parts in order, with its values, the grand total, every tick (2 × 4
+framework plus 4 × 4 descriptors), a landscape section, and Part F answered
+or blank. D3 and the zip are refused while anything shows an error. The
+zip's entries are exact, and it downloads with its name. The document
+fields save, show back nested, and are refused to a reviewer. Three languages.
+
+**Walk:** `curriculum-course-documents.mjs` (new, in `all.mjs`), at 390 px
+under /dv. A graduate certificate of four subjects is filled through the
+forms' endpoints; every check passes. The *Course document* tab saves a
+Thaana rationale, a yes/no answer and a number. The Documents tab makes D3
+as Word and as PDF (7 pages, two landscape) and the zip, each downloaded and
+checked; the zip holds the expected entries. A subject's D2 downloads; /en
+reads left to right. 12/12. `curriculum-documents.mjs` (S4) 9/9 on the
+shared panel.
+
 ## 5vn. Akuru Curriculum S4: the subject outline as Word and PDF (2026-12-03)
 
 The fifth slice of `docs/CURRICULUM_BUILD_SPEC.md`: D1, the subject outline

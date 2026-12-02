@@ -4,6 +4,7 @@ import AppShell from '../../Layouts/AppShell';
 import FormErrors from '../../Components/FormErrors';
 import Tabs from '../../Components/Curriculum/Tabs';
 import CheckList from '../../Components/Curriculum/CheckList';
+import DocumentPanel from '../../Components/Curriculum/DocumentPanel';
 import OrderedList, { Checks, Field } from '../../Components/Curriculum/OrderedList';
 
 /**
@@ -165,6 +166,61 @@ function Clauses({ course, clauses, t, canEdit }) {
     );
 }
 
+/** D3's own fields, Parts B–E (CURRICULUM_BUILD_SPEC §7), one section per part. */
+function DocumentFields({ course, fields, parts, t, canEdit }) {
+    const form = useForm({ ...fields });
+    const key = (k) => `cdf_${k.replace('.', '_')}`;
+    const submit = (e) => {
+        e.preventDefault();
+        form.transform((data) => {
+            const out = {};
+            Object.entries(data).forEach(([k, v]) => {
+                if (k.includes('.')) {
+                    const [col, part] = k.split('.');
+                    out[col] = { ...(out[col] ?? {}), [part]: v };
+                } else {
+                    out[k] = v;
+                }
+            });
+            return out;
+        });
+        form.post(`/curriculum/courses/${course.id}/document-fields`, { preserveScroll: true });
+    };
+    const field = (k, kind) => {
+        if (kind === 'bool') {
+            return (
+                <label key={k} className="block text-sm">
+                    <span className="mb-1 block font-medium">{t[key(k)]}</span>
+                    <select className="form-input min-h-[2.75rem] w-full" value={form.data[k] === null || form.data[k] === undefined ? '' : form.data[k] ? '1' : '0'}
+                        onChange={(e) => form.setData(k, e.target.value === '' ? null : e.target.value === '1')} data-testid={`cdf-${k}`}>
+                        <option value="">—</option><option value="1">{t.yes_word}</option><option value="0">{t.no_word}</option>
+                    </select>
+                </label>
+            );
+        }
+        if (kind === 'int') {
+            return <Field key={k} label={t[key(k)]} type="number" min={0} max={100000} value={form.data[k] ?? ''} onChange={(v) => form.setData(k, v)} testid={`cdf-${k}`} />;
+        }
+        return <div key={k} className="sm:col-span-2"><Field area label={t[key(k)]} hint={kind === 'lines' ? t.cdf_lines_hint : undefined} value={form.data[k] ?? ''} onChange={(v) => form.setData(k, v)} maxLength={5000} testid={`cdf-${k}`} /></div>;
+    };
+
+    return (
+        <form onSubmit={submit} className="space-y-4" data-testid="course-document-fields">
+            <p className="text-sm text-gray-600">{t.cdf_intro}</p>
+            <FormErrors errors={form.errors} />
+            <fieldset disabled={!canEdit} className="space-y-4">
+                {Object.entries(parts).map(([part, keys]) => (
+                    <section key={part} className="grid gap-3 rounded-lg border bg-white p-4 sm:grid-cols-2" data-testid={`cdf-part-${part}`}>
+                        <h2 className="text-lg font-semibold sm:col-span-2">{t[`cdf_part_${part}`]}</h2>
+                        {Object.entries(keys).map(([k, kind]) => field(k, kind))}
+                    </section>
+                ))}
+            </fieldset>
+            {canEdit && <button type="submit" className="btn-primary min-h-[2.75rem] w-full sm:w-auto" disabled={form.processing} data-testid="cdf-save">{t.save}</button>}
+        </form>
+    );
+}
+
 function CourseChecks({ checks, t, setTab }) {
     const go = (f) => (f.subject_id ? `/curriculum/subjects/${f.subject_id}?tab=${f.tab}` : () => setTab(f.tab));
 
@@ -194,9 +250,9 @@ function CourseChecks({ checks, t, setTab }) {
     );
 }
 
-const COURSE_TABS = ['subjects', 'details', 'objectives', 'clauses', 'checks'];
+const COURSE_TABS = ['subjects', 'details', 'document', 'objectives', 'clauses', 'checks', 'documents'];
 
-export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, can_edit: canEdit, options, t = {} }) {
+export default function Course({ course, objectives = [], subjects = [], clauses = {}, checks, documents = [], document_fields: documentFields = {}, can_edit: canEdit, options, t = {} }) {
     const [tab, setTab] = useState(() => {
         const asked = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('tab');
         return COURSE_TABS.includes(asked) ? asked : 'subjects';
@@ -209,12 +265,17 @@ export default function Course({ course, objectives = [], subjects = [], clauses
                 {course.qualification_type ? t[`qtype_${course.qualification_type}`] : ''}{course.mnqf_level ? ` · ${t.mnqf_level} ${course.mnqf_level}` : ''} · {t[`stage_${course.stage}`]}
             </p>
             <Link href="/curriculum/courses" className="btn-secondary mb-4 inline-flex min-h-[2.75rem] items-center text-sm">{t.all_courses}</Link>
-            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks]]} />
+            <Tabs label={course.title} current={tab} onChange={setTab} tabs={[['subjects', t.tab_subjects], ['details', t.tab_details], ['document', t.tab_course_document], ['objectives', t.tab_objectives], ['clauses', t.tab_clauses], ['checks', errors ? `${t.tab_checks} (${errors})` : t.tab_checks], ['documents', t.tab_documents]]} />
             <section data-phone-main data-testid={`course-page-${tab}`}>
                 {tab === 'subjects' && <Subjects course={course} subjects={subjects} t={t} canEdit={canEdit} />}
                 {tab === 'details' && <Details course={course} options={options} t={t} canEdit={canEdit} />}
                 {tab === 'objectives' && <Objectives course={course} objectives={objectives} t={t} canEdit={canEdit} />}
                 {tab === 'checks' && checks && <CourseChecks checks={checks} t={t} setTab={setTab} />}
+                {tab === 'document' && <DocumentFields course={course} fields={documentFields} parts={options.document_parts} t={t} canEdit={canEdit} />}
+                {tab === 'documents' && (
+                    <DocumentPanel url={`/curriculum/courses/${course.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_course_intro} t={t} testid="course-documents"
+                        kinds={[{ type: 'D3', label: t.document_d3, formats: ['docx', 'pdf'] }, { type: 'ZIP', label: t.document_zip, about: t.document_zip_about, formats: ['zip'] }]} />
+                )}
                 {tab === 'clauses' && <Clauses course={course} clauses={clauses} t={t} canEdit={canEdit} />}
             </section>
         </AppShell>

@@ -3,11 +3,13 @@
 namespace App\Domains\Curriculum\Http\Controllers;
 
 use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
+use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
 use App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction;
 use App\Domains\Curriculum\Enums\DeliveryMode;
 use App\Domains\Curriculum\Enums\StructureKind;
 use App\Domains\Curriculum\Enums\StudyMode;
+use App\Domains\Curriculum\Support\CourseDocumentFields;
 use App\Domains\Curriculum\Support\Qualifications;
 use App\Support\Inertia\Phrases;
 use Illuminate\Http\RedirectResponse;
@@ -53,9 +55,18 @@ class CourseController extends CurriculumController
 
         return Inertia::render('Curriculum/Course', app(CourseRecordsAction::class)->present($scope, $course) + [
             'checks' => app(RunChecksAction::class)->course($scope, $course),
+            'documents' => app(DocumentsAction::class)->forCourse($scope, $course),
             'options' => $this->options(),
             't' => Phrases::once('curriculum'),
         ]);
+    }
+
+    public function documentFields(Request $request, int $course): RedirectResponse
+    {
+        $scope = $this->authorizeCurriculum($request, 'edit');
+        app(CourseRecordsAction::class)->saveDocumentFields($scope, $course, $request->validate(CourseDocumentFields::rules()));
+
+        return back()->with('success', __('curriculum.saved'));
     }
 
     public function update(Request $request, int $course): RedirectResponse
@@ -138,6 +149,7 @@ class CourseController extends CurriculumController
             'qualification_types' => array_keys(Qualifications::TYPES),
             'study_modes' => array_column(StudyMode::cases(), 'value'),
             'delivery_modes' => array_column(DeliveryMode::cases(), 'value'),
+            'document_parts' => CourseDocumentFields::PARTS,
         ];
     }
 }

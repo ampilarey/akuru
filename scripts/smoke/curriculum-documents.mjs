@@ -131,7 +131,7 @@ try {
     for (const [format, magic] of [['docx', 'PK'], ['pdf', '%PDF']]) {
         await Promise.all([
             page.waitForResponse((r) => r.request().method() === 'POST' && /\/documents$/.test(new URL(r.url()).pathname), { timeout: 60000 }),
-            page.locator(`[data-testid="make-${format}"]`).click(),
+            page.locator(`[data-testid="make-D1-${format}"]`).click(),
         ]);
         await settle(page);
         const made = page.locator(`tr[data-testid^="document-"][data-format="${format}"]`).first();
@@ -159,7 +159,7 @@ try {
     await page.locator('[data-testid="tab-documents"]').click();
     const blocked = page.locator('[data-testid="documents-blocked"]');
     check('/dv an unfinished subject\'s Documents tab says its errors stop the documents, in Thaana, and offers no button',
-        await blocked.count() === 1 && /[ހ-޿]/.test(await blocked.innerText()) && await page.locator('[data-testid="make-docx"]').count() === 0);
+        await blocked.count() === 1 && /[ހ-޿]/.test(await blocked.innerText()) && await page.locator(`[data-testid="make-D1-docx"]`).count() === 0);
     await blocked.locator('button').click();
     check('/dv and takes the person to its checks', await page.locator('[data-testid="subject-page-checks"]').count() === 1);
 

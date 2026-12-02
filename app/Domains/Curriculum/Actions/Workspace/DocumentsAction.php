@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Domains\Curriculum\Actions\Workspace;
+
+use App\Domains\Curriculum\Contracts\WordWriter;
+use App\Domains\Curriculum\Documents\ApprovalForm;
+use App\Domains\Curriculum\Documents\CourseDocument;
+use App\Domains\Curriculum\Documents\HtmlWriter;
+use App\Domains\Curriculum\Documents\SubjectOutline;
+use App\Domains\Curriculum\Documents\Tree;
+use App\Domains\Curriculum\DTOs\CurriculumScope;
+use App\Domains\Curriculum\Enums\DocumentType;
+use App\Domains\Curriculum\Models\CurriculumCourse;
+use App\Domains\Curriculum\Models\CurriculumDocument;
+use App\Domains\Curriculum\Models\CurriculumWorkspace;
+use App\Domains\Curriculum\Support\WorkspaceLimits;
+use App\Support\Contracts\PdfConverterInterface;
+use App\Support\Services\PrintFontFaces;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use ZipArchive;
+
+/**
+ * The curriculum's documents (CURRICULUM_BUILD_SPEC §4–§7): D1 and D2 for a
+ * subject, D3 for a course, and a zip of a whole course. Each is made from
+ * the record only while its checks show no error (ADR-051), kept on the
+ * private disk with the checks as they stood, and read back only through
+ * the workspace's scope. Word and PDF come from one tree.
+ */
+class DocumentsAction
+{
+    public const DISK = 'local';
+
+    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'ZIP' => 'course-documents'];
+
+    /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> a subject's documents */
+    public function forSubject(CurriculumScope $scope, int $subjectId): array
+    {
+        return $this->rows(CurriculumDocument::query()->where('workspace_id', $scope->workspaceId)->where('subject_id', $subjectId));
+    }
+
+    /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> a course's own documents (D3, the zip) */
+    public function forCourse(CurriculumScope $scope, int $courseId): array
+    {
+        return $this->rows(CurriculumDocument::query()->where('workspace_id', $scope->workspaceId)->where('course_id', $courseId)->whereNull('subject_id'));
+    }
+
+    /** Make D1 or D2 for a subject, as `docx` or `pdf`. */
+    public function makeSubject(CurriculumScope $scope, int $subjectId, DocumentType $type, string $format): int
+    {
+        $this->mayMake($scope);
+        $checks = app(RunChecksAction::class)->subject($scope, $subjectId);
+        $this->refuseErrors($checks['counts']['error']);
+        $tree = $this->subjectTree($scope, $subjectId, $type);
+        $courseId = (int) DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('id', $subjectId)->value('course_id');
+
+        return $this->keep($scope, $courseId, $subjectId, $type->value, $format, $this->bytes($tree, $format), $checks['counts']);
+    }
+
+    /** Make D3 for a course, as `docx` or `pdf`. */
+    public function makeCourse(CurriculumScope $scope, int $courseId, string $format): int
+    {
+        $this->mayMake($scope);
+        $counts = $this->courseErrors($scope, $courseId);
+
+        return $this->keep($scope, $courseId, null, DocumentType::CourseDocument->value, $format, $this->bytes($this->courseTree($scope, $courseId), $format), $counts);
+    }
+
+    /**
+     * A zip of the whole course as Word files: D3, and each subject's D1
+     * and D2, in a folder per subject. Word only, so a large course does
+     * not wait on a PDF per document; each PDF is made from its own tab.
+     */
+    public function makePack(CurriculumScope $scope, int $courseId): int
+    {
+        $this->mayMake($scope);
+        $counts = $this->courseErrors($scope, $courseId);
+        $writer = app(WordWriter::class);
+        $path = tempnam(sys_get_temp_dir(), 'curzip');
+        $zip = new ZipArchive;
+        if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('Could not open a zip.');
+        }
+        $zip->addFromString('D3-course-document.docx', $writer->write($this->courseTree($scope, $courseId)));
+        $subjects = DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('course_id', $courseId)->orderBy('code')->orderBy('id')->get(['id', 'code', 'name']);
+        foreach ($subjects as $s) {
+            $folder = Str::slug($s->code ?: 'subject-'.$s->id).'/';
+            $zip->addFromString($folder.'D1-subject-outline.docx', $writer->write($this->subjectTree($scope, (int) $s->id, DocumentType::SubjectOutline)));
+            $zip->addFromString($folder.'D2-approval-form.docx', $writer->write($this->subjectTree($scope, (int) $s->id, DocumentType::ApprovalForm)));
+        }
+        $zip->close();
+        $bytes = (string) file_get_contents($path);
+        @unlink($path);
+
+        return $this->keep($scope, $courseId, null, 'ZIP', 'zip', $bytes, $counts);
+    }
+
+    /** The tree a subject's document is written from — the same for Word and PDF. */
+    public function subjectTree(CurriculumScope $scope, int $subjectId, DocumentType $type): Tree
+    {
+        $record = app(SubjectRecordsAction::class)->present($scope, $subjectId);
+        $course = CurriculumCourse::query()->where('workspace_id', $scope->workspaceId)->findOrFail($record['course']['id']);
+        $clauses = DB::table('curriculum_clauses')->where('workspace_id', $scope->workspaceId)->where('course_id', $course->id)->pluck('text', 'key')->all();
+        $summary = ['title' => (string) $course->title, 'short_name' => $course->short_name, 'faculty' => $course->faculty, 'department' => $course->department];
+
+        if ($type === DocumentType::ApprovalForm) {
+            return ApprovalForm::build($record, $summary, $clauses, $this->limits($scope));
+        }
+        $updated = $record['subject']['updated_on'] ? \Carbon\Carbon::parse($record['subject']['updated_on']) : now();
+
+        return SubjectOutline::build($record, $summary, $clauses, $updated->format('j-n-Y'));
+    }
+
+    /** The tree D3 is written from. */
+    public function courseTree(CurriculumScope $scope, int $courseId): Tree
+    {
+        $presented = app(CourseRecordsAction::class)->present($scope, $courseId);
+        $course = CurriculumCourse::query()->where('workspace_id', $scope->workspaceId)->findOrFail($courseId);
+        $subjects = [];
+        $ids = ['course' => [], 'subjects' => []];
+        foreach ($presented['subjects'] as $s) {
+            $subjects[] = ['record' => app(SubjectRecordsAction::class)->present($scope, $s['id']), 'semester' => $s['semester'], 'kind' => $s['kind'], 'group' => $s['elective_group']];
+            $ids['subjects'][$s['id']] = array_values(array_unique(array_column(app(RunChecksAction::class)->subject($scope, $s['id'])['findings'], 'id')));
+        }
+        $ids['course'] = array_values(array_unique(array_column(app(RunChecksAction::class)->course($scope, $courseId)['findings'], 'id')));
+        $type = $course->qualification_type;
+        $qualification = $type ? (string) __('curriculum.qtype_'.$type, [], 'en') : '';
+        $columns = $course->attributesToArray();
+        unset($columns['stage']);
+
+        return CourseDocument::build($columns + ['stage' => $course->stage->value], $qualification, $presented['objectives'], $subjects, $ids);
+    }
+
+    /**
+     * A stored document, found by its id inside this workspace only.
+     *
+     * @return array{path: string, name: string, mime: string}
+     */
+    public function file(CurriculumScope $scope, int $documentId): array
+    {
+        $document = CurriculumDocument::query()->where('workspace_id', $scope->workspaceId)->findOrFail($documentId);
+        abort_unless(Storage::disk(self::DISK)->exists($document->path), 404);
+        $stem = $document->subject_id
+            ? (DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('id', $document->subject_id)->value('code') ?: 'subject-'.$document->subject_id)
+            : $this->courseStem($scope, (int) $document->course_id);
+        $mime = match ($document->format) {
+            'pdf' => 'application/pdf',
+            'zip' => 'application/zip',
+            default => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        };
+
+        return [
+            'path' => Storage::disk(self::DISK)->path($document->path),
+            'name' => Str::slug($stem).'-'.strtolower($document->type).'-'.(self::NAMES[$document->type] ?? 'document').'.'.$document->format,
+            'mime' => $mime,
+        ];
+    }
+
+    /** A course's file name: its short name, else its title, shortened. */
+    private function courseStem(CurriculumScope $scope, int $courseId): string
+    {
+        $course = DB::table('curriculum_courses')->where('workspace_id', $scope->workspaceId)->where('id', $courseId)->first(['short_name', 'title']);
+
+        return (string) ($course?->short_name ?: Str::limit(Str::slug((string) $course?->title), 40, '') ?: 'course-'.$courseId);
+    }
+
+    private function mayMake(CurriculumScope $scope): void
+    {
+        if (! $scope->canEdit()) {
+            throw new AuthorizationException(__('curriculum.error_read_only'));
+        }
+    }
+
+    private function refuseErrors(int $errors): void
+    {
+        if ($errors > 0) {
+            throw ValidationException::withMessages(['document' => __('curriculum.document_blocked', ['count' => $errors])]);
+        }
+    }
+
+    /** @return array{error: int, warning: int, note: int} the course's and every subject's errors, all of which stop D3 */
+    private function courseErrors(CurriculumScope $scope, int $courseId): array
+    {
+        $result = app(RunChecksAction::class)->course($scope, $courseId);
+        $counts = $result['counts'];
+        foreach ($result['subjects'] as $s) {
+            foreach (['error', 'warning', 'note'] as $k) {
+                $counts[$k] += $s['counts'][$k];
+            }
+        }
+        $this->refuseErrors($counts['error']);
+
+        return $counts;
+    }
+
+    private function bytes(Tree $tree, string $format): string
+    {
+        if ($format !== 'pdf') {
+            return app(WordWriter::class)->write($tree);
+        }
+        $converter = app(PdfConverterInterface::class);
+        if (! $converter->enabled()) {
+            throw ValidationException::withMessages(['document' => __('curriculum.document_no_pdf')]);
+        }
+
+        return $converter->fromHtml((new HtmlWriter)->write($tree, PrintFontFaces::forFile()));
+    }
+
+    /** @param array{error: int, warning: int, note: int} $counts */
+    private function keep(CurriculumScope $scope, int $courseId, ?int $subjectId, string $type, string $format, string $bytes, array $counts): int
+    {
+        $path = 'curriculum/'.$scope->workspaceId.'/'.$courseId.'/'.Str::uuid().'.'.$format;
+        Storage::disk(self::DISK)->put($path, $bytes);
+
+        return (int) CurriculumDocument::query()->create([
+            'workspace_id' => $scope->workspaceId,
+            'course_id' => $courseId,
+            'subject_id' => $subjectId,
+            'type' => $type,
+            'format' => $format,
+            'path' => $path,
+            'size' => strlen($bytes),
+            'checks_snapshot' => $counts,
+            'generated_by' => $scope->userId,
+        ])->id;
+    }
+
+    /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> */
+    private function rows($query): array
+    {
+        return $query->latest('id')->limit(30)->get()
+            ->map(fn (CurriculumDocument $d) => ['id' => (int) $d->id, 'type' => (string) $d->type, 'format' => (string) $d->format, 'size' => (int) $d->size, 'created_at' => $d->created_at?->format('Y-m-d H:i') ?? ''])
+            ->values()->all();
+    }
+
+    /** @return array<string, int|bool> */
+    private function limits(CurriculumScope $scope): array
+    {
+        return WorkspaceLimits::from((array) (CurriculumWorkspace::query()->whereKey($scope->workspaceId)->first()?->settings ?? []));
+    }
+}
