@@ -1,5 +1,11 @@
 # Akuru Curriculum — plan v1.1 (2026-12-02)
 
+> **To build this, read `docs/CURRICULUM_BUILD_SPEC.md`, not this file.**
+> This plan is the history — how each fact was learned, in the order it
+> was learned, corrections included — and several of its early sections
+> are superseded. The build spec is the clean brief, and it wins wherever
+> the two disagree.
+
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
 > format for the Committee on Courses (CoC) and one for MQA. Mostly the same
