@@ -299,4 +299,10 @@ return [
     // ST5.
     'blogs_office' => 'Blogs',
     'print_settings' => 'Printing settings',
+    // Akuru Curriculum (S1).
+    'workspace_curriculum' => 'Curriculum',
+    'curriculum_group' => 'Curriculum',
+    'curriculum_home' => 'Workspace',
+    'curriculum_members' => 'Members',
+    'curriculum_office' => 'Curriculum workspaces',
 ];

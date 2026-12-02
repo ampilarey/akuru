@@ -968,6 +968,28 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
     // being a full admin. The Bookstore is the Institute's, so the system
     // admin and the Bookstore admin, and not the school's office (ADR-040).
     // LENDING_AND_USED_BOOKS_PLAN L1: the office's view of book lending; the Bookstore team runs it (D6).
+    // Akuru Curriculum (CURRICULUM_BUILD_SPEC, S1). The member side is `auth`
+    // only on the route: every controller method resolves the person's
+    // workspace from their membership row and refuses anyone without one
+    // (CurriculumController::authorizeCurriculum, ADR-049). The office side
+    // is the system admin's.
+    Route::prefix('curriculum')->group(function () {
+        $c = \App\Domains\Curriculum\Http\Controllers\WorkspaceController::class;
+        Route::get('/', [$c, 'home'])->name('curriculum.home');
+        Route::post('workspace/{workspace}', [$c, 'choose'])->name('curriculum.choose')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-choose');
+        Route::get('members', [$c, 'members'])->name('curriculum.members');
+        Route::get('members/export', [$c, 'exportMembers'])->name('curriculum.members.export');
+        Route::post('members', [$c, 'addMember'])->name('curriculum.members.store')->middleware('throttle:30,1,curriculum-members');
+        Route::post('members/{member}/role', [$c, 'changeRole'])->name('curriculum.members.role')->whereNumber('member')->middleware('throttle:30,1,curriculum-members');
+        Route::post('members/{member}/remove', [$c, 'removeMember'])->name('curriculum.members.remove')->whereNumber('member')->middleware('throttle:30,1,curriculum-members');
+    });
+    Route::prefix('admin/curriculum')->middleware(['role:super_admin'])->group(function () {
+        $c = \App\Domains\Curriculum\Http\Controllers\AdminCurriculumController::class;
+        Route::get('/', [$c, 'index'])->name('admin.curriculum.index');
+        Route::get('export', [$c, 'export'])->name('admin.curriculum.export');
+        Route::post('/', [$c, 'store'])->name('admin.curriculum.store')->middleware('throttle:30,1,curriculum-office');
+        Route::post('{workspace}/status', [$c, 'status'])->name('admin.curriculum.status')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
+    });
     Route::prefix('admin/lending')->middleware(['role:super_admin|bookshop_manager', 'can:bookshop.manage'])->group(function () {
         Route::get('/', [\App\Domains\Lending\Http\Controllers\AdminLendingController::class, 'index'])->name('admin.lending.index');
         Route::get('export', [\App\Domains\Lending\Http\Controllers\AdminLendingController::class, 'export'])->name('admin.lending.export');

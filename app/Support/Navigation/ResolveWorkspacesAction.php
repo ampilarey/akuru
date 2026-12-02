@@ -3,6 +3,7 @@
 namespace App\Support\Navigation;
 
 use App\Domains\Courses\Actions\HoldsOwnLearningAction;
+use App\Domains\Curriculum\Actions\HoldsCurriculumWorkspaceAction;
 
 /**
  * The workspaces one signed-in person holds, and which one is active.
@@ -30,9 +31,11 @@ class ResolveWorkspacesAction
         $roles = $user->getRoleNames()->all();
         $list = [];
         foreach (WorkspaceMap::all() as $key => $workspace) {
-            $holds = $key === WorkspaceMap::LEARNER
-                ? $this->learns($user, $roles)
-                : array_intersect($workspace['roles'], $roles) !== [];
+            $holds = match ($key) {
+                WorkspaceMap::LEARNER => $this->learns($user, $roles),
+                WorkspaceMap::CURRICULUM => $this->writesCurriculum($user),
+                default => array_intersect($workspace['roles'], $roles) !== [],
+            };
             if ($holds) {
                 $list[] = $this->present($key, $roles);
             }
@@ -71,6 +74,26 @@ class ResolveWorkspacesAction
         $attributes = request()->attributes;
         if (! $attributes->has($key)) {
             $attributes->set($key, app(HoldsOwnLearningAction::class)->execute((int) $user->id));
+        }
+
+        return (bool) $attributes->get($key);
+    }
+
+    /**
+     * *Curriculum* is derived too: a login that belongs to an active
+     * curriculum workspace (CURRICULUM_BUILD_SPEC, ADR-049). Asked once per
+     * request per person, as `learns` is.
+     */
+    private function writesCurriculum(object $user): bool
+    {
+        if (! isset($user->id)) {
+            return false;
+        }
+
+        $key = 'workspaces.curriculum.'.$user->id;
+        $attributes = request()->attributes;
+        if (! $attributes->has($key)) {
+            $attributes->set($key, app(HoldsCurriculumWorkspaceAction::class)->execute((int) $user->id));
         }
 
         return (bool) $attributes->get($key);

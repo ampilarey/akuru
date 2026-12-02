@@ -310,12 +310,14 @@ them, as `VendorScope` is for shops; copy the pattern and its test
 | `curriculum_assistant_runs` (S7) | user_id, feature, provider, input_tokens, output_tokens, ok |
 
 Repository rules that apply here:
-- Migrations in `app/Domains/Curriculum/Database/migrations`.
+- Migrations in `database/migrations`, as every domain here keeps them
+  (`MigrationIdentifierLengthTest` reads only that folder). *Corrected in
+  S1: this line said the domain's own folder, copied from `CLAUDE.md`,
+  which no domain does.*
 - Every model gets an alias in `config/morph-map.php` in the same slice
   (`MorphMapConfigTest`).
-- Rule 10 (academic year on time-scoped tables) does not fit a workspace
-  outside Akuru's school. Write an ADR in S1 saying these tables carry
-  `workspace_id` and their own dates instead (decision OD10).
+- Rule 10 (academic year on time-scoped tables) does not apply: these
+  tables carry `workspace_id` and their own dates (ADR-049, OD10).
 - Outcomes are **chosen** from the subject's list wherever they are cited
   (weeks, assessments). They are never typed as numbers.
 
@@ -394,7 +396,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | # | Delivers | Done when |
 |---|---|---|
 | **S0** | **The Word proof — done 2026-12-02 (STATUS §5vj, ADR-048).** No product code, no migration. A script in the scratch area builds one subject outline (§5) from hard-coded synthetic content in Thaana, Arabic and English, as `.docx` and PDF, through a first version of the tree and both writers. | The `.docx` is valid (opens in LibreOffice headless and converts without error); Thaana and Arabic read right to left with Latin codes and digits in place; merged cells and shaded header rows are right; the PDF matches. **Send both files to the owner and wait for "it opens correctly in Word"** — only Word on the owner's machine settles it. Record the result and the library decision in STATUS.md. If it cannot be made right, stop and say so. |
-| **S1** | The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, an empty home screen. Akuru's own workspace created by a seeder for local and test data only. ADR for OD10. | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
+| **S1** | **Done 2026-12-03 (STATUS §5vk, ADR-049).** The domain, workspaces and members, the scope class and its architecture test, the workspace in the switcher, a home screen, the members screen. *Changed in S1:* instead of a seeder, the office opens workspaces at `/admin/curriculum` and names each owner, so the owner can use the tool on the live site before public sign-up (S10). | A member sees only their workspace; a stranger gets 403; the scope test fails if a model is queried without it. |
 | **S2** | Courses, the structure (semesters, core and elective groups, version 1), subjects with every field of §5 including the weeks editor, outcomes, assessments, texts, clauses, the `mqa.*` fields (hidden unless switched on). CSV of courses and subjects. | The owner's Master's course can be entered completely by hand, on a phone. Outcomes can only be chosen, never typed as numbers. |
 | **S3** | The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
 | **S4** | D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |

@@ -167,6 +167,10 @@ return [
     'lending_book' => \App\Domains\Lending\Models\LendingBook::class,
     'lending_loan' => \App\Domains\Lending\Models\LendingLoan::class,
     'lending_rating' => \App\Domains\Lending\Models\LendingRating::class,
+
+    // Akuru Curriculum (CURRICULUM_BUILD_SPEC §10).
+    'curriculum_workspace' => \App\Domains\Curriculum\Models\CurriculumWorkspace::class,
+    'curriculum_member' => \App\Domains\Curriculum\Models\CurriculumMember::class,
     'vendor_newsletter_subscriber' => \App\Domains\Bookshop\Models\VendorNewsletterSubscriber::class,
     'quote_request' => \App\Domains\Bookshop\Models\QuoteRequest::class,
     'quote_item' => \App\Domains\Bookshop\Models\QuoteItem::class,

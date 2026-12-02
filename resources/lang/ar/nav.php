@@ -292,4 +292,10 @@ return [
     // ST5.
     'blogs_office' => 'المدونات',
     'print_settings' => 'إعدادات الطباعة',
+    // Akuru Curriculum (S1).
+    'workspace_curriculum' => 'المناهج',
+    'curriculum_group' => 'قسم المناهج',
+    'curriculum_home' => 'مساحة العمل',
+    'curriculum_members' => 'أعضاء المساحة',
+    'curriculum_office' => 'مكتب مساحات المناهج',
 ];

@@ -173,7 +173,7 @@ if (SUPER) {
     // Twenty-one since the navigation re-audit (ADMIN_PANEL.md §8, STATUS
     // §5nw): Admissions joined the Institute and a Settings part holds every
     // product's settings — system, Library, Bookstore, translations.
-    check('in five parts: Website & content, Admissions, Shops & money, Settings, System — thirty sections', suParts.join(' | ') === 'Website & content | Admissions | Shops & money | Settings | System' && (await count(su, '[data-testid^="section-"]')) === 30, `${suParts.join(' | ')} ${await count(su, '[data-testid^="section-"]')}`);
+    check('in five parts: Website & content, Admissions, Shops & money, Settings, System — thirty-one sections', suParts.join(' | ') === 'Website & content | Admissions | Shops & money | Settings | System' && (await count(su, '[data-testid^="section-"]')) === 31, `${suParts.join(' | ')} ${await count(su, '[data-testid^="section-"]')}`);
     const cmsChips = await texts(su, '[data-testid="section-website_cms"] [data-testid^="child-"]');
     check('the Website card lists its ten screens, the prayer-times card its four, the Library office its six and the Blogs office its four (ST5)', cmsChips.length === 10 && cmsChips[0] === 'Pages' && (await count(su, '[data-testid="section-prayer_times"] [data-testid^="child-"]')) === 4 && (await count(su, '[data-testid="section-library_office"] [data-testid^="child-"]')) === 6 && (await count(su, '[data-testid="section-blogs_office"] [data-testid^="child-"]')) === 4, cmsChips.join(', '));
     const settings = await texts(su, '[data-testid="part-panel_settings"] [data-testid^="open-"]');

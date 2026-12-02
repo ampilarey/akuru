@@ -1662,4 +1662,6 @@ return [
     // PW2: which version is running.
     'version_heading' => 'Running version',
     'version_hint' => 'The time changes each time the server is updated. If it has not changed after a pull, the pull did not take. The same line is at the bottom of every page.',
+    // Akuru Curriculum (S1).
+    'desc_curriculum_office' => 'Open a curriculum workspace for an institution and name its owner.',
 ];

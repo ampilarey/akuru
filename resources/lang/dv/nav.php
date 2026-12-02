@@ -296,4 +296,10 @@ return [
     // ST5.
     'blogs_office' => 'ބްލޮގްތައް',
     'print_settings' => 'ޕްރިންޓުކުރުމުގެ ސެޓިންގް',
+    // Akuru Curriculum (S1).
+    'workspace_curriculum' => 'ކަރިކިއުލަމް',
+    'curriculum_group' => 'ކަރިކިއުލަމްގެ ބައި',
+    'curriculum_home' => 'ވޯކްސްޕޭސް',
+    'curriculum_members' => 'ވޯކްސްޕޭހުގެ މެމްބަރުން',
+    'curriculum_office' => 'ކަރިކިއުލަމް ވޯކްސްޕޭސްތަކުގެ އޮފީސް',
 ];

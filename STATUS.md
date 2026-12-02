@@ -4983,6 +4983,53 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vk. Akuru Curriculum S1: workspaces, members and the one door (2026-12-03)
+
+The second slice of `docs/CURRICULUM_BUILD_SPEC.md`.
+- **The domain** `app/Domains/Curriculum`, its provider, and the tables
+  `curriculum_workspaces` and `curriculum_members` (owner, editor,
+  reviewer), with morph-map aliases.
+- **One door (ADR-049).** `CurriculumScope` comes only from
+  `ResolveCurriculumScopeAction`, which reads the membership row in an
+  active workspace. Every workspace Action takes it first and filters by
+  its workspace; member-side controllers open every method with
+  `authorizeCurriculum()` and import no model.
+  `CurriculumScopeIsTheOnlyDoorTest` holds all three, as the shop's test
+  does.
+- **The workspace in the switcher.** *Curriculum* is held by membership, not
+  a role (`ResolveWorkspacesAction::writesCurriculum`), with its own bar and
+  menu group. A system admin who is not a member is refused.
+- **Screens:** `/curriculum` (the workspace, your role, members, switching
+  between workspaces) and `/curriculum/members` (the list; the owner adds
+  people by an existing account's email, verified mobile or ID card, makes
+  them editor or reviewer, removes them; the owner's own row stays). CSV.
+- **The office:** `/admin/curriculum` in *Shops & money* — every workspace
+  with its owner and size, opening one and naming its owner, suspending and
+  resuming. CSV. *A change from the spec, recorded in it:* the spec had a
+  test-only seeder; without the office screen nobody could use the tool on
+  the live site before public sign-up (S10).
+- Identity gains `SummariseAccountsAction` (names and contacts by id) so the
+  domain never reads `users` (rule 3).
+- **Spec corrected:** migrations live in `database/migrations`, as every
+  domain's do.
+- Phrases in EN, DV and AR (a new `curriculum` book).
+
+**Tests:** `CurriculumWorkspacesTest` (6): the office opens a workspace and
+its owner holds *Curriculum*; members see their own, strangers and a
+non-member system admin are refused; only the owner manages people and the
+owner's row stays; one workspace cannot touch another's members, and a
+person in two chooses; suspension closes it; three languages.
+`CurriculumScopeIsTheOnlyDoorTest` (3). `AdminHubTest` and `WorkspacesTest`
+count the new office entry.
+
+**Walk:** `curriculum-workspace.mjs` (new, in `all.mjs`), at 390 px under
+/dv: the office lists first and opens a workspace; *Curriculum* is held;
+the home shows the owner's role; Members adds a teacher as reviewer, makes
+them editor and removes them; controls thumb-sized; nothing sideways; /en
+left to right; last, the office suspends the walk's workspace and its owner
+is refused. 12/12. Also run: `admin-hub` 26/26 (counts thirty-one
+sections), `nav` 14/14, `admin-pages` 3/3.
+
 ## 5vj. Akuru Curriculum S0: the Word proof (2026-12-02)
 
 The first slice of `docs/CURRICULUM_BUILD_SPEC.md`: can a subject outline
