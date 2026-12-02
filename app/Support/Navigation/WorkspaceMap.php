@@ -39,6 +39,14 @@ final class WorkspaceMap
      */
     public const LEARNER = 'learner';
 
+    /**
+     * Akuru Curriculum (CURRICULUM_BUILD_SPEC): held by a person who belongs
+     * to a curriculum workspace, not by a role
+     * (`ResolveWorkspacesAction::writesCurriculum`). Its screens resolve the
+     * workspace themselves (ADR-049).
+     */
+    public const CURRICULUM = 'curriculum';
+
     /** The groups a family and a pupil hold, in EduPage's order. */
     private const HOUSEHOLD = ['communication', 'education', 'evaluation', 'other', 'me'];
 
@@ -76,6 +84,7 @@ final class WorkspaceMap
             'lending' => ['roles' => ['lender'], 'groups' => ['me'], 'home' => 'public.lending.mine'],
             'writing' => ['roles' => ['writer', 'reviewer'], 'groups' => ['me'], 'home' => 'write.index'],
             'catalog' => ['roles' => ['course_creator'], 'groups' => ['catalog_group', 'me'], 'home' => 'catalog.courses.index'],
+            self::CURRICULUM => ['roles' => [], 'groups' => ['curriculum_group', 'me'], 'home' => 'curriculum.home'],
             self::LEARNER => ['roles' => [], 'groups' => ['education', 'me'], 'home' => 'learn.dashboard'],
         ];
     }
@@ -118,6 +127,7 @@ final class WorkspaceMap
                 ...($has('reviewer') ? ['reviewer'] : []),
             ],
             'catalog' => ['course_creator'],
+            self::CURRICULUM => ['curriculum'],
             self::LEARNER => ['learner'],
             self::ACCOUNT => ['account'],
             default => [],

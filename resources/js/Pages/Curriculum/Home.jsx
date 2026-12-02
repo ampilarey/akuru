@@ -1,0 +1,46 @@
+import { Link, router } from '@inertiajs/react';
+import AppShell from '../../Layouts/AppShell';
+
+/**
+ * Akuru Curriculum S1 (CURRICULUM_BUILD_SPEC §12): a workspace's home — what
+ * it is, the person's role, its members, and the other workspaces they may
+ * switch to. Courses arrive in S2.
+ */
+export default function Home({ workspace, workspaces = [], t = {} }) {
+    const others = workspaces.filter((w) => w.id !== workspace.id);
+
+    return (
+        <AppShell title={workspace.name}>
+            <p className="mb-4 text-sm text-gray-600">{t.home_intro}</p>
+            <section className="mb-6 grid gap-3 sm:grid-cols-2" data-phone-main data-testid="curriculum-home">
+                <div className="rounded-lg border bg-white p-4" data-testid="curriculum-role" data-role={workspace.role}>
+                    <h2 className="text-sm font-semibold text-gray-600">{t.your_role}</h2>
+                    <p className="mt-1 text-lg font-semibold">{t[`role_${workspace.role}`]}</p>
+                    <p className="mt-1 text-sm text-gray-600">{t[`role_${workspace.role}_about`]}</p>
+                </div>
+                <div className="rounded-lg border bg-white p-4">
+                    <h2 className="text-sm font-semibold text-gray-600">{t.members_count}</h2>
+                    <p className="mt-1 text-lg font-semibold" data-testid="curriculum-member-count">{workspace.members}</p>
+                    <Link href="/curriculum/members" className="btn-secondary mt-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-members">{t.open_members}</Link>
+                </div>
+            </section>
+            <section className="mb-6 rounded-lg border bg-white p-4" data-testid="curriculum-courses">
+                <h2 className="text-lg font-semibold">{t.courses_heading}</h2>
+                <p className="mt-1 text-sm text-gray-600">{t.courses_none}</p>
+            </section>
+            {others.length > 0 && (
+                <section className="rounded-lg border bg-white p-4" data-testid="curriculum-switch">
+                    <h2 className="mb-2 text-lg font-semibold">{t.switch_heading}</h2>
+                    <ul className="divide-y">
+                        {others.map((w) => (
+                            <li key={w.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <span dir="auto">{w.name} <span className="text-sm text-gray-500">· {t[`role_${w.role}`]}</span></span>
+                                <button type="button" className="btn-secondary min-h-[2.75rem]" onClick={() => router.post(`/curriculum/workspace/${w.id}`)} data-testid={`switch-${w.id}`}>{t.switch_to}</button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </AppShell>
+    );
+}

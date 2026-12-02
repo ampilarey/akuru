@@ -105,6 +105,11 @@ final class NavigationMap
                 // BLOG_PLAN BL1: a course learner is a student too.
                 ['key' => 'my_blog', 'href' => '/my-blog'],
             ],
+            // Akuru Curriculum (CURRICULUM_BUILD_SPEC): a workspace member's bar.
+            'curriculum' => [
+                ['key' => 'curriculum_home', 'href' => '/curriculum'],
+                ['key' => 'curriculum_members', 'href' => '/curriculum/members'],
+            ],
             // *My account* (SIGN_IN_PLAN ID2b): a person who holds no other
             // workspace — the enrolments they made, and the courses to start.
             'account' => [
@@ -364,6 +369,11 @@ final class NavigationMap
             // show it in a modal, which is what the shell did with all seven
             // until ID1 (`WorkspaceMenusAreTheirOwnTest` now checks every
             // item in the map).
+            // Akuru Curriculum: the workspace's own screens, in its own workspace only.
+            ['key' => 'curriculum_group', 'items' => [
+                ['key' => 'curriculum_home', 'href' => '/curriculum', 'workspaces' => ['curriculum']],
+                ['key' => 'curriculum_members', 'href' => '/curriculum/members', 'workspaces' => ['curriculum']],
+            ]],
             ['key' => 'me', 'items' => [
                 ['key' => 'profile', 'href' => '/profile', 'hard' => true],
                 // The password screen (Inertia, `auth` only): until the
@@ -507,6 +517,8 @@ final class NavigationMap
                 ['key' => 'shop_credit', 'href' => '/admin/bookshop/credit', 'can' => ['bookshop.manage']],
                 // LENDING_AND_USED_BOOKS_PLAN L1: lenders, their ID cards, the loans (D6: the Bookstore team).
                 ['key' => 'lending_office', 'href' => '/admin/lending', 'can' => ['bookshop.manage']],
+                // Akuru Curriculum (CURRICULUM_BUILD_SPEC S1): the workspaces, opened and suspended here.
+                ['key' => 'curriculum_office', 'href' => '/admin/curriculum'],
             ]],
             // Every product's settings in one part (ADMIN_PANEL.md §8), and
             // settings only (ST5): the index, then one entry per settings
