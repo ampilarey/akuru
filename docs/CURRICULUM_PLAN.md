@@ -1,4 +1,4 @@
-# Akuru Curriculum — plan v0.3 (2026-12-02)
+# Akuru Curriculum — plan v0.4 (2026-12-02)
 
 > The owner's brief (2026-11-28): a tool that makes course outlines. Akuru
 > Institute uses it; other people use it after paying. There is a standard
@@ -32,6 +32,12 @@
 > committee's checklists. Nine were read in full. §3c records the CoC
 > subject outline's real structure, which replaces the guesses for that
 > document. The samples hold no MQA document and no course-level CoC form.
+>
+> **v0.4 (2026-12-02):** a second folder: a whole Master's course as it
+> went to CoC — the **Course Approval Form**, the committee's **comments**
+> on it, the subject approval forms, the subject outlines and English
+> translations of their Arabic sections. §3d. The CoC side is now seen end
+> to end; only an MQA document is still unseen.
 
 Written against `main` at `f88b5c9` (#854). Names of existing code were read
 from the tree. The Bake & Grill notes in §6 were read from
@@ -332,7 +338,103 @@ checklist cites a *Course Approval Form for New and Revised Courses*, with
 a curriculum framework at its clause 20); a course specification,
 curriculum map or financial plan.
 
-## 4. The data (CoC subject outline from the samples; the rest provisional)
+## 3d. A whole course as it went to CoC (second folder, read 2026-12-02)
+
+Thirty files for one Master's course. Read in full: the course form, the
+committee's comments, three subject approval forms, three subject outlines
+and one translation file. As before, nothing from them is committed and
+nobody in them is named.
+
+**The Course Approval Form for New and Revised Courses** is the CoC's
+course-level document. Six parts and an annex:
+
+| Part | Holds | Comes from |
+|---|---|---|
+| A. General | Title, proposing faculty, MNQF level, study mode, delivery mode, duration full- and part-time, starting year and term, course leader and contact. | The course record. |
+| B. Course details | Whether it replaces a course; the academic rationale. | Typed once. |
+| C. Demand | Projected student numbers for three years; market research or needs assessment; similar courses elsewhere and what is distinctive; the students it is aimed at. | Typed once. |
+| D. Admissions and structure | General and alternative entry criteria. **The course structure**: per semester, each subject's code, name, pre-requisite, credit points, contact hours and nominal hours, with semester and grand totals; the electives list. **The curriculum framework**: course objectives down, subjects across, ticked. **The level descriptors table**: every subject's every learning outcome against the five MNQF domains. Advanced standing. | **Almost entirely the subject records**: three large tables that restate what the outlines already say. |
+| E. Development and monitoring | Benchmarked universities; the two experts who vetted each subject; student support; monitoring and evaluation; teaching staff; share taught part-time; external involvement; consultation with other departments; six confirmations. | Typed once, plus the vetting table from the subjects. |
+| F. Summary | The head of department's checklist — about 25 yes/no lines on development, MNQF duration and credits, entry, workload balance, subjects, resources — and signatures. | Most lines answerable from the record. |
+| Annex 1 (revised courses) | The old structure beside the new, semester by semester and for electives, each change with its rationale. | Two versions of the course record. |
+
+The form says it "should be accompanied by all documents necessary for
+Maldives Qualification Authority", so the MQA document travels with it,
+and that proposals go in at least two months before a course is announced.
+It fixes the credit values a subject may carry: 3, 6, 9, 10, 12, 15, 18,
+20, 30 or 60.
+
+**So the repetition is larger than one outline.** A subject's code, name,
+credits, hours and pre-requisite are typed in its outline, its approval
+form, the structure table, the electives table and the annex; its learning
+outcomes in its outline and again, one row each, in the level descriptors
+table. In the form read, the same subject carries different codes in
+different tables, and an outline's pre-requisite differs from the
+structure's.
+
+**The committee's comments are a list of checks.** Its review of this
+course, subject by subject, is the best specification of what the tool
+must catch before a human committee has to:
+
+| The committee wrote | The tool's answer |
+|---|---|
+| Weeks show one number of contact hours in the weekly table and another in the summary. | Cannot happen: both print from one row. |
+| Weeks cite a learning outcome number that does not exist. | Cannot happen: outcomes are chosen, not typed. |
+| Topics in the weekly table differ from the weekly details. | Cannot happen. |
+| The outline's pre-requisite differs from the course structure. | Cannot happen. |
+| The line *Complete all assessment components* is missing from the pass rule. | A standard clause, printed in every subject. |
+| The outline's format is wrong. | Cannot happen. |
+| *Module* is used where *subject* is meant. | A wording check per format. |
+| The single core text is a 1981 edition; a text has no author. | A check: edition age, required fields of a reference. |
+| Week 15 introduces new topics; it should be a review week. | A house rule. |
+| Every week is mapped to all the outcomes. | A check that flags it for a look. |
+| Several weeks are combined in one row; tasks are written where topics belong. | The form has one row per week. |
+| Subtopic lists are very long. | A house limit. |
+| Learning outcomes and weekly objectives are not behavioural or measurable. | The assistant's *Check* (§6), against Bloom's verbs for the level. |
+| Content and rubrics were adapted from another field's subject. | The assistant's *Check*. |
+
+Ten of the fourteen need no AI.
+
+**Translation is part of the job.** The outlines are written in Arabic;
+the committee reads English, and asked whether subject names need Arabic.
+The folder has a file per subject holding English translations of the
+Arabic sections. So OD9 changes: the assistant translates a subject's
+sections for the committee's reading copy, marked as a translation and
+checked by the lecturer.
+
+**Other things learned:**
+- The faculty committee's checklist is called the **Subject Approval Form**
+  here. Same content as §3c's.
+- The same outline template is headed *Module Details*, *Module Name* in
+  this course and *Subject Details* in the other folder: label variants of
+  one template, which the format's field list must carry.
+- Contact hours for a 15-credit Master's subject are 54, against 40 to 56
+  in the Bachelor's samples. The tool shows MQA's expected share and lets
+  the course set its own figure.
+- **The course leader on the form is the owner.** The first user of this
+  tool is its commissioner, doing this work now.
+
+**What this changes in the plan:**
+1. **The Course Approval Form is a generated document**, most of part D and
+   much of E and F filled from records. `curriculum_courses` gains the
+   demand, rationale, benchmarking, support, monitoring and consultation
+   fields; a course has **objectives** as well as each subject's outcomes,
+   linked subject by subject (the curriculum framework).
+2. **A course has versions.** Annex 1 is the difference between two of
+   them, each change with a rationale. `curriculum_revisions` becomes a
+   real version of the structure, not only a log.
+3. **Electives and semesters** are part of the structure: a subject is
+   core or one of an elective group, in a semester, full- and part-time.
+4. **Each subject records who vetted it** (two experts).
+5. **Review comments are kept against the course and each subject**, with
+   a status, so a second submission answers the first one's comments.
+6. **§5's checks are now a concrete list** — the table above — and the
+   committee's comment sheet is the acceptance test for OM3: run the tool
+   over this course and it must raise every line it claims to.
+7. **Translation joins the assistant's features** (§6), with its own
+   switch.
+
+## 4. The data (CoC documents from the samples; the MQA side from its guideline)
 
 All additive. One table per kind of fact, plus one open table for the fields
 only one format asks for, so a new format field never needs a migration.
@@ -342,17 +444,19 @@ only one format asks for, so a new format field never needs a migration.
 | `curriculum_workspaces`, `curriculum_members` | The institution, its people and their role (owner, editor, reviewer). |
 | `curriculum_institution_sections` | The institution's own facts and policies (MQA's Part A): typed once per workspace, used in every programme document. |
 | `curriculum_frameworks` | Reference data the office maintains, versioned: the levels, minimum credits, descriptor domains and default entry criteria. |
-| `curriculum_courses` | The programme: title, level, credits, duration, mode of study, delivery modality, medium of instruction, entry and alternative entry, advanced standing, goals, how it was developed, accreditation date and expiry, status. |
+| `curriculum_courses` | The course: title, faculty, MNQF level, credits, study and delivery modes, duration full- and part-time, start term, course leader, medium of instruction, entry and alternative entry, advanced standing, rationale, demand and projected numbers, benchmarks, student support, monitoring, staffing, external involvement, consultation, accreditation date and expiry, stage. |
+| `curriculum_course_versions` | A version of a course's structure: its semesters, core subjects and elective groups. Annex 1 is two versions side by side, each change with its rationale. |
+| `curriculum_reviews` | A body's comments on a course or a subject, each with a status and the reply. |
 | `curriculum_modules` | The subject: code, name, synopsis, credits, total learning hours, time commitment (contact hours), year, semester, mode(s) of delivery and sites, lecturers' minimum qualification and experience, pre- and co-requisites, date updated. |
 | `curriculum_weeks` | One row per teaching week: pedagogy, credits, learning hours, contact hours and their blended split (face-to-face, block session, synchronous, asynchronous), readings with page ranges. |
 | `curriculum_clauses` | Standard text typed once for a workspace or a course and printed in every subject: late work, academic honesty, the pass rule. |
 | `curriculum_rounds` | A revision round: which subjects, assigned to whom, due when, what is outstanding. |
-| `curriculum_outcomes` | Learning outcomes, ordered, for a course or a module. |
+| `curriculum_outcomes` | A course's objectives and each subject's learning outcomes, ordered. |
 | `curriculum_topics` | A week's topic, its subtopics and its lesson objectives, as a tree. |
 | `curriculum_assessments` | Task, learning outcomes assessed, length, weight, due week, aided or unaided, details, and a marking rubric where there is one. |
 | `curriculum_links` | Which outcome each topic and each assessment serves, and which level descriptor domains each outcome meets (MQA's mapping grid). |
 | `curriculum_references` | Reading list entries, structured (author, year, title, publisher). |
-| `curriculum_staff` | People named on documents, with qualifications. |
+| `curriculum_staff` | People named on documents, with qualifications; and the two experts who vetted each subject. |
 | `curriculum_extra_values` | A value for a field one format needs and the tables above do not carry, by field key. |
 | `curriculum_formats`, `curriculum_document_types` | CoC, MQA; each document type with its template file, its version and its field list. |
 | `curriculum_documents` | A generated file: which type, which course or module, which template version, when, by whom, a snapshot of the data used. |
@@ -424,7 +528,8 @@ answer. Tests bind a stand-in.
 | Read an old outline | Proposes values for the form from an uploaded file (§8). | Accepting each value. |
 | Draft | Writes a first version of one field (an aim, an outcome, a topic description) from the fields around it. | Editing and saving. Nothing is saved by the assistant. |
 | Improve wording | Rewrites the selected text more clearly, same meaning. Shown beside the original. | Choosing which to keep. |
-| Check | Reads a module and lists concerns: an outcome that cannot be assessed, a verb too weak for the level, a topic no outcome covers, a reference older than a set age. | Deciding which matter. |
+| Check | Reads a subject and lists concerns: an outcome or weekly objective that is not behavioural or measurable, a verb too weak for the level, content that belongs to another field. (What can be checked exactly is checked without it: §3d.) | Deciding which matter. |
+| Translate | Puts a subject's Arabic or Dhivehi sections into English for the committee's reading copy, marked as a translation. | Checking the translation. |
 | Consistency across a course | Lists contradictions between modules of one course. | Fixing them. |
 
 **Guard rails.** A workspace's content is sent only when one of its members
@@ -518,7 +623,7 @@ A whole course can be imported as a batch: several files, one review queue.
 | OD6 | Assistant provider | Claude first; Gemini available as a setting. One key, typed on System Settings. |
 | OD7 | Assistant for outside users | On, within the purchased allowance. Off for a workspace that chooses so. |
 | OD8 | Review step | Optional per workspace: a module can be marked *checked* by a reviewer before download. Not enforced. |
-| OD9 | Language of documents | Whatever is typed. No automatic translation at launch. |
+| OD9 | Language of documents | Whatever is typed. The assistant can produce an English reading copy of Arabic or Dhivehi sections, checked by the lecturer (§3d). |
 | OD10 | Academic year on revisions | An effective date and a free-text intake, not Akuru's academic year table. Needs an ADR. |
 | OD11 | Sharing outside the workspace | A read-only link to a generated document, switched on per document, off by default. |
 | OD12 | Keeping uploads | Kept until the workspace deletes them; deleted with the workspace. |
@@ -529,7 +634,7 @@ A whole course can be imported as a batch: several files, one review queue.
 
 | Slice | Delivers | Depends on |
 |---|---|---|
-| **OM0** | **Read the samples.** Begun 2026-12-02: the CoC subject outline and its checklist are mapped (§3c). Left: the MQA document and the CoC course-level form mapped beside it; **a proof that a subject outline in Thaana comes out of the tool as a correct Word file**; this plan revised to v1. No product code. | An MQA document and the CoC course form from the owner. |
+| **OM0** | **Read the samples.** Begun 2026-12-02: the CoC subject outline, its approval form, the Course Approval Form and a real set of committee comments are mapped (§3c, §3d). Left: an MQA document mapped beside them; **a proof that a subject outline in Thaana comes out of the tool as a correct Word file**; this plan revised to v1. No product code. | An MQA document from the owner. |
 | OM1 | Workspaces, members, roles, the scope class and its architecture test. Akuru's workspace seeded. | OM0 |
 | OM2 | Courses and modules: the forms for shared facts (outcomes, topics tree, assessments, links, references, staff), with revisions. CSV export of each list. | OM1 |
 | OM3 | Formats and document types as data; the format-specific fields; the no-AI checks. | OM2 |
@@ -547,17 +652,16 @@ if updating old outlines is the urgent need, OM6 and OM7 move ahead of OM5.
 
 ## 14. What the owner provides
 
-1. ~~CoC subject outlines~~ **Received** (§3c).
+1. ~~CoC subject outlines and checklists~~ **Received** (§3c).
+   ~~The CoC course-level form, with a course's comments~~ **Received**
+   (§3d).
 2. **Still needed:**
-   - **An MQA document** for one of these courses: the programme
-     accreditation document as it was (or will be) submitted. Without one,
-     the MQA side rests on the published guideline alone.
-   - **The CoC's course-level form** — the *Course Approval Form for New and
-     Revised Courses* the checklist cites — and the course specification,
-     curriculum map and financial plan if they are separate files.
-   - **A blank copy of the current CoC subject outline template**, if MNU
-     issues one, so the output matches the official layout and not a
-     lecturer's copy of it.
+   - **An MQA document** — the programme accreditation document for either
+     course, as submitted or as it stands. It is the one side still resting
+     on the published guideline alone.
+   - **The CoC's Information Pack**, which the form says to read first, and
+     MNU's **blank templates** for the subject outline and the forms, if
+     issued, so the output matches the official layout.
    - **How each is submitted** in practice: email, a portal, on paper; Word
      or PDF.
 3. **Answers to §12**, or silence, which takes the defaults.

@@ -4983,6 +4983,27 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vf. Akuru Curriculum: a whole course as it went to CoC (2026-12-02)
+
+A second folder from the owner: one Master's course's Course Approval Form,
+the committee's comments on it, the subject approval forms, the outlines
+and English translations of their Arabic sections. Read in part (nine of
+thirty files, kept outside the repository). `docs/CURRICULUM_PLAN.md` is
+v0.4 (§3d):
+- **The Course Approval Form** is mapped: six parts and an annex. Its part
+  D restates the subject records in three large tables (structure,
+  curriculum framework, level descriptors), so it is generated.
+- **A course has versions**: the annex for revised courses is the old
+  structure beside the new.
+- **The committee's comments are a list of checks.** Of fourteen kinds of
+  comment, ten are things the tool prevents or checks without AI; the rest
+  are the assistant's. The comment sheet becomes OM3's acceptance test.
+- **Translation** of Arabic and Dhivehi sections for the committee's
+  reading copy joins the assistant's features (OD9 changed).
+- **Only an MQA document is still unseen.**
+
+Docs only. Nothing is built.
+
 ## 5ve. Akuru Curriculum: the owner's real CoC outlines read (2026-12-02)
 
 The owner shared a folder: 35 files of CoC-format subject outlines for two
