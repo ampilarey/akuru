@@ -187,6 +187,7 @@ function detailDeclaredParams(): array
         'curriculum/courses/{course}/subjects/export' => fn (array $s): array => ['course' => $s['curriculum_course']],
         'curriculum/subjects/{subject}' => fn (array $s): array => ['subject' => $s['curriculum_subject']],
         'curriculum/documents/{document}' => fn (array $s): array => ['document' => $s['curriculum_document']],
+        'curriculum/imports/{import}' => fn (array $s): array => ['import' => $s['curriculum_import']],
         'quran/mushafs/{mushaf}/pages/{pageNumber}' => fn (array $s): array => [
             'mushaf' => $s['mushaf'],
             'pageNumber' => $s['mushaf_page'],
@@ -304,6 +305,8 @@ function detailSeededIds(): array
     return [
         'curriculum_course' => (int) $curriculumCourse->id,
         'curriculum_subject' => (int) $curriculumSubject->id,
+        // S8: an import still being read — its review page says so.
+        'curriculum_import' => (int) \App\Domains\Curriculum\Models\CurriculumImport::query()->create(['workspace_id' => $workspace->id, 'course_id' => $curriculumCourse->id, 'path' => 'curriculum/sweep.docx', 'original_name' => 'sweep.docx', 'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'status' => 'queued'])->id,
         // A document row whose file is not on this disk: the download answers 404, never a 500.
         'curriculum_document' => (int) \App\Domains\Curriculum\Models\CurriculumDocument::query()->create(['workspace_id' => $workspace->id, 'course_id' => $curriculumCourse->id, 'subject_id' => $curriculumSubject->id, 'type' => 'D1', 'format' => 'docx', 'path' => 'curriculum/sweep-missing.docx'])->id,
         'course' => (int) $course->id,

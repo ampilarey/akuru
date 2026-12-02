@@ -4983,6 +4983,48 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vr. Akuru Curriculum S8: old outlines read into the form (2026-12-03)
+
+The ninth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **It is off until the
+owner's key is saved and the *import* switch is on.**
+- **Upload** on a course's *Import* tab: Word or PDF, one subject per file,
+  up to 20 at once for a whole course, after confirming the outlines are
+  the institution's own (the copyright line of §11). The tab shows only
+  while import is offered, or once something has been imported.
+- **Reading:** a Word file goes to the assistant as its text, read in
+  document order (`OutlineText`); a PDF goes whole. Nothing is cut short. A
+  call is queued through S7's one door. The answer follows `ImportSchema`:
+  the subject's fields, outcomes with domains, weeks, assessments and
+  texts, every value with the passage it came from. The instructions say
+  to copy as written, in its language, and never to invent a value.
+- **Review** (`/curriculum/imports/{id}`): each value sits beside its
+  passage, with a tick box (none ticked to begin with), editable, and
+  *tick all in this part*. *Save as a subject* makes a subject from the
+  ticked values only. *Discard* removes the import and its file.
+- Files stay on the private disk, read only through the workspace scope.
+  A failed reading (an unreadable file, an assistant error) is one sentence.
+
+**Tests:** `CurriculumImportTest` (7). The fixture outline is a D1 the tool
+writes itself from a synthetic subject. `OutlineText` reads it in order.
+With the switch off nothing is offered and an upload is refused.
+Confirmation is required. A stand-in assistant gets the text, the
+instructions and the schema; the proposal is reviewable with its passages;
+nothing is saved until acceptance. Saving takes the ticked values only, as
+corrected (an unticked synopsis stays empty, week 2 stays empty), needs a
+name, and cannot be done twice. A PDF goes whole; a failed reading and an
+unreadable file are sentences. Reviewers read but cannot save; another
+workspace gets 404; discard removes the file. Three languages.
+`DetailScreensDoNotCrashTest` sweeps the review page.
+
+**Walk:** `curriculum-import.mjs` (new, in `all.mjs`), at 390 px under
+/dv. With the assistant off there is no Import tab. A local-only fixture
+(`scripts/smoke/fixtures/curriculum-import.php`, which refuses to run
+outside local or testing) plants one synthetic proposal; the tab then lists
+it ready to review, with no upload. The review starts on the first screen,
+each value beside its passage, nothing ticked. Name (corrected), code,
+credits and every outcome are ticked and saved. The subject holds exactly
+that and its synopsis stays empty; /en reads left to right. 10/10.
+
 ## 5vq. Akuru Curriculum S7: the writing assistant, behind its contract and off (2026-12-03)
 
 The eighth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **There are no features
