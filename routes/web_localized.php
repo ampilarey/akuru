@@ -1023,6 +1023,12 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::get('imports/{import}', [$imports, 'show'])->name('curriculum.imports.show')->whereNumber('import');
         Route::post('imports/{import}/accept', [$imports, 'accept'])->name('curriculum.imports.accept')->whereNumber('import')->middleware('throttle:30,1,curriculum-imports');
         Route::post('imports/{import}/discard', [$imports, 'discard'])->name('curriculum.imports.discard')->whereNumber('import')->middleware('throttle:30,1,curriculum-imports');
+        $assist = \App\Domains\Curriculum\Http\Controllers\AssistController::class;
+        Route::post('subjects/{subject}/assist', [$assist, 'askSubject'])->name('curriculum.subjects.assist')->whereNumber('subject')->middleware('throttle:20,1,curriculum-assist');
+        Route::post('courses/{course}/assist', [$assist, 'askCourse'])->name('curriculum.courses.assist')->whereNumber('course')->middleware('throttle:10,1,curriculum-assist');
+        Route::get('assist/runs/{run}', [$assist, 'run'])->name('curriculum.assist.run')->whereNumber('run')->middleware('throttle:240,1,curriculum-assist-poll');
+        Route::post('assist/runs/{run}/accept', [$assist, 'accept'])->name('curriculum.assist.accept')->whereNumber('run')->middleware('throttle:60,1,curriculum-assist');
+        Route::post('subjects/{subject}/reading-copy', [$assist, 'readingCopy'])->name('curriculum.subjects.reading-copy')->whereNumber('subject')->middleware('throttle:10,1,curriculum-documents');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-limits');

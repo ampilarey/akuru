@@ -23,5 +23,7 @@ return [
             'gemini' => env('CURRICULUM_ASSISTANT_GEMINI_MODEL', 'gemini-2.5-pro'),
         ],
         'max_tokens' => 16000,
+        // A fixed stand-in for walking the screens on a local site; ignored elsewhere.
+        'stand_in' => (bool) env('CURRICULUM_ASSISTANT_STAND_IN', false),
     ],
 ];

@@ -8,6 +8,7 @@ use App\Domains\Curriculum\Documents\DocxWriter;
 use App\Domains\Curriculum\Services\ClaudeAssistant;
 use App\Domains\Curriculum\Services\GeminiAssistant;
 use App\Domains\Curriculum\Services\NullAssistant;
+use App\Domains\Curriculum\Services\StandInAssistant;
 use App\Domains\Curriculum\Support\AssistantSettings;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,10 @@ class CurriculumServiceProvider extends ServiceProvider
     {
         $this->app->bind(WordWriter::class, DocxWriter::class);
         $this->app->bind(WritingAssistant::class, function (): WritingAssistant {
+            // A local walk's stand-in: never on any other site.
+            if (AssistantSettings::on() && config('curriculum.assistant.stand_in') && $this->app->environment(['local', 'testing'])) {
+                return new StandInAssistant;
+            }
             $provider = AssistantSettings::provider();
             $key = $provider === 'none' ? '' : AssistantSettings::key($provider);
             if (! AssistantSettings::on() || $key === '') {

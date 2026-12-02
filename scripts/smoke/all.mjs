@@ -220,6 +220,7 @@ const WALKS = [
     { name: 'curriculum-course-work', writes: true, asks: 'Can a course move stage, start a revision with a rationale for Annex 1, record and answer and close a review comment, and run a revision round that shows on the assignee\'s home until done — on a phone, in Dhivehi?' },
     { name: 'curriculum-assistant', writes: true, asks: 'Does the writing assistant stay out of sight until the office turns it on, with its key saved encrypted and shown only by its last four characters — on a phone, in Dhivehi?' },
     { name: 'curriculum-import', writes: true, asks: 'Can an old outline\'s proposed values be checked against their passages, corrected and saved as a subject — only what was ticked — on a phone, in Dhivehi?' },
+    { name: 'curriculum-assist', writes: true, asks: 'Can a writer ask the assistant to improve, check and translate, and keep only what they accept — on a phone, in Dhivehi? (Needs CURRICULUM_ASSISTANT_STAND_IN=1 on a local site.)' },
     { name: 'app-update', writes: false, asks: 'Is an installed app told when a new version is out, and does it clear what a deploy retired — on a phone, in Dhivehi?' },
     { name: 'settings-index', writes: false, asks: 'Is Settings an index — a card per product\'s own settings page, nothing edited on it — on a phone, in Dhivehi?' },
     { name: 'office-settings', writes: true, asks: 'Are a product\'s business settings — loan lengths, the wallet alert — changed on its own page rather than on the server, on a phone, in Dhivehi?' },
