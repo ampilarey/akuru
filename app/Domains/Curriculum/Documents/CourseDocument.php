@@ -38,8 +38,9 @@ final class CourseDocument
      * @param  list<array{id: int, text: string}>  $objectives
      * @param  list<array{record: array<string, mixed>, semester: ?int, kind: string, group: ?string}>  $subjects
      * @param  array{course: list<string>, subjects: array<int, list<string>>}  $checks  the ids of the checks each raises
+     * @param  null|array{old: int, new: int, sections: list<array{title: string, rows: list<array<string, mixed>>}>}  $annex  a revised course's two structures (VersionsAction::annex)
      */
-    public static function build(array $course, string $qualification, array $objectives, array $subjects, array $checks): Tree
+    public static function build(array $course, string $qualification, array $objectives, array $subjects, array $checks, ?array $annex = null): Tree
     {
         $intro = [
             new Heading('Course Approval Form for New and Revised Courses', 0, 'ltr', 'center'),
@@ -89,7 +90,44 @@ final class CourseDocument
 
         $title = (string) $course['title'];
 
-        return new Tree($title.' — Course Approval Form', [new Section($portrait), new Section($wide, 'landscape'), new Section($after)], 'en', $title);
+        $sections = [new Section($portrait), new Section($wide, 'landscape'), new Section($after)];
+        if ($annex !== null) {
+            $sections[] = new Section(self::annex($annex), 'landscape');
+        }
+
+        return new Tree($title.' — Course Approval Form', $sections, 'en', $title);
+    }
+
+    /**
+     * Annex 1: the old structure beside the new, semester by semester, then
+     * electives — code, name, pre-requisite and credit points on each side,
+     * whether it changed, and why.
+     *
+     * @return list<object>
+     */
+    private static function annex(array $annex): array
+    {
+        $blocks = [
+            new Heading('Annex 1', 1, 'ltr'),
+            new Paragraph('Comparison of the existing course structure (version '.$annex['old'].') with the revised structure (version '.$annex['new'].').', 'ltr'),
+        ];
+        $side = fn (?array $s) => $s === null
+            ? [new Cell(''), new Cell(''), new Cell(''), new Cell('')]
+            : [new Cell((string) ($s['code'] ?? ''), 1, 1, null, false, 'start', 'ltr'), new Cell((string) $s['name']), new Cell(($s['prerequisites'] ?? []) === [] ? 'Nil' : implode(', ', $s['prerequisites'])), Blocks::centre((string) $s['credits'])];
+        foreach ($annex['sections'] as $section) {
+            $rows = [
+                [new Cell($section['title'], 10, 1, Blocks::SHADE, true)],
+                [Blocks::heading('Existing course', 4), Blocks::heading('Revised course', 4), Blocks::heading('Any changes?'), Blocks::heading('Rationale and justification')],
+                [Blocks::heading('Code'), Blocks::heading('Subject'), Blocks::heading('Pre-requisite'), Blocks::heading('Credit Points'),
+                    Blocks::heading('Code'), Blocks::heading('Subject'), Blocks::heading('Pre-requisite'), Blocks::heading('Credit Points'), new Cell('', 1, 1, Blocks::SHADE), new Cell('', 1, 1, Blocks::SHADE)],
+            ];
+            foreach ($section['rows'] as $r) {
+                $rows[] = [...$side($r['old']), ...$side($r['new']), new Cell($r['changes'], 1, 1, null, $r['changes'] !== 'No', 'start', 'ltr'), new Cell((string) ($r['note'] ?? ''))];
+            }
+            $blocks[] = new Table([7, 14, 9, 6, 7, 14, 9, 6, 10, 18], $rows, 'ltr', 3, 1);
+        }
+
+        return $blocks;
     }
 
     private static function partA(array $course, string $qualification): Table

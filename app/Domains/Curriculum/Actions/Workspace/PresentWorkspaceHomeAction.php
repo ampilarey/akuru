@@ -24,6 +24,8 @@ class PresentWorkspaceHomeAction
                 'can_edit' => $scope->canEdit(),
             ],
             'workspaces' => app(ResolveCurriculumScopeAction::class)->workspaces($scope->userId),
+            // S6: the subjects a revision round has given this person, still to do.
+            'outstanding' => app(RoundsAction::class)->outstanding($scope),
             // S2: the latest courses, the rest on the courses page.
             'courses' => array_slice(app(CourseRecordsAction::class)->list($scope), 0, 6),
         ];
