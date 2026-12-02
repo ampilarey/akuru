@@ -1001,6 +1001,9 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('subjects/{subject}/assessments', [$subjects, 'assessments'])->name('curriculum.subjects.assessments')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
         Route::post('subjects/{subject}/texts', [$subjects, 'texts'])->name('curriculum.subjects.texts')->whereNumber('subject')->middleware('throttle:120,1,curriculum-write');
         Route::post('subjects/{subject}/delete', [$subjects, 'destroy'])->name('curriculum.subjects.delete')->whereNumber('subject')->middleware('throttle:30,1,curriculum-write');
+        $documents = \App\Domains\Curriculum\Http\Controllers\DocumentController::class;
+        Route::post('subjects/{subject}/documents', [$documents, 'store'])->name('curriculum.subjects.documents.store')->whereNumber('subject')->middleware('throttle:20,1,curriculum-documents');
+        Route::get('documents/{document}', [$documents, 'download'])->name('curriculum.documents.download')->whereNumber('document');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-write');

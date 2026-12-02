@@ -355,4 +355,22 @@ return [
     'col_version' => 'Version',
     'col_when' => 'When',
     'checks_show_more' => 'Show :count more like this (:id)',
+
+    // S4: documents.
+    'tab_documents' => 'Documents',
+    'documents_intro' => 'Made from what is typed here: the subject outline in the Committee on Courses layout, as Word or PDF. Both say the same.',
+    'document_d1' => 'Subject outline (CoC)',
+    'make_docx' => 'Make the Word file',
+    'make_pdf' => 'Make the PDF',
+    'document_made' => 'The document is ready below.',
+    'document_blocked' => 'Fix the :count errors on the Checks tab first; a document is not made while any remain.',
+    'document_blocked_short' => ':count errors stop the documents. Open Checks to fix them.',
+    'document_no_pdf' => 'This server cannot make PDFs yet; make the Word file instead.',
+    'documents_none' => 'Nothing made yet.',
+    'documents_made' => 'Made so far',
+    'col_document' => 'Document',
+    'col_format' => 'File',
+    'col_made' => 'Made',
+    'download' => 'Download',
+    'documents_read_only' => 'A reviewer downloads what the owner and editors make.',
 ];

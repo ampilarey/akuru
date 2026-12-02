@@ -355,4 +355,22 @@ return [
     'col_version' => 'النسخة',
     'col_when' => 'التاريخ',
     'checks_show_more' => 'اعرض :count أخرى مثلها (:id)',
+
+    // S4: documents.
+    'tab_documents' => 'الوثائق',
+    'documents_intro' => 'تُصنع مما كُتب هنا: مخطط المادة بتنسيق لجنة المقررات، ملف وورد أو PDF. وكلاهما يقول الشيء نفسه.',
+    'document_d1' => 'مخطط المادة (لجنة المقررات)',
+    'make_docx' => 'اصنع ملف وورد',
+    'make_pdf' => 'اصنع ملف PDF',
+    'document_made' => 'الوثيقة جاهزة أدناه.',
+    'document_blocked' => 'أصلح أولًا الأخطاء :count في تبويب الفحوص؛ لا تُصنع وثيقة ما دام فيها خطأ.',
+    'document_blocked_short' => 'تمنع :count أخطاء صنع الوثائق. افتح الفحوص لإصلاحها.',
+    'document_no_pdf' => 'لا يستطيع هذا الخادم صنع ملفات PDF بعد؛ اصنع ملف وورد بدلًا منه.',
+    'documents_none' => 'لم يُصنع شيء بعد.',
+    'documents_made' => 'ما صُنع حتى الآن',
+    'col_document' => 'الوثيقة',
+    'col_format' => 'الملف',
+    'col_made' => 'تاريخ الصنع',
+    'download' => 'تنزيل',
+    'documents_read_only' => 'يُنزّل المراجع ما يصنعه المالك والمحررون.',
 ];

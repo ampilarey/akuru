@@ -4983,6 +4983,56 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vn. Akuru Curriculum S4: the subject outline as Word and PDF (2026-12-03)
+
+The fifth slice of `docs/CURRICULUM_BUILD_SPEC.md`: D1, the subject outline
+in the CoC layout (§5), made from the record.
+- **The tree and writers moved into the domain** (`app/Domains/Curriculum/Documents`).
+  The Word writer, `DocxWriter`, sits behind `Contracts\WordWriter` (rule 4,
+  ADR-048). The S0 script now uses them from there.
+- **`SubjectOutline::build`** turns the subject as its screen presents it
+  into a tree. That covers the title block, the details table with its merged
+  hours label, synopsis, outcomes, the contact hour summary with its blocks
+  spanning their weeks, the weekly table, each week's topic, subtopics,
+  objectives, outcomes covered and readings, assessment, the pass rule,
+  assessment details, the two clauses, texts, and the *Updated* line.
+- **S0's known gaps closed:** heading rows repeat on each page; title rows
+  stay with the rows after them; narrow headings are 9 pt, in columns wide
+  enough that no heading word breaks; a Dhivehi paragraph ending in English
+  keeps its full stop with the English (an invisible direction mark).
+- **A Documents tab** on the subject offers *Make the Word file* and *Make
+  the PDF*, and lists what has been made, with downloads. While the checks
+  show an error, it says how many and opens Checks instead (ADR-051). Each
+  file is kept on the private disk with a `curriculum_documents` row (type,
+  format, size, the checks' counts) and is downloaded only through the
+  workspace's scope. Reviewers download but cannot make documents.
+- The curriculum test fixtures moved to `tests/Support/CurriculumTestHelpers.php`.
+
+**Tests:** `CurriculumDocumentsTest` (6): the Word file is well-formed in
+every part and has every label of §5 in order with the record's values. It
+has the right spans (details title five across, the hours label two across
+and two down, blended three across) and repeated heading rows, and Thaana
+and Arabic runs right to left in Faruma and Traditional Arabic. The PDF's
+HTML has the same labels in the same order, `<thead>`, and right-to-left
+paragraphs, and its text matches the Word file's paragraph for paragraph. A
+subject with errors makes nothing. A reviewer downloads but cannot make;
+another workspace gets 404; a server without Chrome refuses a PDF in plain
+words. Three languages. `CurriculumScriptTest` (2) covers closing
+punctuation. `DetailScreensDoNotCrashTest` sweeps the download route.
+
+**Walk:** `curriculum-documents.mjs` (new, in `all.mjs`), at 390 px under
+/dv. A course and subject are made on screen, then filled completely through
+the forms' own endpoints; their checks pass. The Documents tab starts on the
+first screen. *Make the Word file* lists it, and it downloads as a zip;
+*Make the PDF* does the same and downloads as a PDF (10 pages, Chrome).
+Controls are thumb-sized. An unfinished subject's tab says its errors stop
+the documents and opens Checks; /en reads left to right. 9/9. The first
+render broke heading words ("Credit s", "Asynchrono us") and put a Dhivehi
+paragraph's English full stop at the far left; both are fixed. LibreOffice
+opens the Word file at the same 10 pages. **Waiting on the owner:** their
+look at the Word file in Word, beside one of their samples (the spec's
+"done when").
+
 ## 5vm. Akuru Curriculum S3: the checks, the limits and the framework data (2026-12-03)
 
 The fourth slice of `docs/CURRICULUM_BUILD_SPEC.md`: the 27 checks of §9,

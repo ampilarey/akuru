@@ -4,8 +4,8 @@
  * Akuru Curriculum S0 (CURRICULUM_BUILD_SPEC §12, ADR-048): the Word proof.
  * One subject outline in the CoC layout (§5), from synthetic content in
  * Thaana, Arabic and English, written as .docx, HTML and PDF through the
- * document tree and its two writers (scripts/curriculum/s0/Documents, moved
- * into the domain by S4).
+ * document tree and its two writers (moved into the domain by S4:
+ * app/Domains/Curriculum/Documents).
  *
  *   DOCUMENTS_CHROME_PATH=/path/to/chrome php scripts/curriculum/s0-word-proof.php [out-dir]
  *
@@ -13,9 +13,6 @@
  */
 $root = dirname(__DIR__, 2);
 require $root.'/vendor/autoload.php';
-foreach (glob(__DIR__.'/s0/Documents/*.php') as $f) {
-    require_once $f;
-}
 $app = require $root.'/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
@@ -135,7 +132,7 @@ $tree = new Tree('SMP101 Subject Outline', [new Section([
 
 $out = $argv[1] ?? sys_get_temp_dir().'/curriculum-s0';
 @mkdir($out, 0777, true);
-file_put_contents("$out/s0-subject-outline.docx", (new App\Domains\Curriculum\Documents\WordWriter)->write($tree));
+file_put_contents("$out/s0-subject-outline.docx", (new App\Domains\Curriculum\Documents\DocxWriter)->write($tree));
 $html = (new App\Domains\Curriculum\Documents\HtmlWriter)->write($tree, App\Support\Services\PrintFontFaces::forFile());
 file_put_contents("$out/s0-subject-outline.html", $html);
 $pdf = new App\Support\Services\ChromePdfConverter(getenv('DOCUMENTS_CHROME_PATH') ?: config('documents.pdf.chrome_path'), 90);
