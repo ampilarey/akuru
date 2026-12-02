@@ -8,6 +8,18 @@
  * Everything starts switched off (rule 8).
  */
 return [
+    // S10: what other institutions pay. Switched off, with no prices: until
+    // the office sets both, nothing is charged and nothing is locked. The
+    // workspaces the office opens are Akuru's own and never pay.
+    'billing' => [
+        'enabled' => false,
+        'currency' => 'MVR',
+        'price_course_year' => 0,
+        'allowance_tokens' => 0,
+        'topup_price' => 0,
+        'topup_tokens' => 0,
+        'signup_enabled' => false,
+    ],
     'assistant' => [
         'enabled' => (bool) env('CURRICULUM_ASSISTANT_ENABLED', false),
         'features' => [

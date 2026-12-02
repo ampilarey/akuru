@@ -301,5 +301,6 @@ return [
     'curriculum_courses' => 'مقررات المناهج',
     'curriculum_framework' => 'إطار المناهج',
     'curriculum_assistant' => 'مساعد المناهج',
+    'curriculum_billing' => 'فوترة المناهج',
     'curriculum_settings' => 'إعدادات المناهج',
 ];

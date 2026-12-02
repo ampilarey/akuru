@@ -4983,6 +4983,56 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vt. Akuru Curriculum S10: payment, the public page and sign-up (2026-12-03)
+
+The eleventh slice of `docs/CURRICULUM_BUILD_SPEC.md` (ADR-053). **Nothing
+is charged until the owner types prices and turns charging on**; Akuru's own
+workspaces never pay.
+- **Prices** on the office's settings page (`/admin/settings/office/curriculum`):
+  *Prices for other institutions* (charge switch, course-year price, tokens
+  with it, top-up price and tokens) and *Sign-up*. All empty and off.
+- **Exempt or paying:** office-opened workspaces are exempt; sign-up opens
+  paying ones; the office list has a button to switch either way, and
+  `/admin/curriculum/billing` lists every purchase with totals.
+- **Previews:** in a paying workspace without a paid course-year, subject
+  outlines, the course document and the reading copy come out stamped
+  *PREVIEW — not for submission*. The zip is refused. The Documents tabs
+  say so and link to Usage.
+- **Usage** (`/curriculum/usage`, linked from home): each course's paid-until
+  date, card and wallet buttons for the owner, the assistant's tokens left,
+  top-ups, and the purchase history. A spent allowance hides the assistant.
+- **Paying:** the wallet pays at once through Commerce. A card goes to BML,
+  and the course unlocks only on `PaymentConfirmed` from the webhook. A full
+  refund locks it again.
+- **`/curriculum` is public:** members get their home, everyone else a page
+  about the tool (with the price while charging, and the sign-up form while
+  the office allows it; at most three workspaces per person).
+
+**Tests:** `CurriculumBillingTest` (8). With charging off, without a price,
+or exempt: final documents, the zip, nothing to buy. Paying and unpaid:
+previews stamped, zip refused. A card unlocks only on the webhook event
+(twice is once), not on the return; a partial refund keeps it, a full one
+locks it again. The wallet pays at once; a short wallet opens nothing. The
+allowance hides and shows the assistant. Sign-up refused while off, and
+opens a paying workspace when on. The office switches paying and exempt;
+members are kept out. Three languages. The S1 tests now expect strangers to
+get the public page at `/curriculum`; a clean-course helper moved to
+`tests/Support/CurriculumTestHelpers.php`.
+
+**Walk:** `curriculum-billing.mjs` (new, in `all.mjs`), at 390 px under
+/dv, **12/12**. With charging off the Documents tab has no preview note.
+The prices group starts empty. After typing prices and making the walk's
+workspace paying, Documents says previews. Usage starts on the first
+screen, right to left, with card and wallet buttons, all thumb-sized. An
+empty wallet buys nothing. The office's billing page says charging is on.
+/en Usage reads left to right. A guest sees the public page with the price
+and sign-up closed. Clean-up empties the prices and suspends the workspace.
+Found while walking: Usage did not show a refused purchase's message; it
+does now.
+
+**Owner:** type the prices and turn charging on when ready; open sign-up
+when ready (both on the settings page).
+
 ## 5vs. Akuru Curriculum S9: the writing help (2026-12-03)
 
 The tenth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **It is off until the

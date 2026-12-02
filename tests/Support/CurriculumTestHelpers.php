@@ -109,3 +109,26 @@ function curIds(array $result): array
 {
     return array_values(array_unique(array_column($result['findings'], 'id')));
 }
+
+/** A graduate certificate of four clean subjects with every D3 field filled: passes every check. */
+function curCleanCourse(User $owner): CurriculumCourse
+{
+    $course = curCourse($owner);
+    CurriculumCourse::query()->whereKey($course->id)->update(['qualification_type' => 'graduate_certificate', 'mnqf_level' => 8]);
+    foreach ([1, 2, 3, 4] as $n) {
+        curCleanSubject($owner, $course, ['name' => "Synthetic subject {$n}", 'code' => "SYN70{$n}", 'semester' => $n <= 2 ? 1 : 2]);
+    }
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/document-fields", [
+        'replaces' => '', 'students_transfer' => false, 'rationale' => 'ތަޙުޤީޤީ ދިރާސާއަށް ބޭނުންވާ ހުނަރު ދިނުން.',
+        'demand' => ['year1' => 20, 'year2' => 25, 'year3' => 30, 'in_addition' => true, 'research' => 'A synthetic survey of graduates.', 'similar' => 'None in the country.', 'nature' => 'Steady.'],
+        'subject_relationships' => 'Semester 1 prepares semester 2.', 'based_on' => '',
+        'advanced_standing' => ['allowed' => false, 'details' => ''],
+        'benchmarks' => "Sample University — MA Research\nOther University — MRes",
+        'support' => 'Advisers each semester.', 'monitoring' => ['plan' => 'Annual review.', 'feedback' => true, 'review' => true],
+        'issues' => '', 'staff' => 'Four lecturers.', 'part_time_share' => '25%',
+        'external' => ['involvement' => 'Industry panel.', 'accreditation' => ''], 'consultation' => ['text' => 'Faculty board.'],
+        'confirmations' => ['a' => true, 'b' => true, 'c' => true, 'd' => true, 'e' => true, 'f' => null, 'comments' => ''],
+    ])->assertSessionHasNoErrors();
+
+    return $course->fresh();
+}

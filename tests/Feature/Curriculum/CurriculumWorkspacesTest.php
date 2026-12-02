@@ -57,7 +57,7 @@ it('lets the office open a workspace naming its owner, who then holds Curriculum
     s1Web()->actingAs($owner)->post('/admin/curriculum', ['name' => 'Mine', 'owner' => 'owner@example.test'])->assertForbidden();
 });
 
-it('shows a member their workspace and role, and refuses everyone else, the system admin included', function () {
+it('shows a member their workspace and role, and shows everyone else, the system admin included, only the public page', function () {
     [$workspace, $owner] = s1Workspace();
 
     s1Web()->actingAs($owner)->get('/curriculum')->assertOk()
@@ -66,12 +66,12 @@ it('shows a member their workspace and role, and refuses everyone else, the syst
             ->where('workspace.can_manage_members', true)->has('t.home_intro'));
 
     $stranger = User::factory()->create();
-    s1Web()->actingAs($stranger)->get('/curriculum')->assertForbidden();
+    s1Web()->actingAs($stranger)->get('/curriculum')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Curriculum/Public'));
     s1Web()->actingAs($stranger)->get('/curriculum/members')->assertForbidden();
-    s1Web()->actingAs(actingSystemAdmin())->get('/curriculum')->assertForbidden();
+    s1Web()->actingAs(actingSystemAdmin())->get('/curriculum')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Curriculum/Public'));
     expect(array_column(app(ResolveWorkspacesAction::class)->execute($stranger)['list'], 'key'))->not->toContain('curriculum');
     auth()->logout();
-    s1Web()->get('/curriculum')->assertRedirect();
+    s1Web()->get('/curriculum')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Curriculum/Public'));
 });
 
 it('lets the owner add, re-role and remove members, and nobody else', function () {
@@ -100,7 +100,7 @@ it('lets the owner add, re-role and remove members, and nobody else', function (
     expect($reviewerRow->fresh()->role->value)->toBe('editor');
     s1Web()->actingAs($owner)->post("/curriculum/members/{$editorRow->id}/remove")->assertSessionHasNoErrors();
     expect(CurriculumMember::query()->whereKey($editorRow->id)->exists())->toBeFalse();
-    s1Web()->actingAs($editor)->get('/curriculum')->assertForbidden();
+    s1Web()->actingAs($editor)->get('/curriculum')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Curriculum/Public'));
 
     // The owner's own row stays.
     $ownerRow = CurriculumMember::query()->where('user_id', $owner->id)->sole();
@@ -139,7 +139,7 @@ it('closes a suspended workspace to its members until the office resumes it', fu
     $office = actingSystemAdmin();
 
     s1Web()->actingAs($office)->post("/admin/curriculum/{$workspace->id}/status", ['status' => 'suspended'])->assertSessionHasNoErrors();
-    s1Web()->actingAs($owner)->get('/curriculum')->assertForbidden();
+    s1Web()->actingAs($owner)->get('/curriculum')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Curriculum/Public'));
     expect(array_column(app(ResolveWorkspacesAction::class)->execute($owner->fresh())['list'], 'key'))->not->toContain('curriculum');
 
     s1Web()->actingAs($office)->post("/admin/curriculum/{$workspace->id}/status", ['status' => 'active']);

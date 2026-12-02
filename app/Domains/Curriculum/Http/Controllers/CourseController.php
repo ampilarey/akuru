@@ -3,6 +3,7 @@
 namespace App\Domains\Curriculum\Http\Controllers;
 
 use App\Domains\Curriculum\Actions\Workspace\AssistantAction;
+use App\Domains\Curriculum\Actions\Workspace\BillingAction;
 use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
 use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Actions\Workspace\ImportAction;
@@ -66,6 +67,8 @@ class CourseController extends CurriculumController
             'documents' => app(DocumentsAction::class)->forCourse($scope, $course),
             // S7: the assistant's features this person may use here; none without a key and the switches.
             'assistant' => app(AssistantAction::class)->offered($scope),
+            // S10: whether this course's documents come out final, or as marked previews.
+            'billing' => ['final' => app(BillingAction::class)->mayFinalise($scope, $course)],
             // S8: old outlines being read into this course.
             'imports' => app(ImportAction::class)->list($scope, $course),
             'work' => [

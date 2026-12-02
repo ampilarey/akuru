@@ -112,4 +112,20 @@ return [
     'curriculum_model_claude_hint' => 'The model id, for example claude-opus-5-5.',
     'curriculum_model_gemini' => 'Gemini model',
     'curriculum_model_gemini_hint' => 'The model id as Google names it.',
+
+    // Akuru Curriculum S10.
+    'curriculum_group_prices' => 'Prices for other institutions',
+    'curriculum_billing_enabled' => 'Charge paying workspaces',
+    'curriculum_billing_enabled_hint' => 'Off, or with no course price, nothing is charged and nothing is locked. Akuru\'s own workspaces never pay.',
+    'curriculum_price_course_year' => 'Price of a course for a year',
+    'curriculum_price_course_year_hint' => 'In MVR. 0 means not set.',
+    'curriculum_allowance_tokens' => 'Assistant tokens with a course-year',
+    'curriculum_allowance_tokens_hint' => 'Input and output tokens together.',
+    'curriculum_topup_price' => 'Price of a top-up',
+    'curriculum_topup_price_hint' => 'In MVR. 0 means no top-up for sale.',
+    'curriculum_topup_tokens' => 'Tokens in a top-up',
+    'curriculum_topup_tokens_hint' => 'Added to the workspace\'s allowance; they do not expire.',
+    'curriculum_group_signup' => 'Sign-up',
+    'curriculum_signup_enabled' => 'Anyone signed in may open a workspace',
+    'curriculum_signup_enabled_hint' => 'Workspaces opened this way pay; the ones the office opens do not.',
 ];

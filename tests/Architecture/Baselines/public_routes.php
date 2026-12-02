@@ -260,4 +260,5 @@ return [
     'POST shop/print/freeform' => 'Start a blank free-form design (NT6): on the caller\'s account or a guest\'s own basket by session token; throttled.',
     'POST shop/print/jobs/{job}/designer' => 'Open a template job in the free-form designer (NT6). Same ownership check as its page; throttled.',
     'POST shop/print/jobs/{job}/copy' => 'Copy a print job to change it (NT3). Same ownership check; the copy is the caller\'s; throttled.',
+    'GET curriculum' => 'Public content (Akuru Curriculum S10): what the tool is, and sign-up while the office has it on. A signed-in member is shown their workspace\'s home instead — PublicCurriculumController::show resolves the membership through ResolveCurriculumScopeAction, the only door (ADR-049).',
 ];

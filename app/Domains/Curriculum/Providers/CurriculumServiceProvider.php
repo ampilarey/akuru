@@ -5,11 +5,16 @@ namespace App\Domains\Curriculum\Providers;
 use App\Domains\Curriculum\Contracts\WordWriter;
 use App\Domains\Curriculum\Contracts\WritingAssistant;
 use App\Domains\Curriculum\Documents\DocxWriter;
+use App\Domains\Curriculum\Listeners\GrantEntitlementOnPaymentConfirmed;
+use App\Domains\Curriculum\Listeners\RevokeEntitlementOnPaymentRefunded;
 use App\Domains\Curriculum\Services\ClaudeAssistant;
 use App\Domains\Curriculum\Services\GeminiAssistant;
 use App\Domains\Curriculum\Services\NullAssistant;
 use App\Domains\Curriculum\Services\StandInAssistant;
 use App\Domains\Curriculum\Support\AssistantSettings;
+use App\Domains\Finance\Events\PaymentConfirmed;
+use App\Domains\Finance\Events\PaymentRefunded;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -41,5 +46,10 @@ class CurriculumServiceProvider extends ServiceProvider
         });
     }
 
-    public function boot(): void {}
+    public function boot(): void
+    {
+        // S10: a course-year or top-up is paid on the bank's verified webhook only (rule 12).
+        Event::listen(PaymentConfirmed::class, GrantEntitlementOnPaymentConfirmed::class);
+        Event::listen(PaymentRefunded::class, RevokeEntitlementOnPaymentRefunded::class);
+    }
 }

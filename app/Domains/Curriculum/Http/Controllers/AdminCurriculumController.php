@@ -2,6 +2,7 @@
 
 namespace App\Domains\Curriculum\Http\Controllers;
 
+use App\Domains\Curriculum\Actions\Office\BillingOfficeAction;
 use App\Domains\Curriculum\Actions\Office\CurriculumOfficeAction;
 use App\Domains\Curriculum\Enums\WorkspaceStatus;
 use App\Http\Controllers\Controller;
@@ -42,6 +43,19 @@ class AdminCurriculumController extends Controller
         app(CurriculumOfficeAction::class)->setStatus($workspace, WorkspaceStatus::from($data['status']));
 
         return back()->with('success', __('curriculum.workspace_status_saved'));
+    }
+
+    public function billing(): Response
+    {
+        return Inertia::render('Curriculum/Billing', app(BillingOfficeAction::class)->present() + ['t' => Phrases::once('curriculum')]);
+    }
+
+    public function paying(Request $request, int $workspace): RedirectResponse
+    {
+        $data = $request->validate(['paying' => ['required', 'boolean']]);
+        app(BillingOfficeAction::class)->setPaying($workspace, (bool) $data['paying']);
+
+        return back()->with('success', __('curriculum.saved'));
     }
 
     public function export(): StreamedResponse

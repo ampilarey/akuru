@@ -149,4 +149,5 @@ return [
     'shop/print/jobs/{job}/name' => 'ShopPrintController@rename — auth; READ: job() 404s unless the job is the signed-in caller\'s own.',
     'shop/print/jobs/{job}/proof' => 'ShopPrintController@proof — auth; READ: job() 404s unless the job is the signed-in caller\'s own; throttled (it renders).',
     'library/{slug}/copyright-report' => 'LibraryCopyrightController@store (BP3) — public on purpose: anyone whose work is copied may report it, signed in or not; only a published work; one open report per email per work; throttled 5 in 10 minutes; it changes nothing but adds an open report for the office.',
+    'curriculum/start' => 'PublicCurriculumController@start (Curriculum S10) — auth; opens a workspace owned by the signed-in caller only; refused unless the office has sign-up on, and past three such workspaces; throttled 5 in 10 minutes; the workspace pays (ADR-053).',
 ];

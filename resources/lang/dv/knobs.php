@@ -112,4 +112,20 @@ return [
     'curriculum_model_claude_hint' => 'މޮޑެލްގެ އައިޑީ، މިސާލަކަށް claude-opus-5-5.',
     'curriculum_model_gemini' => 'ޖެމިނައި މޮޑެލް',
     'curriculum_model_gemini_hint' => 'ގޫގުލުން ކިޔާ ގޮތަށް މޮޑެލްގެ އައިޑީ.',
+
+    // Akuru Curriculum S10.
+    'curriculum_group_prices' => 'އެހެން މުއައްސަސާތަކަށް އަގުތައް',
+    'curriculum_billing_enabled' => 'ފައިސާ ދައްކާ ވޯކްސްޕޭސްތަކުން ފީ ނަގާ',
+    'curriculum_billing_enabled_hint' => 'ނިއްވާފައިވާނަމަ، ނުވަތަ ކޯހުގެ އަގެއް ނެތްނަމަ، އެއްވެސް ފީއެއް ނުނަގާ، އެއްވެސް އެއްޗެއް ބަންދެއް ނުކުރޭ. އަކުރުގެ ވޯކްސްޕޭސްތަކުން ދުވަހަކުވެސް ފީ ނުނަގާ.',
+    'curriculum_price_course_year' => 'ކޯހެއްގެ އަހަރެއްގެ އަގު',
+    'curriculum_price_course_year_hint' => 'ރުފިޔާއިން. 0 ނަމަ ކަނޑައަޅާފައެއް ނެތް.',
+    'curriculum_allowance_tokens' => 'ކޯސް-އަހަރާއެކު އެސިސްޓެންޓް ޓޯކަން',
+    'curriculum_allowance_tokens_hint' => 'ވަދެ ނުކުންނަ ޓޯކަން އެއްކޮށް.',
+    'curriculum_topup_price' => 'ޓޮޕްއަޕެއްގެ އަގު',
+    'curriculum_topup_price_hint' => 'ރުފިޔާއިން. 0 ނަމަ ޓޮޕްއަޕް ވިއްކާކަށް ނެތް.',
+    'curriculum_topup_tokens' => 'ޓޮޕްއަޕެއްގައި ޓޯކަން',
+    'curriculum_topup_tokens_hint' => 'ވޯކްސްޕޭހުގެ ޙިއްޞާއަށް އިތުރުވޭ؛ ހުސްނުވޭ.',
+    'curriculum_group_signup' => 'ސައިން އަޕް',
+    'curriculum_signup_enabled' => 'ސައިން އިން ކޮށްފައިވާ ކޮންމެ މީހަކަށް ވޯކްސްޕޭހެއް ހުޅުވޭނެ',
+    'curriculum_signup_enabled_hint' => 'މިގޮތަށް ހުޅުވާ ވޯކްސްޕޭސްތަކުން ފީ ނަގާ؛ އޮފީހުން ހުޅުވާ ވޯކްސްޕޭސްތަކުން ނުނަގާ.',
 ];

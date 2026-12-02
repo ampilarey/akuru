@@ -178,7 +178,7 @@ it('asks Gemini with the key in a header, never the address, and reads its JSON 
 
 it('keeps the switches and models on the office\'s settings page, all off by default', function () {
     $admin = actingSystemAdmin();
-    curWeb()->actingAs($admin)->get('/admin/settings/office/curriculum')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Settings/Knobs')->has('groups', 2));
+    curWeb()->actingAs($admin)->get('/admin/settings/office/curriculum')->assertOk()->assertInertia(fn (Assert $p) => $p->component('Settings/Knobs')->has('groups', 4));
     curWeb()->actingAs($admin)->post('/admin/settings/office/curriculum', ['group' => 'assistant', 'values' => ['enabled' => true, 'feature_draft' => true]])->assertSessionHasNoErrors();
     expect(config('curriculum.assistant.enabled'))->toBeTrue()->and(AssistantSettings::features())->toBe(['draft']);
     [, $owner] = curWorkspace();

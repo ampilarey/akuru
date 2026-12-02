@@ -37,6 +37,7 @@ class CurriculumOfficeAction
             'owner_contact' => $owners[$w->owner_user_id]['email'] ?? $owners[$w->owner_user_id]['mobile'] ?? null,
             'members' => (int) $w->members_count,
             'status' => $w->status->value,
+            'paying' => \App\Domains\Curriculum\Support\Billing::paying((array) ($w->settings ?? [])),
             'created_at' => $w->created_at?->format('Y-m-d') ?? '',
         ])->values()->all();
     }
