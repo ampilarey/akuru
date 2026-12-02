@@ -1006,6 +1006,16 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('subjects/{subject}/documents', [$documents, 'storeSubject'])->name('curriculum.subjects.documents.store')->whereNumber('subject')->middleware('throttle:20,1,curriculum-documents');
         Route::post('courses/{course}/documents', [$documents, 'storeCourse'])->name('curriculum.courses.documents.store')->whereNumber('course')->middleware('throttle:10,1,curriculum-documents');
         Route::get('documents/{document}', [$documents, 'download'])->name('curriculum.documents.download')->whereNumber('document');
+        $work = \App\Domains\Curriculum\Http\Controllers\CourseWorkController::class;
+        Route::post('courses/{course}/versions', [$work, 'startVersion'])->name('curriculum.courses.versions.store')->whereNumber('course')->middleware('throttle:10,1,curriculum-versions');
+        Route::post('courses/{course}/versions/notes', [$work, 'notes'])->name('curriculum.courses.versions.notes')->whereNumber('course')->middleware('throttle:60,1,curriculum-course-write');
+        Route::post('courses/{course}/stage', [$work, 'stage'])->name('curriculum.courses.stage')->whereNumber('course')->middleware('throttle:30,1,curriculum-course-write');
+        Route::post('courses/{course}/reviews', [$work, 'addReview'])->name('curriculum.courses.reviews.store')->whereNumber('course')->middleware('throttle:60,1,curriculum-reviews');
+        Route::get('courses/{course}/reviews/export', [$work, 'exportReviews'])->name('curriculum.courses.reviews.export')->whereNumber('course');
+        Route::post('reviews/{review}/reply', [$work, 'reply'])->name('curriculum.reviews.reply')->whereNumber('review')->middleware('throttle:60,1,curriculum-reviews');
+        Route::post('reviews/{review}/status', [$work, 'reviewStatus'])->name('curriculum.reviews.status')->whereNumber('review')->middleware('throttle:60,1,curriculum-reviews');
+        Route::post('courses/{course}/rounds', [$work, 'createRound'])->name('curriculum.courses.rounds.store')->whereNumber('course')->middleware('throttle:20,1,curriculum-rounds');
+        Route::post('rounds/items/{item}/done', [$work, 'roundDone'])->name('curriculum.rounds.done')->whereNumber('item')->middleware('throttle:120,1,curriculum-rounds');
         $limits = \App\Domains\Curriculum\Http\Controllers\LimitsController::class;
         Route::get('limits', [$limits, 'show'])->name('curriculum.limits');
         Route::post('limits', [$limits, 'update'])->name('curriculum.limits.update')->middleware('throttle:30,1,curriculum-limits');

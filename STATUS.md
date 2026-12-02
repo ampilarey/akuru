@@ -4983,6 +4983,45 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vp. Akuru Curriculum S6: versions and Annex 1, stages, reviews and rounds (2026-12-03)
+
+The seventh slice of `docs/CURRICULUM_BUILD_SPEC.md`.
+- **Versions and Annex 1.** *Start a revision* freezes the current
+  structure: each row keeps a snapshot of its subject as it stood, and a
+  new current version is copied from it. The rationale for each change is
+  written per row. Annex 1 is printed in D3, in a landscape section, for any
+  course with two versions. It shows the newest frozen structure beside the
+  current one, semester by semester then elective groups, with *Any
+  changes?* (New, Removed, No, or what changed) and the rationale.
+- **Stage** (drafting, faculty, committee on courses, MQA, accredited) and
+  the accreditation dates. The owner and editors set them.
+- **Review comments:** any member records what the faculty, the committee
+  on courses or the MQA said, about the course or one subject. The owner
+  and editors answer it (now *answered*), close it and reopen it. Open
+  comments are counted in the tab's label. CSV.
+- **Revision rounds:** a title, a due date, and each subject given to a
+  member or left out. Overdue rounds are marked. A subject is marked done by
+  its assignee or by the owner and editors. Each person's workspace home
+  lists what is still theirs, soonest first.
+- Two course tabs, *Versions and stage* and *Reviews*.
+
+**Tests:** `CurriculumCourseWorkTest` (6): Annex 1 from two versions (a
+renamed subject reads *Yes: name* with its old name kept, an unchanged one
+*No*, a new one *New* with its rationale, a removed one *Removed*), printed
+in D3. A new course has no annex. Any member records a comment, the owner
+answers, closes and reopens it, a reviewer cannot answer, another workspace
+gets 404, and the CSV works. A round refuses a non-member, shows overdue
+work on the assignee's home, and only the assignee or an editor marks it
+done. Stage dates are validated and editors only. Three languages.
+
+**Walk:** `curriculum-course-work.mjs` (new, in `all.mjs`), at 390 px
+under /dv. The stage moves to the committee; a course with one version has
+no annex; starting a revision makes version 2 current; a Thaana rationale
+is saved. The committee's Thaana comment is recorded, answered and closed,
+the page updating without a reload. A round due yesterday shows overdue
+and is listed on the home until marked done; /en reads left to right.
+15/15.
+
 ## 5vo. Akuru Curriculum S5: the approval form, the course document and the zip (2026-12-03)
 
 The sixth slice of `docs/CURRICULUM_BUILD_SPEC.md`. **D4 (the MQA-layout

@@ -6,7 +6,7 @@ import AppShell from '../../Layouts/AppShell';
  * it is, the person's role, its members, and the other workspaces they may
  * switch to. Courses arrive in S2.
  */
-export default function Home({ workspace, workspaces = [], courses = [], t = {} }) {
+export default function Home({ workspace, workspaces = [], courses = [], outstanding = [], t = {} }) {
     const others = workspaces.filter((w) => w.id !== workspace.id);
 
     return (
@@ -25,6 +25,21 @@ export default function Home({ workspace, workspaces = [], courses = [], t = {} 
                     <Link href="/curriculum/limits" className="btn-secondary mt-2 ms-2 inline-flex min-h-[2.75rem] items-center" data-testid="open-limits">{t.open_limits}</Link>
                 </div>
             </section>
+            {outstanding.length > 0 && (
+                <section className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4" data-testid="curriculum-outstanding">
+                    <h2 className="mb-2 text-lg font-semibold">{t.outstanding_title}</h2>
+                    <ul className="divide-y">
+                        {outstanding.map((o) => (
+                            <li key={`${o.course_id}-${o.subject_id}-${o.round}`}>
+                                <Link href={`/curriculum/subjects/${o.subject_id}`} className="flex min-h-[2.75rem] flex-col justify-center py-1" data-testid={`outstanding-${o.subject_id}`}>
+                                    <span className="font-medium text-blue-700 underline" dir="auto">{o.subject}</span>
+                                    <span className="text-sm text-gray-600" dir="auto">{o.round}{o.due_on ? ' · ' : ''}{o.due_on && <bdi dir="ltr" className={o.overdue ? 'text-red-700' : ''}>{o.due_on}</bdi>}{o.overdue ? ` · ${t.round_overdue}` : ''}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
             <section className="mb-6 rounded-lg border bg-white p-4" data-testid="curriculum-courses">
                 <h2 className="text-lg font-semibold">{t.courses_heading}</h2>
                 {courses.length === 0 ? <p className="mt-1 text-sm text-gray-600">{t.courses_none}</p> : (

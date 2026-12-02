@@ -4,9 +4,15 @@ namespace App\Domains\Curriculum\Http\Controllers;
 
 use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
 use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
+use App\Domains\Curriculum\Actions\Workspace\ListMembersAction;
+use App\Domains\Curriculum\Actions\Workspace\ReviewsAction;
+use App\Domains\Curriculum\Actions\Workspace\RoundsAction;
 use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
 use App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction;
+use App\Domains\Curriculum\Actions\Workspace\VersionsAction;
+use App\Domains\Curriculum\Enums\CourseStage;
 use App\Domains\Curriculum\Enums\DeliveryMode;
+use App\Domains\Curriculum\Enums\ReviewBody;
 use App\Domains\Curriculum\Enums\StructureKind;
 use App\Domains\Curriculum\Enums\StudyMode;
 use App\Domains\Curriculum\Support\CourseDocumentFields;
@@ -56,6 +62,14 @@ class CourseController extends CurriculumController
         return Inertia::render('Curriculum/Course', app(CourseRecordsAction::class)->present($scope, $course) + [
             'checks' => app(RunChecksAction::class)->course($scope, $course),
             'documents' => app(DocumentsAction::class)->forCourse($scope, $course),
+            'work' => [
+                'versions' => app(VersionsAction::class)->present($scope, $course),
+                'reviews' => app(ReviewsAction::class)->list($scope, $course),
+                'rounds' => app(RoundsAction::class)->list($scope, $course),
+                'members' => array_map(fn ($m) => ['user_id' => $m['user_id'], 'name' => $m['name']], app(ListMembersAction::class)->execute($scope)),
+                'stages' => array_column(CourseStage::cases(), 'value'),
+                'bodies' => array_column(ReviewBody::cases(), 'value'),
+            ],
             'options' => $this->options(),
             't' => Phrases::once('curriculum'),
         ]);

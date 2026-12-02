@@ -290,6 +290,17 @@ Bachelor's 360; Bachelor's Honours 480; Doctoral 360; the professional
 certificates 40 or 60), the five domains, and each level's default entry
 criteria text.
 
+*Settled in S6 (STATUS §5vp):* starting a revision freezes the current
+version: each structure row's `snapshot` takes its subject as it stands
+(code, name, credit points, pre-requisites, semester), and the rows are
+copied into a new current version that reads its subjects live. Annex 1
+compares the newest frozen version with the current one, pairing rows by
+subject: *New*, *Removed*, *No*, or *Yes:* and what changed. The rationale
+is the current row's `change_note`. A course with one version has no annex.
+Any member records a review comment (a reviewer's work is exactly this);
+the owner and editors answer, close and reopen. A round's subject is
+marked done by its assignee or by the owner and editors.
+
 *Settled in S3 (STATUS §5vm):* checks run whenever a subject or course
 page opens, so the *Checks* tab carries its error count in its label.
 Subject pages run K01–K21; the course page runs K22–K27 and lists each
@@ -337,8 +348,8 @@ them, as `VendorScope` is for shops; copy the pattern and its test
 | `curriculum_assessment_outcomes` | assessment_id, outcome_id |
 | `curriculum_texts` | subject_id, kind (`core`, `supplementary`), position, author, title, year, publisher, edition_note |
 | `curriculum_clauses` | course_id (nullable = workspace default), key (`late`, `honesty`, `pass_rule`), text |
-| `curriculum_reviews` | course_id, subject_id (nullable), body (`faculty`, `coc`, `mqa`), comment, status (`open`, `answered`, `closed`), reply, round |
-| `curriculum_rounds` | course_id, title, due_on; `curriculum_round_subjects`: round_id, subject_id, assignee_user_id, done_at |
+| `curriculum_reviews` | course_id, subject_id (nullable), body (`faculty`, `coc`, `mqa`), comment, status (`open`, `answered`, `closed`), reply, round_id (nullable), created_by, replied_by, replied_at, closed_at |
+| `curriculum_rounds` | course_id, title, due_on, created_by; `curriculum_round_subjects`: round_id, subject_id, assignee_user_id, done_at, done_by |
 | `curriculum_documents` | course_id, subject_id (nullable), type (`D1`…`D5`), format (`docx`, `pdf`), path, checks_snapshot (json), generated_by |
 | `curriculum_frameworks` | version, data (json), is_current, note, created_by — office-wide, so **no `workspace_id`** (corrected in S3); version 1 is written by its migration, as reference data every deployment needs |
 | `curriculum_imports` (S8) | course_id, path, original_name, status, proposal (json), accepted (json) |
@@ -466,7 +477,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S3** | **Done 2026-12-03 (STATUS §5vm).** The checks of §9, the framework reference data, the *Checks* tab, workspace limits. | The acceptance test in §9 passes. |
 | **S4** | **Done 2026-12-03 (STATUS §5vn, ADR-051); waiting on the owner's look beside a sample.** D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
 | **S5** | **Done 2026-12-03 (STATUS §5vo), D4 skipped until the owner's sample.** D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
-| **S6** | Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
+| **S6** | **Done 2026-12-03 (STATUS §5vp).** Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
 | **S7** | The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |
 | **S8** | Import: upload a `.docx` or `.pdf`, the assistant proposes values in the form's schema with the passage each came from, a person accepts or corrects each, then saves. A whole course as a batch. | An outline in the mixed layouts of §13's samples lands in the form with every value reviewable; nothing is saved without acceptance. |
 | **S9** | Draft a field; improve wording; check (outcomes and lesson objectives behavioural and measurable, Bloom's verbs for the level, content that belongs to another field); translate sections for D5; consistency across a course. | Each returns a suggestion a person must accept; none writes to the record itself. |

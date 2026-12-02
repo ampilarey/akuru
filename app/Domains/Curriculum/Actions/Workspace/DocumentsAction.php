@@ -132,7 +132,7 @@ class DocumentsAction
         $columns = $course->attributesToArray();
         unset($columns['stage']);
 
-        return CourseDocument::build($columns + ['stage' => $course->stage->value], $qualification, $presented['objectives'], $subjects, $ids);
+        return CourseDocument::build($columns + ['stage' => $course->stage->value], $qualification, $presented['objectives'], $subjects, $ids, app(VersionsAction::class)->annex($scope, $courseId));
     }
 
     /**
