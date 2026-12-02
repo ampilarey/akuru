@@ -459,6 +459,14 @@ one per feature. Each failure becomes one plain sentence. Uploaded files
 are content to read, never instructions. The assistant is never given
 another workspace's text.
 
+*Settled in S7 (ADR-052):* the key is typed on the curriculum office's
+assistant screen (`/admin/curriculum/assistant`, system admin) rather than
+on System Settings, beside the usage log. The switches and model names are
+office settings (`/admin/settings/office/curriculum`). Gemini has no
+official PHP SDK, so its binding is REST through Laravel's HTTP client,
+inside `Services/`. `curriculum_assistant_runs` also keeps each call's
+status and answer, so a screen can wait on a queued call.
+
 **Copyright.** MQA denies accreditation to a document that copies another
 institution's. The import screen asks the person to confirm the file is
 their institution's own, and nothing is ever shared across workspaces.
@@ -478,7 +486,7 @@ STATUS.md entry, and an ADR where a decision is made.
 | **S4** | **Done 2026-12-03 (STATUS §5vn, ADR-051); waiting on the owner's look beside a sample.** D1 as Word and PDF from the tree; the *Documents* tab; errors block download. | A generated outline for a synthetic Thaana subject passes a structure test (every label of §5 present, in order, with the right spans) and the owner accepts it beside a sample. |
 | **S5** | **Done 2026-12-03 (STATUS §5vo), D4 skipped until the owner's sample.** D2 pre-filled from the checks; D3 with its three generated tables; a zip of a whole course. **D4 only if the owner's MQA sample has arrived.** | Each document passes a structure test against §6 and §7. |
 | **S6** | **Done 2026-12-03 (STATUS §5vp).** Course versions and Annex 1; stages; review comments with replies and status; a revision round assigned to members with a due date and an "outstanding" list. | A revised course prints its annex from two versions; a comment can be answered and closed. |
-| **S7** | The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |
+| **S7** | **Done 2026-12-03 (STATUS §5vq, ADR-052); waiting on the owner's key.** The assistant contract, three bindings, the key screen, switches, the usage log. No feature. ADR. | With no key every screen renders with no assistant control; `SdksStayBehindInterfacesTest` is green. |
 | **S8** | Import: upload a `.docx` or `.pdf`, the assistant proposes values in the form's schema with the passage each came from, a person accepts or corrects each, then saves. A whole course as a batch. | An outline in the mixed layouts of §13's samples lands in the form with every value reviewable; nothing is saved without acceptance. |
 | **S9** | Draft a field; improve wording; check (outcomes and lesson objectives behavioural and measurable, Bloom's verbs for the level, content that belongs to another field); translate sections for D5; consistency across a course. | Each returns a suggestion a person must accept; none writes to the record itself. |
 | **S10** | Payment through Commerce (wallet or BML; unlock on the **webhook** only, rule 12): pay per course per year to download, an assistant allowance, top-ups; watermarked previews when unpaid; public page `/curriculum` and sign-up; usage page; office overview and prices. | A workspace other than Akuru's cannot download until the webhook confirms; a refund locks it again. |

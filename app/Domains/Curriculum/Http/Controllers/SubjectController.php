@@ -2,6 +2,7 @@
 
 namespace App\Domains\Curriculum\Http\Controllers;
 
+use App\Domains\Curriculum\Actions\Workspace\AssistantAction;
 use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Actions\Workspace\RunChecksAction;
 use App\Domains\Curriculum\Actions\Workspace\SubjectRecordsAction;
@@ -26,6 +27,8 @@ class SubjectController extends CurriculumController
         return Inertia::render('Curriculum/Subject', app(SubjectRecordsAction::class)->present($scope, $subject) + [
             'checks' => app(RunChecksAction::class)->subject($scope, $subject),
             'documents' => app(DocumentsAction::class)->forSubject($scope, $subject),
+            // S7: the assistant's features this person may use here; none without a key and the switches.
+            'assistant' => app(AssistantAction::class)->offered($scope),
             'options' => [
                 'delivery_modes' => array_column(DeliveryMode::cases(), 'value'),
                 'aided' => array_column(Aided::cases(), 'value'),

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Curriculum\Http\Controllers;
 
+use App\Domains\Curriculum\Actions\Workspace\AssistantAction;
 use App\Domains\Curriculum\Actions\Workspace\CourseRecordsAction;
 use App\Domains\Curriculum\Actions\Workspace\DocumentsAction;
 use App\Domains\Curriculum\Actions\Workspace\ListMembersAction;
@@ -62,6 +63,8 @@ class CourseController extends CurriculumController
         return Inertia::render('Curriculum/Course', app(CourseRecordsAction::class)->present($scope, $course) + [
             'checks' => app(RunChecksAction::class)->course($scope, $course),
             'documents' => app(DocumentsAction::class)->forCourse($scope, $course),
+            // S7: the assistant's features this person may use here; none without a key and the switches.
+            'assistant' => app(AssistantAction::class)->offered($scope),
             'work' => [
                 'versions' => app(VersionsAction::class)->present($scope, $course),
                 'reviews' => app(ReviewsAction::class)->list($scope, $course),

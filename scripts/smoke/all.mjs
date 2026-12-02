@@ -218,6 +218,7 @@ const WALKS = [
     { name: 'curriculum-documents', writes: true, asks: 'Can a finished subject be made into its outline as Word and PDF and downloaded, while an unfinished one is stopped by its checks — on a phone, in Dhivehi?' },
     { name: 'curriculum-course-documents', writes: true, asks: 'Can a finished course be made into its course document (Word and PDF), its approval forms and one zip of every document, after its Course document fields are typed — on a phone, in Dhivehi?' },
     { name: 'curriculum-course-work', writes: true, asks: 'Can a course move stage, start a revision with a rationale for Annex 1, record and answer and close a review comment, and run a revision round that shows on the assignee\'s home until done — on a phone, in Dhivehi?' },
+    { name: 'curriculum-assistant', writes: true, asks: 'Does the writing assistant stay out of sight until the office turns it on, with its key saved encrypted and shown only by its last four characters — on a phone, in Dhivehi?' },
     { name: 'app-update', writes: false, asks: 'Is an installed app told when a new version is out, and does it clear what a deploy retired — on a phone, in Dhivehi?' },
     { name: 'settings-index', writes: false, asks: 'Is Settings an index — a card per product\'s own settings page, nothing edited on it — on a phone, in Dhivehi?' },
     { name: 'office-settings', writes: true, asks: 'Are a product\'s business settings — loan lengths, the wallet alert — changed on its own page rather than on the server, on a phone, in Dhivehi?' },
