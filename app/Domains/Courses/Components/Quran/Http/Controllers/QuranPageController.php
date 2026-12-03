@@ -2,10 +2,9 @@
 
 namespace App\Domains\Courses\Components\Quran\Http\Controllers;
 
+use App\Domains\Courses\Components\Quran\Actions\ComposeMushafPageAction;
 use App\Domains\Courses\Components\Quran\Models\QuranMushaf;
 use App\Domains\Courses\Components\Quran\Models\QuranPage;
-use App\Domains\Courses\Components\Quran\Models\QuranWord;
-use App\Domains\Courses\Components\Quran\Models\QuranWordPosition;
 use App\Domains\Courses\Components\Quran\Services\QuranMushafImportService;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
@@ -27,47 +26,7 @@ class QuranPageController extends Controller
     {
         $this->authorize('viewAny', QuranMushaf::class);
 
-        $page = $mushaf->pages()->where('page_number', $pageNumber)->firstOrFail();
-
-        $ayahs = $mushaf->ayahs()
-            ->where('page_number', $pageNumber)
-            ->orderBy('surah_number')
-            ->orderBy('ayah_number')
-            ->get(['id', 'surah_number', 'ayah_number', 'text_uthmani']);
-
-        $positions = $page->wordPositions()->with('word')->get();
-
-        return Inertia::render('Courses/Quran/Pages/Show', [
-            'mushaf' => ['id' => $mushaf->id, 'name' => $mushaf->name, 'locked' => (bool) $mushaf->locked],
-            'page' => [
-                'id' => $page->id,
-                'page_number' => $page->page_number,
-                'image_url' => $page->image_path ? asset('storage/'.$page->image_path) : null,
-            ],
-            'page_number' => $pageNumber,
-            // The last page has no next one; the link led to a 404 (slice CT5b).
-            'last_page' => (int) $mushaf->pages()->max('page_number'),
-            'ayahs' => $ayahs->map->only(['id', 'surah_number', 'ayah_number', 'text_uthmani'])->all(),
-            'positions' => $positions->map(fn (QuranWordPosition $p) => [
-                'id' => $p->id,
-                'x' => (float) $p->x,
-                'y' => (float) $p->y,
-                'width' => (float) $p->width,
-                'height' => (float) $p->height,
-                'word_text' => $p->word?->word_text,
-            ])->all(),
-            'words' => QuranWord::query()
-                ->where('quran_mushaf_id', $mushaf->id)
-                ->where('page_number', $pageNumber)
-                ->orderBy('surah_number')
-                ->orderBy('ayah_number')
-                ->orderBy('word_number')
-                ->get(['id', 'surah_number', 'ayah_number', 'word_number', 'word_text'])
-                ->map(fn (QuranWord $w) => [
-                    'id' => $w->id,
-                    'label' => "{$w->surah_number}:{$w->ayah_number} #{$w->word_number} {$w->word_text}",
-                ])
-                ->all(),
+        return Inertia::render('Courses/Quran/Pages/Show', app(ComposeMushafPageAction::class)->execute($mushaf, $pageNumber) + [
             'can_manage' => request()->user()?->can('manage', QuranMushaf::class) ?? false,
             't' => Phrases::once('teach'),
         ]);

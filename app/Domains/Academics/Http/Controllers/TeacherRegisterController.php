@@ -3,24 +3,16 @@
 namespace App\Domains\Academics\Http\Controllers;
 
 use App\Domains\Academics\Actions\AttachMaterialsToLessonAction;
+use App\Domains\Academics\Actions\ComposeRegisterPageAction;
 use App\Domains\Academics\Actions\ExplainEmptyTodayRegistersAction;
 use App\Domains\Academics\Actions\GenerateExpectedRegistersAction;
-use App\Domains\Academics\Actions\ListClassAttendanceAction;
-use App\Domains\Academics\Actions\ListClassRosterAction;
-use App\Domains\Academics\Actions\ListPlanTopicsForRegisterAction;
 use App\Domains\Academics\Actions\ListTeacherTodayRegistersAction;
-use App\Domains\Academics\Actions\ListTeachingMaterialsAction;
 use App\Domains\Academics\Actions\RecordRegisterAttendanceAction;
-use App\Domains\Academics\Actions\ResolveAttendanceSettingsAction;
-use App\Domains\Academics\Actions\ResolveNextLessonDateForClassAction;
 use App\Domains\Academics\Actions\ResolveTeacherIdForUserAction;
 use App\Domains\Academics\Actions\SubmitRegisterAction;
-use App\Domains\Academics\Enums\AttendanceMode;
-use App\Domains\Academics\Enums\AttendanceStatus;
 use App\Domains\Academics\Models\LessonLog;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -88,73 +80,18 @@ class TeacherRegisterController extends Controller
     {
         $this->authorizeView($request, $lessonLog);
 
-        $settings = app(ResolveAttendanceSettingsAction::class)->execute();
-        $perLesson = $settings['mode'] === AttendanceMode::PerLesson;
-        $attached = $this->materialIds($lessonLog->teachingMaterials());
-        $sentHome = $this->materialIds($lessonLog->homeworkMaterials());
-
-        return Inertia::render('Academics/Registers/Show', [
-            'register' => app(ListTeacherTodayRegistersAction::class)->serialize(collect([$lessonLog]))->first(),
-            'topics' => app(ListPlanTopicsForRegisterAction::class)->execute($lessonLog),
-            'homework' => $lessonLog->homework,
-            'homeworkDueDate' => $lessonLog->homework_due_date?->toDateString(),
-            // The next time this class actually meets this subject. Defaulting
-            // to tomorrow sets homework due on days with no lesson, which is
-            // how work goes unhanded-in and nobody knows why.
-            'nextLessonDate' => app(ResolveNextLessonDateForClassAction::class)->execute(
-                (int) $lessonLog->classroom_id,
-                $lessonLog->subject_id ? (int) $lessonLog->subject_id : null,
-                $lessonLog->date?->toDateString() ?? now()->toDateString(),
-            ),
-            // The legacy free-text column, still shown (rule 9) …
-            'materials' => is_array($lessonLog->materials) ? implode(', ', $lessonLog->materials) : '',
-            // … alongside the structured library (E13a). The picker syncs, so
-            // it must show everything already attached — narrowing it by
-            // subject alone would silently unattach on the next save.
-            'attachedMaterials' => $attached,
-            // Which of them the family sees on the homework (E13b).
-            'homeworkMaterials' => $sentHome,
-            'materialLibrary' => app(ListTeachingMaterialsAction::class)->execute([
-                'subject_id' => $lessonLog->subject_id,
-                'include_general' => true,
-                'include_ids' => $attached,
-            ]),
-            'notes' => $lessonLog->notes,
-            'canSubmit' => $this->canSubmit($request, $lessonLog),
-            'attendanceMode' => $settings['mode']->value,
-            'attendanceStatuses' => array_map(fn (AttendanceStatus $status) => $status->value, AttendanceStatus::teacherSettable()),
-            'roster' => $perLesson ? app(ListClassRosterAction::class)->execute((int) $lessonLog->classroom_id) : collect(),
-            'marks' => $perLesson
-                ? app(ListClassAttendanceAction::class)->execute([
-                    'class_id' => $lessonLog->classroom_id,
-                    'from' => $lessonLog->date?->toDateString(),
-                    'to' => $lessonLog->date?->toDateString(),
-                ])->where('period_id', $lessonLog->period_id)->values()
-                : collect(),
-            't' => Phrases::once('academics'),
-        ]);
+        return Inertia::render(
+            'Academics/Registers/Show',
+            app(ComposeRegisterPageAction::class)->execute($lessonLog, $this->canSubmit($request, $lessonLog))
+                + ['t' => Phrases::once('academics')],
+        );
     }
 
     public function update(Request $request, LessonLog $lessonLog): RedirectResponse
     {
         abort_unless($request->user()?->can('registers.fill') || $request->user()?->can('registers.manage'), 403);
 
-        $data = $request->validate([
-            'plan_topic_id' => ['nullable', 'integer', 'exists:plan_topics,id'],
-            'taught_summary' => ['nullable', 'string', 'max:5000'],
-            'homework' => ['nullable', 'string', 'max:5000'],
-            'homework_due_date' => ['nullable', 'date'],
-            'materials' => ['nullable'],
-            'material_ids' => ['nullable', 'array'],
-            'material_ids.*' => ['integer'],
-            'homework_material_ids' => ['nullable', 'array'],
-            'homework_material_ids.*' => ['integer'],
-            'notes' => ['nullable', 'string', 'max:2000'],
-            'attendance' => ['nullable', 'array'],
-            'attendance.*.student_id' => ['required_with:attendance', 'integer'],
-            'attendance.*.status' => ['required_with:attendance', 'string'],
-            'attendance.*.minutes_late' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $data = $request->validate($this->updateRules());
 
         $log = app(SubmitRegisterAction::class)->execute(
             $lessonLog,
@@ -192,10 +129,29 @@ class TeacherRegisterController extends Controller
             ->with('success', __('academics.flash_register_submitted'));
     }
 
-    /** @return list<int> */
-    private function materialIds(BelongsToMany $materials): array
+    /**
+     * What a submitted register may carry.
+     *
+     * @return array<string, mixed>
+     */
+    private function updateRules(): array
     {
-        return $materials->pluck('teaching_materials.id')->map(fn ($id): int => (int) $id)->all();
+        return [
+            'plan_topic_id' => ['nullable', 'integer', 'exists:plan_topics,id'],
+            'taught_summary' => ['nullable', 'string', 'max:5000'],
+            'homework' => ['nullable', 'string', 'max:5000'],
+            'homework_due_date' => ['nullable', 'date'],
+            'materials' => ['nullable'],
+            'material_ids' => ['nullable', 'array'],
+            'material_ids.*' => ['integer'],
+            'homework_material_ids' => ['nullable', 'array'],
+            'homework_material_ids.*' => ['integer'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'attendance' => ['nullable', 'array'],
+            'attendance.*.student_id' => ['required_with:attendance', 'integer'],
+            'attendance.*.status' => ['required_with:attendance', 'string'],
+            'attendance.*.minutes_late' => ['nullable', 'integer', 'min:0'],
+        ];
     }
 
     private function authorizeView(Request $request, LessonLog $lessonLog): void

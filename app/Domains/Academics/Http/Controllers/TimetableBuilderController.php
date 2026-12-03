@@ -2,18 +2,11 @@
 
 namespace App\Domains\Academics\Http\Controllers;
 
+use App\Domains\Academics\Actions\ComposeTimetableBuilderAction;
 use App\Domains\Academics\Actions\CopyTimetableEntriesAction;
-use App\Domains\Academics\Actions\ListActiveTeachersAction;
 use App\Domains\Academics\Actions\PreviewTimetableConflictsAction;
 use App\Domains\Academics\Actions\SaveTimetableEntryAction;
 use App\Domains\Academics\Exceptions\TimetableConflictException;
-use App\Domains\Academics\Models\AcademicYear;
-use App\Domains\Academics\Models\ClassRoom;
-use App\Domains\Academics\Models\Period;
-use App\Domains\Academics\Models\Room;
-use App\Domains\Academics\Models\Subject;
-use App\Domains\Academics\Models\SubstitutionRequest;
-use App\Domains\Academics\Models\TeacherAbsence;
 use App\Domains\Academics\Models\Timetable;
 use App\Http\Controllers\Controller;
 use App\Support\Csv;
@@ -35,47 +28,14 @@ class TimetableBuilderController extends Controller
     {
         abort_unless($request->user()?->can('manage_timetables'), 403);
 
-        $yearId = $request->integer('academic_year_id') ?: (int) AcademicYear::query()
-            ->where('status', 'active')
-            ->value('id');
-
-        $view = $request->string('view')->toString() ?: 'class';
-        $classId = $request->integer('class_id') ?: (int) ClassRoom::query()
-            ->when($yearId, fn ($query) => $query->where('academic_year_id', $yearId))
-            ->orderBy('name')
-            ->value('id');
-        $teacherId = $request->integer('teacher_id') ?: null;
-        $roomId = $request->integer('room_id') ?: null;
-
-        $preview = app(PreviewTimetableConflictsAction::class);
-        $entries = Timetable::query()
-            ->where('academic_year_id', $yearId)
-            ->where('is_active', true)
-            ->when($view === 'class' && $classId, fn ($query) => $query->where('class_id', $classId))
-            ->when($view === 'teacher' && $teacherId, fn ($query) => $query->where('teacher_id', $teacherId))
-            ->when($view === 'room' && $roomId, fn ($query) => $query->where('room_id', $roomId))
-            ->orderBy('day_of_week')
-            ->get()
-            ->map(fn (Timetable $row) => $this->entryWithConflicts($row, $preview));
-
-        return Inertia::render('Academics/Timetable/Builder', [
-            'yearId' => $yearId ?: null,
-            'view' => $view,
-            'classId' => $classId ?: null,
-            'teacherId' => $teacherId,
-            'roomId' => $roomId,
-            'days' => self::DAYS,
-            'years' => AcademicYear::query()->orderByDesc('start_date')->get(['id', 'name', 'status']),
-            'classes' => ClassRoom::query()
-                ->when($yearId, fn ($query) => $query->where('academic_year_id', $yearId))
-                ->orderBy('name')
-                ->get(['id', 'name', 'section', 'academic_year_id']),
-            'periods' => Period::query()->orderBy('order')->get(['id', 'name', 'start_time', 'end_time', 'is_break', 'order']),
-            'subjects' => Subject::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
-            'rooms' => Room::query()->where('active', true)->orderBy('name')->get(['id', 'name', 'name_arabic', 'name_dhivehi', 'type']),
-            'teachers' => app(ListActiveTeachersAction::class)->execute(),
-            'entries' => $entries,
-            'substitutions' => $this->substitutions($yearId),
+        return Inertia::render('Academics/Timetable/Builder', app(ComposeTimetableBuilderAction::class)->execute(
+            $request->integer('academic_year_id'),
+            $request->string('view')->toString() ?: 'class',
+            $request->integer('class_id'),
+            $request->integer('teacher_id') ?: null,
+            $request->integer('room_id') ?: null,
+            self::DAYS,
+        ) + [
             'canOverride' => (bool) $request->user()?->can('timetables.allow_conflict'),
             't' => Phrases::once('academics'),
         ]);
@@ -212,22 +172,7 @@ class TimetableBuilderController extends Controller
     {
         abort_unless($request->user()?->can('manage_timetables'), 403);
 
-        $data = $request->validate([
-            'class_id' => ['required', 'integer', 'exists:classes,id'],
-            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
-            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
-            'academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
-            'term_id' => ['nullable', 'integer', 'exists:terms,id'],
-            'period_id' => ['nullable', 'integer', 'exists:periods,id'],
-            'start_time' => ['nullable', 'string'],
-            'end_time' => ['nullable', 'string'],
-            'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
-            'day_of_week' => ['required', Rule::in(self::DAYS)],
-            'valid_from' => ['nullable', 'date'],
-            'valid_until' => ['nullable', 'date'],
-            'allow_conflict' => ['sometimes', 'boolean'],
-            'conflict_reason' => ['nullable', 'string', 'max:500'],
-        ]);
+        $data = $request->validate($this->entryRules());
 
         try {
             app(SaveTimetableEntryAction::class)->execute(
@@ -252,71 +197,27 @@ class TimetableBuilderController extends Controller
     }
 
     /**
-     * An entry as the builder draws it, with what it clashes with — each kind
-     * a code the page names.
+     * What a saved slot may carry.
      *
      * @return array<string, mixed>
      */
-    private function entryWithConflicts(Timetable $row, PreviewTimetableConflictsAction $preview): array
-    {
-        $entry = $this->serializeEntry($row);
-        $entry['conflicts'] = $preview->execute($entry);
-
-        return $entry;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function serializeEntry(Timetable $row): array
+    private function entryRules(): array
     {
         return [
-            'id' => $row->id,
-            'class_id' => $row->class_id,
-            'subject_id' => $row->subject_id,
-            'teacher_id' => $row->teacher_id,
-            'academic_year_id' => $row->academic_year_id,
-            'term_id' => $row->term_id,
-            'period_id' => $row->period_id,
-            'room_id' => $row->room_id,
-            'day_of_week' => $row->day_of_week,
-            'start_time' => $row->start_time?->format('H:i'),
-            'end_time' => $row->end_time?->format('H:i'),
-            'valid_from' => $row->valid_from?->toDateString(),
-            'valid_until' => $row->valid_until?->toDateString(),
-            'room' => $row->room,
+            'class_id' => ['required', 'integer', 'exists:classes,id'],
+            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
+            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
+            'academic_year_id' => ['required', 'integer', 'exists:academic_years,id'],
+            'term_id' => ['nullable', 'integer', 'exists:terms,id'],
+            'period_id' => ['nullable', 'integer', 'exists:periods,id'],
+            'start_time' => ['nullable', 'string'],
+            'end_time' => ['nullable', 'string'],
+            'room_id' => ['nullable', 'integer', 'exists:rooms,id'],
+            'day_of_week' => ['required', Rule::in(self::DAYS)],
+            'valid_from' => ['nullable', 'date'],
+            'valid_until' => ['nullable', 'date'],
+            'allow_conflict' => ['sometimes', 'boolean'],
+            'conflict_reason' => ['nullable', 'string', 'max:500'],
         ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function substitutions(?int $yearId): array
-    {
-        $absentTeacherIds = TeacherAbsence::query()
-            ->where('status', 'approved')
-            ->pluck('teacher_id');
-
-        if ($absentTeacherIds->isEmpty()) {
-            return [];
-        }
-
-        $entryIds = Timetable::query()
-            ->when($yearId, fn ($query) => $query->where('academic_year_id', $yearId))
-            ->whereIn('teacher_id', $absentTeacherIds)
-            ->pluck('id');
-
-        return SubstitutionRequest::query()
-            ->with('assignment')
-            ->whereIn('timetable_entry_id', $entryIds)
-            ->whereIn('status', ['open', 'assigned'])
-            ->get()
-            ->map(fn (SubstitutionRequest $request) => [
-                'timetable_id' => $request->timetable_entry_id,
-                'absent_teacher_id' => $request->absent_teacher_id,
-                'substitute_teacher_id' => $request->assignment?->substitute_teacher_id,
-                'date' => $request->date?->toDateString(),
-            ])
-            ->all();
     }
 }

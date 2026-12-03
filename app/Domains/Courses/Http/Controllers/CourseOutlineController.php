@@ -186,44 +186,7 @@ class CourseOutlineController extends Controller
     public function storeBlock(Request $request, int $course): RedirectResponse
     {
         abort_unless($request->user()?->can('courses.manage'), 403);
-        $data = $request->validate([
-            'lesson_id' => ['required', 'integer', 'exists:lessons,id'],
-            'type' => ['required', 'string', 'max:40'],
-            'body' => ['nullable', 'string'],
-            'html' => ['nullable', 'string'],
-            'tone' => ['nullable', 'string'],
-            // SPEC §15.3 makes these settings on every text-capable block
-            // rather than separate block types. Only `direction` existed, so
-            // a lesson could not say an Arabic passage was Arabic, could not
-            // right-align a Thaana note, and could not ask for a Thaana face.
-            'direction' => ['nullable', 'string', 'in:ltr,rtl,auto'],
-            // "Text alignment using start/end" — logical only. `left`/`right`
-            // are physical and silently wrong when the same block is read in
-            // the other direction.
-            'align' => ['nullable', 'string', 'in:start,end,center'],
-            'language' => ['nullable', 'string', 'in:auto,en,dv,ar'],
-            'font' => ['nullable', 'string', 'in:default,thaana,arabic'],
-            'embed_url' => ['nullable', 'string', 'max:500'],
-            'term' => ['nullable', 'string'],
-            'definition' => ['nullable', 'string'],
-            'entries_text' => ['nullable', 'string'],
-            'lines_text' => ['nullable', 'string'],
-            'cards_text' => ['nullable', 'string'],
-            'quiz_id' => ['nullable', 'integer'],
-            'assignment_id' => ['nullable', 'integer'],
-            'title' => ['nullable', 'string', 'max:255'],
-            // SPEC §28.1 carries "Required/optional status" into the lesson
-            // revision snapshot, and §16 lets the author set it. The column
-            // and the Action already handled it; nothing ever sent it.
-            'is_required' => ['nullable', 'boolean'],
-            // SPEC §30 sets the ceiling per kind of media. A single blanket
-            // 50MB let an image be ten times its allowance and held a video to
-            // a quarter of its own. The real limit depends on the block type,
-            // which is validated just below, so the rule here is only the
-            // outer bound — `StoreMediaContentBlockAction` applies the type's
-            // own limit, and that is the number a caller actually hits.
-            'file' => ['nullable', 'file', 'max:'.(int) (ContentBlockType::largestMaxBytes() / 1024)],
-        ]);
+        $data = $request->validate($this->blockRules());
         $blockType = ContentBlockType::tryFrom($data['type']);
         if ($blockType?->isMedia()) {
             app(StoreMediaContentBlockAction::class)->execute([
@@ -445,5 +408,52 @@ class CourseOutlineController extends Controller
         }
 
         return $rows;
+    }
+
+    /**
+     * What `storeBlock` accepts.
+     *
+     * @return array<string, mixed>
+     */
+    private function blockRules(): array
+    {
+        return [
+            'lesson_id' => ['required', 'integer', 'exists:lessons,id'],
+            'type' => ['required', 'string', 'max:40'],
+            'body' => ['nullable', 'string'],
+            'html' => ['nullable', 'string'],
+            'tone' => ['nullable', 'string'],
+            // SPEC §15.3 makes these settings on every text-capable block
+            // rather than separate block types. Only `direction` existed, so
+            // a lesson could not say an Arabic passage was Arabic, could not
+            // right-align a Thaana note, and could not ask for a Thaana face.
+            'direction' => ['nullable', 'string', 'in:ltr,rtl,auto'],
+            // "Text alignment using start/end" — logical only. `left`/`right`
+            // are physical and silently wrong when the same block is read in
+            // the other direction.
+            'align' => ['nullable', 'string', 'in:start,end,center'],
+            'language' => ['nullable', 'string', 'in:auto,en,dv,ar'],
+            'font' => ['nullable', 'string', 'in:default,thaana,arabic'],
+            'embed_url' => ['nullable', 'string', 'max:500'],
+            'term' => ['nullable', 'string'],
+            'definition' => ['nullable', 'string'],
+            'entries_text' => ['nullable', 'string'],
+            'lines_text' => ['nullable', 'string'],
+            'cards_text' => ['nullable', 'string'],
+            'quiz_id' => ['nullable', 'integer'],
+            'assignment_id' => ['nullable', 'integer'],
+            'title' => ['nullable', 'string', 'max:255'],
+            // SPEC §28.1 carries "Required/optional status" into the lesson
+            // revision snapshot, and §16 lets the author set it. The column
+            // and the Action already handled it; nothing ever sent it.
+            'is_required' => ['nullable', 'boolean'],
+            // SPEC §30 sets the ceiling per kind of media. A single blanket
+            // 50MB let an image be ten times its allowance and held a video to
+            // a quarter of its own. The real limit depends on the block type,
+            // which is validated just below, so the rule here is only the
+            // outer bound — `StoreMediaContentBlockAction` applies the type's
+            // own limit, and that is the number a caller actually hits.
+            'file' => ['nullable', 'file', 'max:'.(int) (ContentBlockType::largestMaxBytes() / 1024)],
+        ];
     }
 }
