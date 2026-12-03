@@ -124,7 +124,8 @@ it('gives a paying workspace PDF previews only, and refuses Word and the zip, un
 
     curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}/documents", ['format' => 'pdf'])->assertSessionHasNoErrors();
     $document = CurriculumDocument::query()->sole();
-    expect($document->checks_snapshot['preview'])->toBeTrue()->and($document->format)->toBe('pdf')->and($printed[0])->toContain('PREVIEW — not for submission');
+    expect($document->checks_snapshot['preview'])->toBeTrue()->and($document->format)->toBe('pdf')->and($printed[0])->toContain('PREVIEW — not for submission')
+        ->toContain('class="preview-mark"')->toContain('.preview-mark { position: fixed;'); // on every printed page
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'pdf'])->assertSessionHasNoErrors();
     expect(CurriculumDocument::query()->latest('id')->first()->checks_snapshot['preview'])->toBeTrue()->and($printed[1])->toContain('PREVIEW — not for submission');
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'zip'])->assertSessionHasErrors(['document' => __('curriculum.billing_pay_for_zip')]);
@@ -244,4 +245,12 @@ it('speaks three languages about payment', function () {
         }
         expect(trans('knobs.curriculum_price_course_year', [], $locale))->not->toBe('knobs.curriculum_price_course_year');
     }
+});
+
+it('marks every page of a preview PDF, and no page of a final one', function () {
+    $tree = new App\Domains\Curriculum\Documents\Tree('T', [new App\Domains\Curriculum\Documents\Section([new App\Domains\Curriculum\Documents\Paragraph('Body.')])]);
+    $writer = new App\Domains\Curriculum\Documents\HtmlWriter;
+
+    expect($writer->write($tree))->not->toContain('<div class="preview-mark"')
+        ->and($writer->write(App\Domains\Curriculum\Documents\Preview::stamp($tree)))->toContain('<div class="preview-mark" aria-hidden="true">PREVIEW — not for submission</div>');
 });
