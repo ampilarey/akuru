@@ -4983,6 +4983,21 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wc. NEXT_WORK_PLAN C3: one pending card purchase per course (2026-12-03)
+
+Reproduced first: two presses of *Pay by card* opened two entitlements and
+two Finance payments for the same course. Now a press while a card payment
+for the same course is still waiting on the payer (initiated or pending,
+under 30 minutes old, the same payer) sends them back to that payment's bank
+address. A failed, paid or older payment does not count, so a new press then
+opens a new one. Finance owns the rule (`ResumablePaymentUrlAction`, rule 3:
+Curriculum reads no Finance model).
+
+**Tests:** `CurriculumReviewTest` (+1), failing before the change: two
+presses, one entitlement, one payment, the same address; after a failure,
+and after half an hour, a new payment. Full suite green; `pint --test`
+clean. No screen changed.
+
 ## 5wb. NEXT_WORK_PLAN C2: the course zip carries the MQA documents (2026-12-03)
 
 Reproduced first: with the MQA layout on, the course zip held D3, D1 and D2
