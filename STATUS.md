@@ -4983,6 +4983,44 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vv. Akuru Curriculum: a second reading of S0–S11, and eight fixes (2026-12-03)
+
+Every slice was read again against `docs/CURRICULUM_BUILD_SPEC.md` §12,
+on `main`. S1–S6 and S11 hold: every member route resolves the membership
+first, every query is filtered by workspace, all 27 checks are present and
+their arithmetic is right, documents are served only inside their
+workspace. Eight defects were found in S7–S10, each reproduced by a test
+before it was fixed (`CurriculumReviewTest`, 8).
+- **Import (S8):** accepting an outline with a sixteenth week, or with a
+  value longer than its column, failed with an error page and saved
+  nothing. Now weeks the subject does not have are left out and long
+  values are cut to fit.
+- **Import (S8):** a file's type was taken from its name; now from its
+  content.
+- **Import (S8):** the Word reader unpacked `document.xml` without a size
+  limit; now 20 MB at most.
+- **Writing help (S9):** accepting an emptied suggestion wiped the field,
+  or deleted every outcome with its week and task links. Now refused.
+- **Assistant (S7):** with two queue workers, a call longer than the
+  queue's `retry_after` (90 s) was marked failed while still running. The
+  job now leaves a run that is inside its time limit alone.
+- **Allowance (S10):** tokens used in a past course-year were charged
+  against the renewed year's allowance. Now each paid grant is its own
+  allowance, and use is drawn from what was held at that moment (ADR-053,
+  point 3, amended).
+- **Wallet (S10):** two purchases of one course at the same moment could
+  both be charged; a purchase now locks the workspace and checks again.
+- **Sign-up (S10):** an account with no email address (phone sign-in)
+  could not open a workspace; sign-up now names the signed-in account.
+- Also: deleting a subject left its document files on disk.
+
+**Not changed, for the owner to decide:** an unpaid workspace's preview
+comes as Word as well as PDF, and the *PREVIEW* line in a Word file can be
+deleted by hand. Offering previews as PDF only would close that, but a
+server without Chrome would then give no preview at all.
+
+**Tests:** full suite 3484 passed; `pint --test` clean. No screen changed.
+
 ## 5vu. Akuru Curriculum S11: MQA's programme document (2026-12-03)
 
 The twelfth and last slice of `docs/CURRICULUM_BUILD_SPEC.md` (ADR-054).

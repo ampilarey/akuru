@@ -9,6 +9,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -47,6 +48,13 @@ class AskAssistantJob implements ShouldQueue
 
     public function failed(\Throwable $e): void
     {
-        CurriculumAssistantRun::query()->whereKey($this->runId)->update(['status' => 'failed', 'error' => mb_substr((string) __('curriculum.assistant_error_service'), 0, 300)]);
+        // The queue offers a job again once `retry_after` passes, even while the first attempt is still
+        // talking to the provider; with one try allowed, that second offer "fails". The call itself has
+        // not: leave a run that is still inside its time limit for the attempt that is working on it.
+        $query = CurriculumAssistantRun::query()->whereKey($this->runId);
+        if ($e instanceof MaxAttemptsExceededException) {
+            $query->where(fn ($q) => $q->where('status', 'queued')->orWhere('updated_at', '<', now()->subSeconds($this->timeout)));
+        }
+        $query->whereIn('status', ['queued', 'running'])->update(['status' => 'failed', 'error' => mb_substr((string) __('curriculum.assistant_error_service'), 0, 300)]);
     }
 }

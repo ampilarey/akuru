@@ -15,15 +15,20 @@ final class OutlineText
     /** Characters the assistant is given at most (about 150,000 tokens). */
     public const LIMIT = 400000;
 
+    /** The largest `word/document.xml` read, unpacked (a 400,000-character outline is far smaller). */
+    public const MAX_XML_BYTES = 20 * 1024 * 1024;
+
     public static function fromDocx(string $path): ?string
     {
         $zip = new ZipArchive;
         if ($zip->open($path) !== true) {
             return null;
         }
-        $xml = $zip->getFromName('word/document.xml');
+        // A small file can unpack to a very large one: read its text only if it is of a sane size.
+        $size = $zip->statName('word/document.xml')['size'] ?? null;
+        $xml = $size === null || $size > self::MAX_XML_BYTES ? false : $zip->getFromName('word/document.xml', self::MAX_XML_BYTES + 1);
         $zip->close();
-        if ($xml === false) {
+        if ($xml === false || strlen($xml) > self::MAX_XML_BYTES) {
             return null;
         }
         $dom = new \DOMDocument;
