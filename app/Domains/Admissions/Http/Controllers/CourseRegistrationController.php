@@ -1096,9 +1096,13 @@ class CourseRegistrationController extends PublicRegistrationController
 
         // By reference, else through the registration flow's payment.
         $flowUuid = $request->query('flow');
+        $ref = $request->query('ref');
+        $sessionRef = session('pending_payment_ref');
         $retry = app(RetryCoursePaymentAction::class)->execute(
-            $request->query('ref'),
-            $flowUuid ? fn () => RegistrationFlow::findResumable($flowUuid, $user->id)?->payment_id : null,
+            is_string($ref) ? $ref : null,
+            is_string($flowUuid) && $flowUuid !== '' ? fn () => RegistrationFlow::findResumable($flowUuid, $user->id)?->payment_id : null,
+            (int) $user->id,
+            is_string($sessionRef) ? $sessionRef : null,
         );
 
         return match ($retry['state']) {

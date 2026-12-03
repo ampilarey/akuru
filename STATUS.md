@@ -4983,6 +4983,29 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wu. KNOWN_ISSUES #43 fixed: a course payment is restarted only by its payer (2026-12-04)
+
+Found moving the method in H6a and left then (H slices change no
+behaviour); fixed here in its own PR, as the plan's rule 3 says.
+`/courses/register/payment/retry?ref=…` found a payment by its reference
+and started it again at the bank for whoever was signed in. Reproduced
+first: three of the four new tests failed on the old code.
+- `Finance\Actions\RetryCoursePaymentAction` takes the signed-in person's
+  id and their session's own pending reference. A payment found by
+  reference counts only if it is theirs (`user_id`) or the one their
+  session started; otherwise the answer is "no payment found", the same as
+  for a reference that names nothing — so the page does not say which
+  references exist. The flow-uuid path was already scoped and is unchanged.
+- A malformed link (`?ref[]=x`) is treated as no reference; since H6a it
+  had answered with a server error.
+- `RetryPaymentIsThePayersTest` (4): the payer restarts their own; another
+  person cannot, and the bank is not asked; the session that started a
+  payment may retry it; a malformed reference finds nothing.
+Nothing was ever paid or granted by this route (access waits for the
+webhook, rule 12), so no data needs repair. Full suite and architecture
+suite green; `pint --test` clean. No screen changed: the thank-you page's
+own retry links carry the payer's own reference and work as before.
+
 ## 5wt. NEXT_WORK_PLAN H7f: the rest of the cross-domain lists — H7 closed (2026-12-03)
 
 Recounted first: the plan's "Settings, People, Notifications, Finance and
