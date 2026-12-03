@@ -37,6 +37,18 @@ return [
     'app/Domains/Admissions/Models/RegistrationFlow.php',
     'app/Domains/Admissions/Services/Enrollment/EnrollmentResult.php',
     'app/Domains/Admissions/Services/Enrollment/EnrollmentService.php',
+    // NEXT_WORK_PLAN H7f — the rest, and why each stays:
+    // - Models (CourseEnrollment, Payment, PaymentItem, User, ParentGuardian,
+    //   Student, Teacher, School, DashboardAnalytics, Report, UserActivity):
+    //   Eloquent relations across domains — a relation needs the related
+    //   class. User's `student`/`teacher`/`guardian` and the person models'
+    //   `user` are the joins the whole platform walks.
+    // - PaymentService: a course payment's items name the course and the
+    //   enrolment they pay for; it reads and confirms both.
+    // - The two Notifications classes take the record they announce.
+    // - AnalyticsService: the analytics screens' counts and charts across
+    //   five domains — replacing it is some fifteen new read actions, a new
+    //   API for one dashboard.
     'app/Domains/Courses/Models/CourseEnrollment.php',
     'app/Domains/Finance/Models/Payment.php',
     'app/Domains/Finance/Models/PaymentItem.php',
@@ -66,7 +78,6 @@ return [
     'app/Domains/Identity/Models/User.php',
     'app/Domains/Notifications/Notifications/NewAdmissionApplication.php',
     'app/Domains/Notifications/Notifications/NewContactMessage.php',
-    'app/Domains/Notifications/Services/NotificationService.php',
     'app/Domains/People/Models/ParentGuardian.php',
     'app/Domains/People/Models/Student.php',
     'app/Domains/People/Models/Teacher.php',

@@ -5,10 +5,9 @@ namespace App\Domains\Identity\Services;
 use App\Domains\Identity\Models\Otp;
 use App\Domains\Identity\Models\UserContact;
 use App\Domains\Identity\Support\Wait;
+use App\Domains\Notifications\Actions\SendOtpEmailAction;
 use App\Domains\Notifications\Contracts\SmsSenderInterface;
-use App\Domains\Notifications\Notifications\OtpEmailNotification;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
@@ -221,8 +220,7 @@ class OtpService
                 throw new \RuntimeException('SMS gateway failed');
             }
         } else {
-            Notification::route('mail', $contact->value)
-                ->notify(new OtpEmailNotification($code, $purpose, $minutes));
+            app(SendOtpEmailAction::class)->execute($contact->value, $code, $purpose, $minutes);
         }
     }
 
@@ -302,8 +300,7 @@ class OtpService
                     throw new \RuntimeException('SMS gateway failed');
                 }
             } else {
-                Notification::route('mail', $normalizedValue)
-                    ->notify(new OtpEmailNotification($code, 'verify_contact', 10));
+                app(SendOtpEmailAction::class)->execute($normalizedValue, $code, 'verify_contact', 10);
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Cache::forget($cacheKey);

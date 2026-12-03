@@ -16,6 +16,15 @@ class ListUsersWithRoleAction
         return User::role($roles)->count();
     }
 
+    /**
+     * @param  string|list<string>  $roles
+     * @return list<int|string>
+     */
+    public function ids(string|array $roles): array
+    {
+        return User::role($roles)->pluck('id')->toArray();
+    }
+
     /** @param  string|list<string>  $roles */
     public function users(string|array $roles): \Illuminate\Support\Collection
     {

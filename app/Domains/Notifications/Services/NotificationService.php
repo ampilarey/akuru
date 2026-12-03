@@ -2,7 +2,7 @@
 
 namespace App\Domains\Notifications\Services;
 
-use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Actions\ListUsersWithRoleAction;
 use App\Domains\Notifications\Actions\SendPushNotificationAction;
 use App\Domains\Notifications\Contracts\SmsSenderInterface;
 use App\Domains\Notifications\Models\NotificationTemplate;
@@ -106,7 +106,7 @@ class NotificationService
         array $data = [],
         ?Carbon $scheduledAt = null
     ) {
-        $userIds = User::role($role)->pluck('id')->toArray();
+        $userIds = app(ListUsersWithRoleAction::class)->ids($role);
 
         return $this->sendToUsers($userIds, $type, $title, $message, $data, $scheduledAt);
     }
