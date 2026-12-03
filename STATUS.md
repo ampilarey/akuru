@@ -4983,6 +4983,33 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wm. NEXT_WORK_PLAN H6c: Courses' and Academics' long controller methods (2026-12-03)
+
+Recounted first: 8 entries in `long_controller_methods.php` for the two
+domains, 4 in Courses (one in its Qur'an component) and 4 in Academics. **All eight are off the list**, with no behaviour change:
+- Three pages' data moved to Actions in their own domain:
+  `Academics\Actions\ComposeRegisterPageAction` (a register's page),
+  `Academics\Actions\ComposeTimetableBuilderAction` (the builder, with the
+  entries' conflicts and the open substitutions it used to work out
+  privately), and the Qur'an component's `ComposeMushafPageAction` (a
+  mushaf page for mapping). Each controller still authorises and renders.
+- Four methods were long only from their validation lists:
+  `TeacherRegisterController::update`, `TimetableBuilderController::persist`,
+  `CatalogQuestionController::payload` and `CourseOutlineController::storeBlock`
+  now validate against a private rules method in the same controller — the
+  same rules, the same order.
+- The teacher-review CSV is written through `Csv::download()` (added in
+  H6b) from two row builders, one for the queue and one for weaknesses and
+  revisions; the columns, rows and content type are unchanged.
+Baseline: `long_controller_methods` 17 → 9.
+
+**How "no change" was checked:** the ten test files that open these pages
+were run on the old and the new code with each response captured (faker
+seeded): the props of 9 page renders and the CSV are **identical** apart
+from an uploaded image's random file name and the submission time. The 47
+tests pass both ways. Architecture suite and full suite green; `pint --test`
+clean. No screen changed.
+
 ## 5wl. NEXT_WORK_PLAN H6b: the website's long controller methods (2026-12-03)
 
 Recounted first: 10 Website entries in `long_controller_methods.php`. **All

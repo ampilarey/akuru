@@ -28,6 +28,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CatalogReviewController extends Controller
 {
+    private const EXPORT_COLUMNS = [
+        'section',
+        'student',
+        'course',
+        'kind',
+        'title',
+        'score',
+        'max_score',
+        'percent',
+        'passing_score',
+        'attempt_count',
+        'reason',
+        'recommendation',
+        'submitted_at',
+        'waiting_hours',
+    ];
+
     public function index(Request $request): Response
     {
         $this->authorizeReviewer($request);
@@ -43,80 +60,7 @@ class CatalogReviewController extends Controller
         $this->authorizeReviewer($request);
         $payload = app(ListTeacherReviewReportsAction::class)->execute($this->filters($request));
 
-        return response()->streamDownload(function () use ($payload): void {
-            $out = fopen('php://output', 'w');
-            Csv::put($out, [
-                'section',
-                'student',
-                'course',
-                'kind',
-                'title',
-                'score',
-                'max_score',
-                'percent',
-                'passing_score',
-                'attempt_count',
-                'reason',
-                'recommendation',
-                'submitted_at',
-                'waiting_hours',
-            ]);
-            foreach ($payload['rows'] as $row) {
-                Csv::put($out, [
-                    'pending_review',
-                    $row['student_name'] ?? '',
-                    $row['course_title'] ?? '',
-                    $row['kind'] ?? '',
-                    $row['title'] ?? '',
-                    $row['score'] ?? '',
-                    $row['max_score'] ?? '',
-                    '',
-                    '',
-                    $row['attempt_number'] ?? '',
-                    'Waiting for teacher score',
-                    '',
-                    $row['submitted_at'] ?? '',
-                    $row['waiting_hours'] ?? '',
-                ]);
-            }
-            foreach ($payload['weaknesses'] as $row) {
-                Csv::put($out, [
-                    'weakness',
-                    $row['student_name'],
-                    $row['course_title'],
-                    $row['kind'],
-                    $row['title'],
-                    $row['score'],
-                    $row['max_score'],
-                    $row['percent'],
-                    $row['passing_score'],
-                    $row['attempt_count'],
-                    $row['reason'],
-                    $row['recommendation'],
-                    $row['submitted_at'],
-                    '',
-                ]);
-            }
-            foreach ($payload['revisions'] as $row) {
-                Csv::put($out, [
-                    'revision',
-                    $row['student_name'],
-                    $row['course_title'],
-                    $row['kind'],
-                    $row['title'],
-                    $row['score'],
-                    $row['max_score'],
-                    $row['percent'],
-                    $row['passing_score'],
-                    $row['attempt_count'],
-                    $row['reason'],
-                    $row['recommendation'],
-                    $row['submitted_at'],
-                    '',
-                ]);
-            }
-            fclose($out);
-        }, 'teacher-review-reports.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Csv::download('teacher-review-reports.csv', self::EXPORT_COLUMNS, $this->exportRows($payload));
     }
 
     public function store(Request $request): RedirectResponse
@@ -131,6 +75,72 @@ class CatalogReviewController extends Controller
         );
 
         return redirect()->route('catalog.reviews.index')->with('success', __('teach.flash_review_saved'));
+    }
+
+    /**
+     * The export's rows: the queue, then the weaknesses, then the revisions.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return \Generator<int, list<mixed>>
+     */
+    private function exportRows(array $payload): \Generator
+    {
+        foreach ($payload['rows'] as $row) {
+            yield $this->pendingRow($row);
+        }
+        foreach (['weakness' => $payload['weaknesses'], 'revision' => $payload['revisions']] as $section => $rows) {
+            foreach ($rows as $row) {
+                yield $this->reportRow($section, $row);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return list<mixed>
+     */
+    private function pendingRow(array $row): array
+    {
+        return [
+            'pending_review',
+            $row['student_name'] ?? '',
+            $row['course_title'] ?? '',
+            $row['kind'] ?? '',
+            $row['title'] ?? '',
+            $row['score'] ?? '',
+            $row['max_score'] ?? '',
+            '',
+            '',
+            $row['attempt_number'] ?? '',
+            'Waiting for teacher score',
+            '',
+            $row['submitted_at'] ?? '',
+            $row['waiting_hours'] ?? '',
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return list<mixed>
+     */
+    private function reportRow(string $section, array $row): array
+    {
+        return [
+            $section,
+            $row['student_name'],
+            $row['course_title'],
+            $row['kind'],
+            $row['title'],
+            $row['score'],
+            $row['max_score'],
+            $row['percent'],
+            $row['passing_score'],
+            $row['attempt_count'],
+            $row['reason'],
+            $row['recommendation'],
+            $row['submitted_at'],
+            '',
+        ];
     }
 
     private function authorizeReviewer(Request $request): void

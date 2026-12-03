@@ -26,14 +26,6 @@
 // Count: 39.
 
 return [
-    'app/Domains/Academics/Http/Controllers/TeacherRegisterController.php::show' => 45,
-    'app/Domains/Academics/Http/Controllers/TeacherRegisterController.php::update' => 48,
-    'app/Domains/Academics/Http/Controllers/TimetableBuilderController.php::index' => 45,
-    'app/Domains/Academics/Http/Controllers/TimetableBuilderController.php::persist' => 39,
-    'app/Domains/Courses/Components/Quran/Http/Controllers/QuranPageController.php::show' => 44,
-    'app/Domains/Courses/Http/Controllers/CatalogQuestionController.php::payload' => 37,
-    'app/Domains/Courses/Http/Controllers/CatalogReviewController.php::export' => 79,
-    'app/Domains/Courses/Http/Controllers/CourseOutlineController.php::storeBlock' => 48,
     'app/Domains/ExamsGrades/Http/Controllers/GradebookController.php::export' => 39,
     'app/Domains/Identity/Http/Controllers/Auth/OtpLoginController.php::requestOtp' => 37,
     'app/Domains/Identity/Http/Controllers/Auth/PasswordOtpController.php::sendOtp' => 66,

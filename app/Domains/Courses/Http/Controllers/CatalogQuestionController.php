@@ -130,20 +130,7 @@ class CatalogQuestionController extends Controller
      */
     private function payload(Request $request): array
     {
-        $validated = $request->validate([
-            'subject_id' => ['nullable', 'integer', 'exists:course_subjects,id'],
-            'course_id' => ['nullable', 'integer', 'exists:courses,id'],
-            'question_type' => ['required', Rule::enum(QuestionType::class)],
-            'title' => ['nullable', 'string', 'max:255'],
-            'question_text' => ['required', 'string'],
-            'secondary_text' => ['nullable', 'string'],
-            'explanation' => ['nullable', 'string'],
-            'difficulty' => ['nullable', 'in:easy,medium,hard'],
-            'skill_tag' => ['nullable', 'string', 'max:255'],
-            'video_url' => ['nullable', 'string', 'max:500'],
-            'video_title' => ['nullable', 'string', 'max:255'],
-            'remove_attachment' => ['nullable', 'integer', 'min:0'],
-        ]);
+        $validated = $request->validate($this->rules());
 
         return [
             'subject_id' => $validated['subject_id'] ?? null,
@@ -174,6 +161,27 @@ class CatalogQuestionController extends Controller
             'video_url' => $validated['video_url'] ?? null,
             'video_title' => $validated['video_title'] ?? null,
             'remove_attachment' => $validated['remove_attachment'] ?? null,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rules(): array
+    {
+        return [
+            'subject_id' => ['nullable', 'integer', 'exists:course_subjects,id'],
+            'course_id' => ['nullable', 'integer', 'exists:courses,id'],
+            'question_type' => ['required', Rule::enum(QuestionType::class)],
+            'title' => ['nullable', 'string', 'max:255'],
+            'question_text' => ['required', 'string'],
+            'secondary_text' => ['nullable', 'string'],
+            'explanation' => ['nullable', 'string'],
+            'difficulty' => ['nullable', 'in:easy,medium,hard'],
+            'skill_tag' => ['nullable', 'string', 'max:255'],
+            'video_url' => ['nullable', 'string', 'max:500'],
+            'video_title' => ['nullable', 'string', 'max:255'],
+            'remove_attachment' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }
