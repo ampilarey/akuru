@@ -1054,6 +1054,7 @@ Route::middleware(['auth', 'trackActivity'])->group(function () {
         Route::post('{workspace}/status', [$c, 'status'])->name('admin.curriculum.status')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
         Route::post('{workspace}/billing', [$c, 'paying'])->name('admin.curriculum.paying')->whereNumber('workspace')->middleware('throttle:30,1,curriculum-office');
         Route::get('billing', [$c, 'billing'])->name('admin.curriculum.billing');
+        Route::post('billing/{entitlement}/refund', [$c, 'refund'])->name('admin.curriculum.billing.refund')->whereNumber('entitlement')->middleware('throttle:30,1,curriculum-office');
         $assistant = \App\Domains\Curriculum\Http\Controllers\AdminAssistantController::class;
         Route::get('assistant', [$assistant, 'show'])->name('admin.curriculum.assistant');
         Route::get('assistant/export', [$assistant, 'export'])->name('admin.curriculum.assistant.export');

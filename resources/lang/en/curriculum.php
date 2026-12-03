@@ -712,4 +712,9 @@ return [
     'mqa_b_elearning_proof_hint' => 'What can be shown: the platform, sample lessons, trained staff.',
     'mqa_b_outcomes_overlap' => 'Any overlap between learning outcomes',
     'mqa_b_outcomes_overlap_hint' => 'Explain where two modules\' outcomes overlap, and why. Left empty, the document says none.',
+    // NEXT_WORK_PLAN C4: refunding a wallet purchase.
+    'billing_refund' => 'Refund to wallet',
+    'billing_refund_confirm' => 'Refund this purchase to the payer\'s wallet? The course\'s final documents lock again.',
+    'billing_refunded' => 'Refunded to the wallet.',
+    'billing_refund_not_wallet' => 'Only a paid wallet purchase is refunded here; a card payment is refunded on the payments screen.',
 ];

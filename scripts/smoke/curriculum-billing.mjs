@@ -19,6 +19,7 @@
  *
  * Environment: SMOKE_BASE_URL, SMOKE_STAFF, SMOKE_PASSWORD, SMOKE_CHROMIUM, SMOKE_SHOTS.
  */
+import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const BASE = process.env.SMOKE_BASE_URL ?? 'http://127.0.0.1:8000';
@@ -76,6 +77,7 @@ try {
     await page.locator('[data-testid="course-create"]').click();
     await page.waitForURL(/\/curriculum\/courses\/\d+$/, { timeout: 15000 });
     await settle(page);
+    const courseUrl = page.url();
     await page.fill('[data-testid="subject-name"]', 'ތަޙުޤީޤުގެ އުސޫލު');
     await page.fill('[data-testid="subject-code"]', 'BIL101');
     await page.fill('[data-testid="subject-credits"]', '15');
@@ -112,6 +114,18 @@ try {
     check('/dv the office billing page says charging is on, first screen, nothing sideways',
         await page.locator('[data-testid="billing-office"]').getAttribute('data-charging') === 'yes' && await firstScreen(page.locator('[data-phone-main][data-testid="billing-office"]')) && await sideways(page) <= 1);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/s10-office-dv.png`, fullPage: true });
+
+    // C4: the office refunds a wallet purchase to the wallet; the row says refunded.
+    const courseId = new URL(courseUrl).pathname.split('/').pop();
+    const purchase = execFileSync('php', ['scripts/smoke/fixtures/curriculum-wallet-purchase.php', courseId]).toString().trim();
+    await page.goto(`${BASE}/dv/admin/curriculum/billing`, { waitUntil: 'networkidle' });
+    const bought = page.locator(`[data-testid="billing-row-${purchase}"]`);
+    check('/dv a paid wallet purchase offers a thumb-sized refund button', await bought.getAttribute('data-status') === 'paid' && (await small(page)).length === 0, (await small(page)).join(' | '));
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && /\/refund$/.test(new URL(r.url()).pathname)), bought.locator('[data-testid^="billing-refund-"]').click()]);
+    await page.locator(`[data-testid="billing-row-${purchase}"][data-status="refunded"]`).waitFor({ timeout: 15000 }).catch(() => {});
+    check('/dv refunding it marks it refunded and takes the button away, nothing sideways',
+        await bought.getAttribute('data-status') === 'refunded' && await bought.locator('[data-testid^="billing-refund-"]').count() === 0 && await sideways(page) <= 1);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/c4-refund-dv.png`, fullPage: true });
 
     await page.goto(`${BASE}/en/curriculum/usage`, { waitUntil: 'networkidle' });
     check('/en Usage reads left to right, in English, nothing sideways',

@@ -712,4 +712,9 @@ return [
     'mqa_b_elearning_proof_hint' => 'ما يمكن عرضه: المنصة، دروس نموذجية، موظفون مدرَّبون.',
     'mqa_b_outcomes_overlap' => 'أي تداخل بين نواتج التعلم',
     'mqa_b_outcomes_overlap_hint' => 'اشرح أين تتداخل نواتج وحدتين ولماذا. إذا تُرك فارغًا تقول الوثيقة لا يوجد.',
+    // NEXT_WORK_PLAN C4: refunding a wallet purchase.
+    'billing_refund' => 'استرداد إلى المحفظة',
+    'billing_refund_confirm' => 'استرداد هذا الشراء إلى محفظة الدافع؟ تُقفل الوثائق النهائية للمقرر مجددًا.',
+    'billing_refunded' => 'تم الاسترداد إلى المحفظة.',
+    'billing_refund_not_wallet' => 'يُسترد هنا شراء المحفظة المدفوع فقط؛ تُسترد دفعة البطاقة من شاشة المدفوعات.',
 ];
