@@ -155,6 +155,42 @@ it('stops D3 and the zip while the course or any subject shows an error', functi
     expect(CurriculumDocument::query()->count())->toBe(0);
 });
 
+it('puts the MQA documents in the zip while the MQA layout is on: D6 at the root, each D4 beside its D1', function () {
+    Storage::fake('local');
+    [$workspace, $owner] = curWorkspace();
+    $course = curCleanCourse($owner);
+    $names = function () use ($owner, $course): array {
+        curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'zip'])->assertSessionHasNoErrors();
+        $path = tempnam(sys_get_temp_dir(), 'c2z');
+        file_put_contents($path, Storage::disk('local')->get(CurriculumDocument::query()->latest('id')->first()->path));
+        $zip = new ZipArchive;
+        $zip->open($path);
+        $names = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $names[] = $zip->getNameIndex($i);
+        }
+        $d6 = (string) $zip->getFromName('D6-programme-accreditation.docx');
+        $zip->close();
+        @unlink($path);
+        sort($names);
+
+        return [$names, $d6];
+    };
+
+    [$off] = $names();
+    expect($off)->not->toContain('D6-programme-accreditation.docx')->and($off)->not->toContain('syn701/D4-module-outline.docx');
+
+    $workspace->update(['settings' => array_replace_recursive((array) $workspace->settings, ['layouts' => ['mqa' => true]])]);
+    [$on, $d6] = $names();
+    expect($on)->toBe([
+        'D3-course-document.docx', 'D6-programme-accreditation.docx',
+        'syn701/D1-subject-outline.docx', 'syn701/D2-approval-form.docx', 'syn701/D4-module-outline.docx',
+        'syn702/D1-subject-outline.docx', 'syn702/D2-approval-form.docx', 'syn702/D4-module-outline.docx',
+        'syn703/D1-subject-outline.docx', 'syn703/D2-approval-form.docx', 'syn703/D4-module-outline.docx',
+        'syn704/D1-subject-outline.docx', 'syn704/D2-approval-form.docx', 'syn704/D4-module-outline.docx',
+    ])->and(substr($d6, 0, 2))->toBe('PK');
+});
+
 it('zips the whole course as Word files: D3, and each subject\'s D1 and D2', function () {
     Storage::fake('local');
     [, $owner] = curWorkspace();

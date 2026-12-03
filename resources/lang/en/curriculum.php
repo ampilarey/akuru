@@ -418,7 +418,7 @@ return [
     'document_d2_about' => 'Lines the outline settles are answered Yes or No; the rest are left for the developer and the committee.',
     'document_d3' => 'Course document (course approval form)',
     'document_zip' => 'Every document of the course',
-    'document_zip_about' => 'The course document and each subject\'s outline and approval form, as Word files in one zip.',
+    'document_zip_about' => 'The course document and each subject\'s outline and approval form, as Word files in one zip; with the MQA layout on, the MQA programme document and each module outline too.',
     'documents_course_intro' => 'Made from the course and all its subjects. Any error on the course or a subject stops them.',
     'make_zip' => 'Make the zip',
 

@@ -4983,6 +4983,18 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wb. NEXT_WORK_PLAN C2: the course zip carries the MQA documents (2026-12-03)
+
+Reproduced first: with the MQA layout on, the course zip held D3, D1 and D2
+only. Now, while the layout is on, it also holds `D6-programme-accreditation.docx`
+at its root and `D4-module-outline.docx` in each subject's folder. With the
+layout off the zip is as before. The zip's description on the Documents tab
+says so in three languages.
+
+**Tests:** `CurriculumCourseDocumentsTest` (+1): the zip's entries with the
+layout off (no D4, no D6) and on (all fourteen, D6 a real Word file). Full
+suite green; `pint --test` clean. Only a description changed on screen.
+
 ## 5wa. NEXT_WORK_PLAN C1: the PREVIEW mark on every page of a preview PDF (2026-12-03)
 
 Reproduced first: a three-page preview PDF carried the mark only at its head
