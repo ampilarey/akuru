@@ -11,6 +11,7 @@ use App\Domains\Curriculum\Models\CurriculumEntitlement;
 use App\Domains\Curriculum\Models\CurriculumWorkspace;
 use App\Domains\Curriculum\Support\Billing;
 use App\Domains\Finance\Actions\InitiatePayablePaymentAction;
+use App\Domains\Finance\Actions\ResumablePaymentUrlAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -150,6 +151,12 @@ class BillingAction
             });
 
             return null;
+        }
+        // A second press while the first payment still waits on the payer goes back to that payment, not a new one.
+        $waiting = CurriculumEntitlement::query()->where('workspace_id', $scope->workspaceId)->where('kind', $kind)->where('course_id', $courseId)
+            ->where('method', 'bml')->where('status', 'pending')->whereNotNull('payment_id')->where('created_at', '>=', now()->subMinutes(30))->latest('id')->first();
+        if ($waiting !== null && ($resume = app(ResumablePaymentUrlAction::class)->execute((int) $waiting->payment_id, $scope->userId)) !== null) {
+            return $resume;
         }
         $entitlement = $this->open($scope, $kind, $courseId, $price, $tokens, 'bml');
         $started = app(InitiatePayablePaymentAction::class)->execute('curriculum_entitlement', (int) $entitlement->id, $scope->userId, $price, Billing::currency(), $returnUrl);

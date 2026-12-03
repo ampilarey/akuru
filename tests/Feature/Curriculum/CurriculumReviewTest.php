@@ -154,3 +154,44 @@ it('removes a deleted subject\'s document files, not only their rows', function 
     Illuminate\Support\Facades\Storage::disk('local')->assertMissing($path);
     expect(App\Domains\Curriculum\Models\CurriculumDocument::query()->count())->toBe(0);
 });
+
+it('sends a second press of Pay by card back to the payment still waiting, instead of opening another', function () {
+    reviewPrices();
+    [$workspace, $owner] = curWorkspace();
+    $workspace->update(['settings' => ['billing' => 'paying']]);
+    $course = curCourse($owner);
+    app()->instance(App\Domains\Finance\Contracts\PaymentProviderInterface::class, new class implements App\Domains\Finance\Contracts\PaymentProviderInterface
+    {
+        public function initiate(App\Domains\Finance\Models\Payment $payment, array $context = []): App\Domains\Finance\Services\Payment\PaymentInitiationResult
+        {
+            $url = 'https://bml.test/pay/'.$payment->id;
+            $payment->update(['payment_url' => $url, 'status' => 'pending']);    // as the real provider does
+
+            return new App\Domains\Finance\Services\Payment\PaymentInitiationResult(true, $url);
+        }
+
+        public function verifyCallback(Illuminate\Http\Request $request): App\Domains\Finance\Services\Payment\PaymentVerificationResult
+        {
+            return new App\Domains\Finance\Services\Payment\PaymentVerificationResult(verified: false, merchantReference: '', providerReference: null, status: 'failed', rawPayload: [], isConfirmed: false);
+        }
+
+        public function queryStatus(string $merchantReference): ?App\Domains\Finance\Services\Payment\PaymentVerificationResult
+        {
+            return null;
+        }
+    });
+
+    $first = curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => false]);
+    $payment = App\Domains\Finance\Models\Payment::query()->sole();
+    $first->assertRedirect('https://bml.test/pay/'.$payment->id);
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => false])->assertRedirect('https://bml.test/pay/'.$payment->id);
+    expect(CurriculumEntitlement::query()->count())->toBe(1)->and(App\Domains\Finance\Models\Payment::query()->count())->toBe(1);
+
+    // Once that payment has failed, or the half hour has passed, a press opens a new one.
+    $payment->update(['status' => 'failed']);
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => false])->assertRedirect();
+    expect(App\Domains\Finance\Models\Payment::query()->count())->toBe(2);
+    $this->travel(31)->minutes();
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => false])->assertRedirect();
+    expect(App\Domains\Finance\Models\Payment::query()->count())->toBe(3);
+});
