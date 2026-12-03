@@ -42,16 +42,6 @@ return [
     'app/Domains/People/Http/Controllers/StudentDirectoryController.php::validatedStudent' => 40,
     'app/Domains/Portal/Http/Controllers/PortalHomeController.php::export' => 75,
     'app/Domains/Portal/Http/Controllers/PortalPerformanceController.php::export' => 37,
-    'app/Domains/Website/Http/Controllers/Admin/PublicSite/DailySubscriptionController.php::export' => 37,
-    'app/Domains/Website/Http/Controllers/Admin/PublicSite/FunnelController.php::export' => 39,
-    'app/Domains/Website/Http/Controllers/PublicSite/CourseController.php::index' => 73,
-    'app/Domains/Website/Http/Controllers/PublicSite/CourseController.php::show' => 40,
-    'app/Domains/Website/Http/Controllers/PublicSite/EventController.php::index' => 73,
-    'app/Domains/Website/Http/Controllers/PublicSite/GalleryController.php::index' => 60,
-    'app/Domains/Website/Http/Controllers/PublicSite/GalleryController.php::search' => 44,
-    'app/Domains/Website/Http/Controllers/PublicSite/HomeController.php::buildHomepageData' => 78,
-    'app/Domains/Website/Http/Controllers/PublicSite/PostController.php::index' => 61,
-    'app/Domains/Website/Http/Controllers/PublicSite/PrayerTimesController.php::resolve' => 37,
     // COMMERCE_PARITY_PLAN P2: a prop list, one line longer for the office's identity cards.
     'app/Domains/Library/Http/Controllers/AdminLibraryController.php::index' => 38,
 ];

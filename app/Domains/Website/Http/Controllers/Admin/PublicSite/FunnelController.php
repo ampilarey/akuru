@@ -32,42 +32,18 @@ class FunnelController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
+
         $courseId = $request->filled('course_id') ? (int) $request->input('course_id') : null;
         $rows = app(ComposeCourseFunnelReportAction::class)->execute($courseId);
+        $counts = ['course_view', 'register_click', 'registration_started', 'payment_completed', 'whatsapp_click', 'syllabus_download'];
+        $rates = ['view_to_register', 'register_to_started', 'started_to_paid'];
 
-        return response()->streamDownload(function () use ($rows): void {
-            $out = fopen('php://output', 'w');
-            Csv::put($out, [
-                'course_id',
-                'course_title',
-                'course_view',
-                'register_click',
-                'registration_started',
-                'payment_completed',
-                'whatsapp_click',
-                'syllabus_download',
-                'view_to_register',
-                'register_to_started',
-                'started_to_paid',
-                'decision',
-            ]);
-            foreach ($rows as $row) {
-                Csv::put($out, [
-                    $row['course_id'],
-                    $row['course_title'],
-                    $row['counts']['course_view'],
-                    $row['counts']['register_click'],
-                    $row['counts']['registration_started'],
-                    $row['counts']['payment_completed'],
-                    $row['counts']['whatsapp_click'],
-                    $row['counts']['syllabus_download'],
-                    $row['rates']['view_to_register'] ?? '',
-                    $row['rates']['register_to_started'] ?? '',
-                    $row['rates']['started_to_paid'] ?? '',
-                    $row['decision'],
-                ]);
-            }
-            fclose($out);
-        }, 'funnel.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Csv::download('funnel.csv', ['course_id', 'course_title', ...$counts, ...$rates, 'decision'], array_map(fn (array $row) => [
+            $row['course_id'],
+            $row['course_title'],
+            ...array_map(fn (string $c) => $row['counts'][$c], $counts),
+            ...array_map(fn (string $r) => $row['rates'][$r] ?? '', $rates),
+            $row['decision'],
+        ], $rows));
     }
 }

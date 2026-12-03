@@ -2,16 +2,11 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
-use App\Domains\Courses\Actions\ComposeCourseConversionSignalsAction;
-use App\Domains\Courses\Models\Course;
+use App\Domains\Website\Actions\ComposeHomepageAction;
 use App\Domains\Website\Actions\ComposeHomepageDailyAction;
 use App\Domains\Website\Actions\ComposeHomepageProductsAction;
-use App\Domains\Website\Actions\ComposeHomepageTrustAction;
 use App\Domains\Website\Actions\ForgetHomePageCacheAction;
-use App\Domains\Website\Models\Event;
 use App\Domains\Website\Models\GalleryAlbum;
-use App\Domains\Website\Models\HeroBanner;
-use App\Domains\Website\Models\Post;
 use App\Domains\Website\Models\Testimonial;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -51,82 +46,6 @@ class HomeController extends Controller
 
     private function buildHomepageData(string $locale): array
     {
-        // The page's title and line, in the page's language (the Dhivehi here was
-        // hand-typed and garbled; the phrase book's is the one the site uses).
-        $text = [
-            'title' => __('public.Welcome to Akuru Institute'),
-            'desc' => __('public.Learn Quran, Arabic, and Islamic Studies in the Maldives'),
-        ];
-
-        // Hero banners from DB or fallback
-        $heroBanners = HeroBanner::where('is_active', true)
-            ->where(function ($q) use ($locale) {
-                $q->where('locale', $locale)->orWhereNull('locale');
-            })
-            ->orderBy('order')
-            ->take(3)
-            ->get();
-
-        if ($heroBanners->isEmpty()) {
-            // Until the office adds its own slides: Akuru as a whole first (STATUS §5ki), then two courses.
-            $heroBanners = collect([
-                (object) ['title' => __('site.hero_title'), 'subtitle' => __('site.hero_subtitle'), 'image_path' => 'hero-1.jpg', 'cta_text' => __('site.browse_courses'), 'cta_url' => null],
-                (object) ['title' => __('public.Learn Quran with Expert Teachers'), 'subtitle' => __('public.Master the Holy Quran with our qualified instructors'), 'image_path' => 'hero-2.jpg', 'cta_text' => null, 'cta_url' => null],
-                (object) ['title' => __('public.Arabic Language Courses'), 'subtitle' => __('public.Learn Arabic from beginner to advanced levels'), 'image_path' => 'hero-3.jpg', 'cta_text' => null, 'cta_url' => null],
-            ]);
-        }
-
-        // Courses from DB — expired enrollment deadlines are hidden from Open Courses
-        $courses = Course::openForPublicListing()
-            ->with('category')
-            ->orderBy('sort_order')
-            ->orderBy('title')
-            ->take(6)
-            ->get();
-        $signals = app(ComposeCourseConversionSignalsAction::class)->forCourses($courses);
-        foreach ($courses as $course) {
-            $course->setAttribute('conversion', $signals[$course->id] ?? null);
-        }
-
-        // No invented courses: an empty list shows the page's own "no open courses" line
-        // (the owner, 2026-09-29: placeholder cards led to "no course found").
-
-        // News posts
-        $posts = Post::published()
-            ->where('type', 'news')
-            ->with('category')
-            ->latest('published_at')
-            ->take(3)
-            ->get();
-
-        // Educational articles
-        $articles = Post::published()
-            ->where('type', 'article')
-            ->with('category')
-            ->latest('published_at')
-            ->take(3)
-            ->get();
-
-        // Events from DB
-        $events = Event::published()
-            ->public()
-            ->where('start_date', '>=', now())
-            ->orderBy('start_date')
-            ->take(3)
-            ->get();
-
-        // Course/teacher counts stay local to this page. Students + years come from
-        // trust settings (never invent a 500 / 5+ fallback).
-        $courseCount = Course::whereIn('status', ['open', 'upcoming'])->count();
-        $teacherCount = class_exists(\App\Domains\People\Models\Teacher::class) ? \App\Domains\People\Models\Teacher::count() : 0;
-        $stats = [
-            // The stats row shows the real count, or leaves the number out (STATUS §5kk).
-            'courses' => $courseCount,
-            'teachers' => $teacherCount ?: 25,
-        ];
-
-        $trust = app(ComposeHomepageTrustAction::class)->execute($locale);
-
-        return compact('text', 'heroBanners', 'courses', 'posts', 'articles', 'events', 'stats', 'trust');
+        return app(ComposeHomepageAction::class)->execute($locale);
     }
 }

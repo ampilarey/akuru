@@ -2,6 +2,7 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
+use App\Domains\Website\Actions\ListPublicEventsAction;
 use App\Domains\Website\Actions\RegisterForEventAction;
 use App\Domains\Website\Models\Event;
 use App\Domains\Website\Models\EventRegistration;
@@ -14,99 +15,8 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Event::published()->public();
 
-        // Filter by type
-        if ($request->filled('type')) {
-            $query->byType($request->type);
-        }
-
-        // Filter by location
-        if ($request->filled('location')) {
-            $query->byLocation($request->location);
-        }
-
-        // Filter by date range
-        if ($request->filled('date_from')) {
-            $query->where('start_date', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->where('start_date', '<=', $request->date_to);
-        }
-
-        // Filter by registration type
-        if ($request->filled('registration')) {
-            if ($request->registration === 'required') {
-                $query->where('registration_type', 'required');
-            } elseif ($request->registration === 'optional') {
-                $query->where('registration_type', 'optional');
-            } elseif ($request->registration === 'none') {
-                $query->where('registration_type', 'none');
-            }
-        }
-
-        // Filter by featured
-        if ($request->filled('featured')) {
-            $query->featured();
-        }
-
-        // Search functionality
-        if ($request->filled('search')) {
-            $searchTerm = $request->search;
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%")
-                    ->orWhere('description', 'like', "%{$searchTerm}%")
-                    ->orWhere('location', 'like', "%{$searchTerm}%");
-            });
-        }
-
-        // Sort options
-        $sortBy = $request->get('sort', 'start_date');
-        switch ($sortBy) {
-            case 'title':
-                $query->orderBy('title');
-                break;
-            case 'type':
-                $query->orderBy('type')->orderBy('start_date');
-                break;
-            case 'location':
-                $query->orderBy('location')->orderBy('start_date');
-                break;
-            case 'featured':
-                $query->orderBy('is_featured', 'desc')->orderBy('start_date');
-                break;
-            default:
-                $query->orderBy('start_date');
-        }
-
-        $events = $query->paginate(12)->withQueryString();
-
-        // Get featured events for sidebar
-        $featuredEvents = Event::published()
-            ->public()
-            ->featured()
-            ->upcoming()
-            ->take(3)
-            ->get();
-
-        // Get event types for filter
-        $eventTypes = Event::published()
-            ->public()
-            ->select('type')
-            ->distinct()
-            ->pluck('type')
-            ->sort();
-
-        // Get locations for filter
-        $locations = Event::published()
-            ->public()
-            ->select('location')
-            ->distinct()
-            ->pluck('location')
-            ->sort();
-
-        return view('public.events.index', compact('events', 'featuredEvents', 'eventTypes', 'locations'));
+        return view('public.events.index', app(ListPublicEventsAction::class)->execute($request->all()));
     }
 
     public function show(Event $event)

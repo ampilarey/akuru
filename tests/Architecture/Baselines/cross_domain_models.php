@@ -2,7 +2,7 @@
 
 // PHASE_0_CHECKLIST §0.5 rule 1: cross-domain Models imports.
 // Baseline may only shrink when violations are fixed — never grow.
-// Baseline count: 62
+// Baseline count: 61
 
 return [
     'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php',
@@ -63,7 +63,6 @@ return [
     'app/Domains/Website/Http/Controllers/PublicSite/AdmissionController.php',
     'app/Domains/Website/Http/Controllers/PublicSite/ContactController.php',
     'app/Domains/Website/Http/Controllers/PublicSite/CourseController.php',
-    'app/Domains/Website/Http/Controllers/PublicSite/HomeController.php',
     'app/Domains/Website/Http/Controllers/PublicSite/SearchController.php',
     'app/Domains/Website/Models/ContactInquiry.php',
     'app/Domains/Website/Models/Post.php',

@@ -4983,6 +4983,41 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wl. NEXT_WORK_PLAN H6b: the website's long controller methods (2026-12-03)
+
+Recounted first: 10 Website entries in `long_controller_methods.php`. **All
+ten are off the list**, with no behaviour change:
+- The public listings' filter-and-sort queries moved to Actions:
+  `Website\Actions\ListPublicEventsAction`, `ListPublicGalleriesAction`
+  (index and search), `ListPublicPostsAction`, and — since Courses owns the
+  data — `Courses\Actions\ListPublicCoursesAction` (the listing, the
+  categories, a course page's three sidebars, the home page's courses and
+  the open-or-upcoming count). A small `Website\Support\ListingInput`
+  reads filters exactly as `Request::filled()` and `get()` do.
+- The home page's data is `Website\Actions\ComposeHomepageAction`, asking
+  Courses for courses and People (`CountTeachersAction::everEmployed()`, the
+  same `Teacher::count()`) for teachers.
+- The prayer-times page's resolution moved to its own domain:
+  `PrayerTimes\Actions\ResolvePublicPrayerTimesAction`.
+- The two office CSV exports were long only from listing columns:
+  `App\Support\Csv::download()` writes the header and rows through the same
+  escaping `put()`.
+Baselines: `long_controller_methods` 27 → 17; `cross_domain_models` 62 → 61
+and `cross_domain_non_contract` 124 → 122 (the home page and course pages
+no longer name Courses' models).
+
+**Found, not changed:** `PublicSite\GalleryController::search` is routed
+nowhere (no `gallery/search` route); its view `public/gallery/search` is
+reached by nothing. Kept, moved like the rest; recorded for a later tidy.
+
+**How "no change" was checked:** 38 public pages — the home page in two
+languages, the course, event, gallery and news listings under every sort and
+several filters and pages, the prayer-times page and its JSON — rendered
+before and after: **identical** apart from a render-time timestamp. A new
+`ListingExportsPinnedTest` (2) pins both exports' headers and cells, passing
+before and after. Architecture suite and full suite green; `pint --test`
+clean. No screen changed.
+
 ## 5wk. NEXT_WORK_PLAN H6a: the course registration's long controller methods (2026-12-03)
 
 Recounted first: `long_controller_methods.php` held 10 Admissions entries,
