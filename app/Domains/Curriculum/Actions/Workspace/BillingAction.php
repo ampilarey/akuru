@@ -41,17 +41,50 @@ class BillingAction
         return ! $this->applies($scope) || $this->activeCourse($scope, $courseId) !== null;
     }
 
-    /** Assistant tokens left, or null for no limit. */
+    /**
+     * Assistant tokens left, or null for no limit.
+     *
+     * Each paid grant is its own allowance: a course-year's lasts its year,
+     * a top-up's does not expire. Use is drawn, call by call, from what was
+     * held at that moment — the allowance that ends soonest first — so a
+     * renewed year starts whole, and use beyond what was held is not
+     * carried forward as a debt.
+     */
     public function tokensLeft(CurriculumScope $scope): ?int
     {
         if (! $this->applies($scope)) {
             return null;
         }
-        $granted = (int) CurriculumEntitlement::query()->where('workspace_id', $scope->workspaceId)->where('status', 'paid')
-            ->where(fn ($q) => $q->where('kind', 'topup')->orWhere('ends_on', '>=', now()->toDateString()))->sum('tokens');
-        $used = (int) CurriculumAssistantRun::query()->where('workspace_id', $scope->workspaceId)->selectRaw('coalesce(sum(input_tokens + output_tokens), 0) as used')->value('used');
+        $grants = CurriculumEntitlement::query()->where('workspace_id', $scope->workspaceId)->where('status', 'paid')->where('tokens', '>', 0)
+            ->get(['paid_at', 'created_at', 'ends_on', 'tokens'])
+            ->map(fn (CurriculumEntitlement $e) => [
+                'from' => ($e->paid_at ?? $e->created_at)->format('Y-m-d H:i:s'),
+                'to' => $e->ends_on === null ? '9999-12-31 23:59:59' : $e->ends_on->format('Y-m-d').' 23:59:59',
+                'left' => (int) $e->tokens,
+            ])->sortBy('to')->values()->all();
+        if ($grants === []) {
+            return 0;
+        }
+        $runs = CurriculumAssistantRun::query()->where('workspace_id', $scope->workspaceId)
+            ->whereRaw('coalesce(input_tokens, 0) + coalesce(output_tokens, 0) > 0')->orderBy('created_at')->orderBy('id')
+            ->selectRaw('created_at, coalesce(input_tokens, 0) + coalesce(output_tokens, 0) as used')->toBase()->get();
+        foreach ($runs as $run) {
+            $at = (string) $run->created_at;
+            $used = (int) $run->used;
+            foreach ($grants as $i => $g) {
+                if ($used <= 0) {
+                    break;
+                }
+                if ($g['from'] <= $at && $at <= $g['to'] && $g['left'] > 0) {
+                    $take = min($g['left'], $used);
+                    $grants[$i]['left'] -= $take;
+                    $used -= $take;
+                }
+            }
+        }
+        $now = now()->format('Y-m-d H:i:s');
 
-        return max(0, $granted - $used);
+        return (int) array_sum(array_map(fn (array $g) => $g['from'] <= $now && $now <= $g['to'] ? $g['left'] : 0, $grants));
     }
 
     /** @return array<string, mixed> the usage page */
@@ -106,6 +139,11 @@ class BillingAction
     {
         if ($wallet) {
             DB::transaction(function () use ($scope, $kind, $courseId, $price, $tokens): void {
+                // One purchase at a time for a workspace: two presses must not pay for the same course twice.
+                CurriculumWorkspace::query()->whereKey($scope->workspaceId)->lockForUpdate()->first();
+                if ($kind === 'course_year' && $this->activeCourse($scope, (int) $courseId) !== null) {
+                    throw ValidationException::withMessages(['course' => __('curriculum.billing_already_paid')]);
+                }
                 $entitlement = $this->open($scope, $kind, $courseId, $price, $tokens, 'wallet');
                 app(DebitWalletAction::class)->execute($scope->userId, $price, 'purchase', (int) $entitlement->id, 'Curriculum: '.$kind);
                 app(GrantEntitlementAction::class)->execute($entitlement);

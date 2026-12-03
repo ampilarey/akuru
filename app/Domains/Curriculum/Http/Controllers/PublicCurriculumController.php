@@ -36,7 +36,7 @@ class PublicCurriculumController extends Controller
     public function start(Request $request): RedirectResponse
     {
         $data = $request->validate(['name' => ['required', 'string', 'min:3', 'max:160'], 'own' => ['accepted']]);
-        app(SignUpWorkspaceAction::class)->execute((int) $request->user()->id, (string) $request->user()->email, $data['name']);
+        app(SignUpWorkspaceAction::class)->execute((int) $request->user()->id, $data['name']);
 
         return redirect('/curriculum')->with('success', __('curriculum.signup_done'));
     }

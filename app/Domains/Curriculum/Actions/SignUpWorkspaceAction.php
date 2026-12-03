@@ -16,7 +16,7 @@ class SignUpWorkspaceAction
 {
     public const MAX_OWNED = 3;
 
-    public function execute(int $userId, string $email, string $name): CurriculumWorkspace
+    public function execute(int $userId, string $name): CurriculumWorkspace
     {
         if (! Billing::signupOn()) {
             throw ValidationException::withMessages(['name' => __('curriculum.signup_closed')]);
@@ -24,9 +24,7 @@ class SignUpWorkspaceAction
         if (CurriculumWorkspace::query()->where('owner_user_id', $userId)->count() >= self::MAX_OWNED) {
             throw ValidationException::withMessages(['name' => __('curriculum.signup_too_many', ['max' => self::MAX_OWNED])]);
         }
-        $workspace = app(CurriculumOfficeAction::class)->create($name, $email, $userId);
-        $workspace->update(['settings' => array_merge((array) ($workspace->settings ?? []), ['billing' => 'paying'])]);
 
-        return $workspace;
+        return app(CurriculumOfficeAction::class)->createFor($name, $userId, $userId, ['billing' => 'paying']);
     }
 }

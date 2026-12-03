@@ -58,10 +58,14 @@ class AssistAction
             throw ValidationException::withMessages(['run' => __('curriculum.assist_nothing_to_accept')]);
         }
         $records = app(SubjectRecordsAction::class);
+        // An emptied suggestion is not an acceptance: it would wipe the field, or every outcome with what covers it.
+        $texts = array_values(array_filter(array_map(fn ($t) => trim((string) $t), (array) $value), fn ($t) => $t !== ''));
+        if ($texts === []) {
+            throw ValidationException::withMessages(['run' => __('curriculum.assist_nothing_to_accept')]);
+        }
         if (AssistPrompts::FIELDS[$field] === 'text') {
-            $records->update($scope, $subjectId, [$field => trim((string) $value)]);
+            $records->update($scope, $subjectId, [$field => trim((string) (is_array($value) ? $texts[0] : $value))]);
         } else {
-            $texts = array_values(array_filter(array_map(fn ($t) => trim((string) $t), (array) $value)));
             $existing = CurriculumOutcome::query()->where('workspace_id', $scope->workspaceId)->where('subject_id', $subjectId)->orderBy('position')->orderBy('id')->get();
             // An improvement keeps each outcome's id and domains, so what covers it survives.
             $items = array_map(fn ($text, $i) => isset($existing[$i]) ? ['id' => $existing[$i]->id, 'text' => $text, 'domains' => array_values((array) ($existing[$i]->domains ?? []))] : ['text' => $text, 'domains' => []], $texts, array_keys($texts));

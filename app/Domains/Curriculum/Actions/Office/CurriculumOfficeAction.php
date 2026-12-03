@@ -49,17 +49,24 @@ class CurriculumOfficeAction
             throw ValidationException::withMessages(['owner' => __('curriculum.error_no_account')]);
         }
 
-        return DB::transaction(function () use ($name, $owner, $actorId) {
+        return $this->createFor($name, (int) $owner->id, $actorId);
+    }
+
+    /** Open a workspace owned by this account (sign-up names the signed-in person, who may have no email address). */
+    public function createFor(string $name, int $ownerId, int $actorId, array $settings = []): CurriculumWorkspace
+    {
+        return DB::transaction(function () use ($name, $ownerId, $actorId, $settings) {
             $workspace = CurriculumWorkspace::query()->create([
                 'name' => trim($name),
                 'slug' => $this->slug($name),
-                'owner_user_id' => (int) $owner->id,
+                'owner_user_id' => $ownerId,
                 'status' => WorkspaceStatus::Active->value,
+                'settings' => $settings === [] ? null : $settings,
                 'created_by' => $actorId,
             ]);
             CurriculumMember::query()->create([
                 'workspace_id' => $workspace->id,
-                'user_id' => (int) $owner->id,
+                'user_id' => $ownerId,
                 'role' => MemberRole::Owner->value,
                 'added_by' => $actorId,
             ]);

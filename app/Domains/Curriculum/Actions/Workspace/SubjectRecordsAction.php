@@ -20,6 +20,7 @@ use App\Domains\Curriculum\Support\WorkspaceLimits;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -294,10 +295,13 @@ class SubjectRecordsAction
         $this->mayEdit($scope);
         $subject = $this->subject($scope, $subjectId);
         $courseId = (int) $subject->course_id;
+        // Its document rows go with it (the database removes them); so must the files they point to.
+        $files = DB::table('curriculum_documents')->where('workspace_id', $scope->workspaceId)->where('subject_id', $subject->id)->pluck('path')->all();
         DB::transaction(function () use ($scope, $subject) {
             $this->placement($scope, $subject)?->delete();
             $subject->delete();
         });
+        Storage::disk(DocumentsAction::DISK)->delete($files);
 
         return $courseId;
     }

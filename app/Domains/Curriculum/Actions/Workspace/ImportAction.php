@@ -7,6 +7,7 @@ use App\Domains\Curriculum\DTOs\CurriculumScope;
 use App\Domains\Curriculum\Models\CurriculumAssistantRun;
 use App\Domains\Curriculum\Models\CurriculumCourse;
 use App\Domains\Curriculum\Models\CurriculumImport;
+use App\Domains\Curriculum\Models\CurriculumWeek;
 use App\Domains\Curriculum\Support\ImportSchema;
 use App\Domains\Curriculum\Support\OutlineText;
 use App\Domains\Curriculum\Support\SubjectDomains;
@@ -42,7 +43,8 @@ class ImportAction
         }
         $ids = [];
         foreach ($files as $file) {
-            $mime = $file->getClientOriginalExtension() === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+            // The file's own content says what it is (the request already allowed only Word and PDF), not the name it was given.
+            $mime = $file->getMimeType() === 'application/pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
             $path = $file->storeAs('curriculum/'.$scope->workspaceId.'/imports', Str::uuid().'.'.($mime === 'application/pdf' ? 'pdf' : 'docx'), self::DISK);
             $import = CurriculumImport::query()->create([
                 'workspace_id' => $scope->workspaceId, 'course_id' => $courseId, 'path' => $path,
@@ -89,20 +91,20 @@ class ImportAction
         if (blank($fields['name'] ?? null)) {
             throw ValidationException::withMessages(['subject.name' => __('curriculum.import_name_needed')]);
         }
-        $credits = $this->number($fields['credits'] ?? null) ?? 15;
+        $credits = $this->number($fields['credits'] ?? null, 1000) ?? 15;
         $records = app(SubjectRecordsAction::class);
 
         $subjectId = DB::transaction(function () use ($scope, $import, $accepted, $fields, $credits, $records): int {
             $subject = $records->create($scope, (int) $import->course_id, [
-                'name' => $fields['name'], 'code' => $fields['code'] ?? null, 'credits' => (int) $credits,
-                'semester' => $this->number($fields['semester'] ?? null) ?? ($accepted['semester'] ?? null), 'kind' => 'core',
+                'name' => $this->clip($fields['name'], 200), 'code' => $this->clip($fields['code'] ?? null, 20), 'credits' => (int) $credits,
+                'semester' => $this->number($fields['semester'] ?? null, 12) ?? ($accepted['semester'] ?? null), 'kind' => 'core',
             ]);
             $details = array_filter([
-                'name_alt' => $fields['name_alt'] ?? null, 'synopsis' => $fields['synopsis'] ?? null,
+                'name_alt' => $this->clip($fields['name_alt'] ?? null, 200), 'synopsis' => $fields['synopsis'] ?? null,
                 'lecturer_requirement' => $fields['lecturer_requirement'] ?? null,
-                'learning_hours' => $this->number($fields['learning_hours'] ?? null),
-                'contact_hours' => $this->number($fields['contact_hours'] ?? null),
-                'year' => $this->number($fields['year'] ?? null),
+                'learning_hours' => $this->number($fields['learning_hours'] ?? null, 60000),
+                'contact_hours' => $this->number($fields['contact_hours'] ?? null, 60000),
+                'year' => $this->number($fields['year'] ?? null, 20),
             ], fn ($v) => $v !== null && $v !== '');
             if ($details !== []) {
                 $records->update($scope, (int) $subject->id, $details);
@@ -114,23 +116,25 @@ class ImportAction
             if ($outcomes !== []) {
                 $records->saveOutcomes($scope, (int) $subject->id, $outcomes);
             }
+            // An old outline may count an exam week or a longer semester: only the weeks this subject has are filled.
+            $has = CurriculumWeek::query()->where('workspace_id', $scope->workspaceId)->where('subject_id', $subject->id)->pluck('number')->map(fn ($n) => (int) $n)->all();
             foreach ((array) ($accepted['weeks'] ?? []) as $w) {
                 $number = (int) ($w['number'] ?? 0);
-                if ($number < 1) {
+                if (! in_array($number, $has, true)) {
                     continue;
                 }
                 $records->saveWeek($scope, (int) $subject->id, $number, [
-                    'topic' => $w['topic'] ?? null, 'pedagogy' => $w['pedagogy'] ?? null,
-                    'credits' => $this->number($w['credits'] ?? null), 'learning_hours' => $this->number($w['learning_hours'] ?? null), 'contact_hours' => $this->number($w['contact_hours'] ?? null),
+                    'topic' => $this->clip($w['topic'] ?? null, 5000), 'pedagogy' => $this->clip($w['pedagogy'] ?? null, 200),
+                    'credits' => $this->number($w['credits'] ?? null, 999.9), 'learning_hours' => $this->number($w['learning_hours'] ?? null, 9999.9), 'contact_hours' => $this->number($w['contact_hours'] ?? null, 9999.9),
                     'subtopics' => array_values(array_filter(array_map('trim', (array) ($w['subtopics'] ?? [])))),
                     'objectives' => array_values(array_filter(array_map('trim', (array) ($w['objectives'] ?? [])))),
-                    'readings' => array_values(array_filter(array_map(fn ($r) => ['text' => trim((string) ($r['text'] ?? '')), 'pages' => trim((string) ($r['pages'] ?? ''))], (array) ($w['readings'] ?? [])), fn ($r) => $r['text'] !== '')),
+                    'readings' => array_values(array_filter(array_map(fn ($r) => ['text' => trim((string) ($r['text'] ?? '')), 'pages' => (string) $this->clip($r['pages'] ?? '', 40)], (array) ($w['readings'] ?? [])), fn ($r) => $r['text'] !== '')),
                     'outcome_ids' => [],
                 ]);
             }
             $tasks = array_values(array_filter(array_map(fn ($a) => [
-                'task' => trim((string) ($a['task'] ?? '')), 'type' => $a['type'] ?? null, 'length' => $a['length'] ?? null,
-                'weight' => $this->number($a['weight'] ?? null), 'due' => $a['due'] ?? null,
+                'task' => (string) $this->clip($a['task'] ?? '', 200), 'type' => $this->clip($a['type'] ?? null, 40), 'length' => $this->clip($a['length'] ?? null, 80),
+                'weight' => $this->number($a['weight'] ?? null, 100), 'due' => $this->clip($a['due'] ?? null, 80),
                 'aided' => in_array($a['aided'] ?? null, ['aided', 'unaided', 'either'], true) ? $a['aided'] : null,
                 'details' => $a['details'] ?? null, 'outcome_ids' => [],
             ], (array) ($accepted['assessments'] ?? [])), fn ($a) => $a['task'] !== ''));
@@ -139,8 +143,8 @@ class ImportAction
             }
             $texts = array_values(array_filter(array_map(fn ($t) => [
                 'kind' => ($t['kind'] ?? 'core') === 'supplementary' ? 'supplementary' : 'core',
-                'author' => $t['author'] ?? null, 'title' => trim((string) ($t['title'] ?? '')),
-                'year' => $this->number($t['year'] ?? null), 'publisher' => $t['publisher'] ?? null,
+                'author' => $this->clip($t['author'] ?? null, 200), 'title' => (string) $this->clip($t['title'] ?? '', 300),
+                'year' => $this->number($t['year'] ?? null, 9999), 'publisher' => $this->clip($t['publisher'] ?? null, 200),
             ], (array) ($accepted['texts'] ?? [])), fn ($t) => $t['title'] !== ''));
             if ($texts !== []) {
                 $records->saveTexts($scope, (int) $subject->id, $texts);
@@ -212,16 +216,25 @@ class ImportAction
         return ['id' => (int) $i->id, 'name' => (string) $i->original_name, 'mime' => (string) $i->mime, 'status' => (string) $i->status, 'error' => $i->error, 'subject_id' => $i->subject_id, 'created_at' => $i->created_at?->format('Y-m-d H:i') ?? ''];
     }
 
-    private function number(mixed $value): ?float
+    /** The number in a value ("15 credits" is 15), or null; one beyond what its column holds is not a number the form can keep. */
+    private function number(mixed $value, float $max = PHP_FLOAT_MAX): ?float
     {
-        if ($value === null || $value === '') {
+        if ($value === null || $value === '' || is_array($value)) {
             return null;
         }
-        if (is_numeric($value)) {
-            return (float) $value;
+        $number = is_numeric($value) ? (float) $value : (preg_match('/\d+(?:\.\d+)?/', (string) $value, $m) ? (float) $m[0] : null);
+
+        return $number === null || $number < 0 || $number > $max ? null : $number;
+    }
+
+    /** A proposed value cut to what its column holds: an old outline's long line must not stop the whole import. */
+    private function clip(mixed $value, int $length): ?string
+    {
+        if ($value === null || is_array($value)) {
+            return null;
         }
 
-        return preg_match('/\d+(?:\.\d+)?/', (string) $value, $m) ? (float) $m[0] : null;
+        return mb_substr(trim((string) $value), 0, $length);
     }
 
     private function import(CurriculumScope $scope, int $importId): CurriculumImport
