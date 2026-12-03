@@ -23,10 +23,12 @@ final class HtmlWriter
             }
             $body .= '</section>';
         }
+        // A fixed element prints on every page in Chrome: the preview's mark cannot be cut off with a page.
+        $mark = $tree->preview ? '<div class="preview-mark" aria-hidden="true">'.$this->e(Preview::MARK).'</div>' : '';
         $footer = $tree->footer !== null ? '<p class="footer" dir="auto">'.$this->runs(new Run($tree->footer)).'</p>' : '';
 
         return '<!DOCTYPE html><html lang="'.$this->e($tree->lang).'"><head><meta charset="utf-8"><title>'.$this->e($tree->title).'</title>'
-            .'<style>'.$fontCss.self::CSS.'</style></head><body>'.$body.$footer.'</body></html>';
+            .'<style>'.$fontCss.self::CSS.'</style></head><body>'.$mark.$body.$footer.'</body></html>';
     }
 
     private const CSS = <<<'CSS'
@@ -53,6 +55,7 @@ td { border: 0.75pt solid #000; padding: 2pt 4pt; vertical-align: middle; overfl
 td p { margin: 0; }
 .pagebreak { break-after: page; }
 .footer { margin-top: 12pt; font-size: 11pt; }
+.preview-mark { position: fixed; top: 45%; left: 0; right: 0; text-align: center; transform: rotate(-30deg); font: bold 34pt sans-serif; color: rgba(200, 0, 0, 0.18); pointer-events: none; z-index: 10; }
 CSS;
 
     private function block(object $block): string

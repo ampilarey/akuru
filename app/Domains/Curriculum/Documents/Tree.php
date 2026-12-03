@@ -15,5 +15,7 @@ final class Tree
         public readonly array $sections,
         public readonly string $lang = 'en',
         public readonly ?string $footer = null,
+        /** A preview (S10): the PDF writer marks every page. */
+        public readonly bool $preview = false,
     ) {}
 }

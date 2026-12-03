@@ -4983,6 +4983,21 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wa. NEXT_WORK_PLAN C1: the PREVIEW mark on every page of a preview PDF (2026-12-03)
+
+Reproduced first: a three-page preview PDF carried the mark only at its head
+and in its closing line, so a middle page printed alone passed as final.
+`Tree` gains a `preview` flag, set by `Preview::stamp`; `HtmlWriter` then
+adds a fixed-position, rotated, light-red *PREVIEW — not for submission*
+that Chrome prints on every page. Final documents carry none. A preview is
+always a PDF (§5vw), so Word needs no mark.
+
+**Tests:** `CurriculumBillingTest` (+1): the mark's element and its fixed
+position are in a preview's HTML and absent from a final document's; the
+stamped preview printed through the fake converter carries it. Checked with
+Chrome on a three-page sample: the mark on pages 1, 2 and 3. Full suite
+green; `pint --test` clean. No screen changed.
+
 ## 5vz. What is left to build: audited, and planned (2026-12-03)
 
 The owner asked for a plan of everything left, for one session to build and
