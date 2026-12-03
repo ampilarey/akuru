@@ -4983,6 +4983,24 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wh. NEXT_WORK_PLAN H3: the SMS relay's outbound calls behind a service (2026-12-03)
+
+Recounted first: `sdk_calls_outside_wrappers.php` held 2. `TestBmlCommand`
+stays (probing BML is its job). `Notifications\SmsApiController` called
+`Http::` itself for the relay API (`/api/v2/health`, `/api/v2/sms/send`).
+**Changed from the plan:** the plan said to send through
+`SmsGatewayService`, but that service reshapes the upstream's reply, while
+the relay's published contract is to hand the reply back as it came. So the
+two calls moved, unchanged, into a new `Notifications\Services\SmsUpstreamRelay`
+instead. Baseline **2 → 1**. No behaviour change.
+
+**Tests:** a new `SmsRelayApiTest` (3) pinned the API first and passes
+before and after: a send reaches the upstream with its key and fields and
+returns its reply exactly; an upstream refusal is a 422 with its message and
+code (or the body and `UPSTREAM_FAILED`); 503 without an upstream; 401 for
+a wrong key; health ok, or degraded with 503. Full suite green; `pint
+--test` clean.
+
 ## 5wg. NEXT_WORK_PLAN H2: no controller uses the DB facade (2026-12-03)
 
 Recounted first: `controllers_using_db_facade.php` held 2. Both moved,
