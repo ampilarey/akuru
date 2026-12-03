@@ -2,7 +2,7 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
-use App\Domains\Courses\Models\Course;
+use App\Domains\Courses\Actions\ListPublicCoursesAction;
 use App\Domains\Library\Actions\ListLibraryItemsAction;
 use App\Domains\Website\Enums\PostType;
 use App\Domains\Website\Models\Event;
@@ -35,14 +35,7 @@ class SearchController extends Controller
 
     private function courses(string $q): Collection
     {
-        return Course::whereIn('status', ['open', 'upcoming'])
-            ->where(fn ($query) => $query->where('title', 'like', "%{$q}%")
-                ->orWhere('short_desc', 'like', "%{$q}%")
-                ->orWhere('body', 'like', "%{$q}%"))
-            ->with('category')
-            ->orderBy('sort_order')
-            ->take(10)
-            ->get();
+        return app(ListPublicCoursesAction::class)->search($q);
     }
 
     /** R2: articles and research live in the Digital Library; posts here are news. */

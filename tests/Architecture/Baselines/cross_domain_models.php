@@ -59,12 +59,16 @@ return [
     'app/Domains/Settings/Models/School.php',
     'app/Domains/Settings/Models/UserActivity.php',
     'app/Domains/Settings/Services/AnalyticsService.php',
+    // NEXT_WORK_PLAN H7c — what Website still names, and why it stays:
+    // - Admin\PublicSite\CourseController is the office's create, edit,
+    //   publish, delete and restore for Courses' own model, by route binding.
+    //   Taking the import away means moving the controller into Courses — a
+    //   relocation, not a replaced import.
+    // - PublicSite\CourseController binds `{course}` by type on three routes
+    //   (by slug); a lookup would run after the route's middleware.
+    // - ContactInquiry and Post: their author/handler relations to `User`.
     'app/Domains/Website/Http/Controllers/Admin/PublicSite/CourseController.php',
-    'app/Domains/Website/Http/Controllers/PublicSite/AboutController.php',
-    'app/Domains/Website/Http/Controllers/PublicSite/AdmissionController.php',
-    'app/Domains/Website/Http/Controllers/PublicSite/ContactController.php',
     'app/Domains/Website/Http/Controllers/PublicSite/CourseController.php',
-    'app/Domains/Website/Http/Controllers/PublicSite/SearchController.php',
     'app/Domains/Website/Models/ContactInquiry.php',
     'app/Domains/Website/Models/Post.php',
 ];

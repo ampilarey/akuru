@@ -4983,6 +4983,41 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wq. NEXT_WORK_PLAN H7c: what the website names of other domains (2026-12-03)
+
+Recounted first: 8 Website files in `cross_domain_models.php` (one fewer
+than the plan's 9 — H6b already took the home page off), 12 references in
+`cross_domain_non_contract.php`. **Four files and seven references are
+gone**; no behaviour change:
+- **About:** its numbers and instructors come from Courses
+  (`ListPublicCoursesAction::countListed()`, `::countEnrollments()`) and a
+  new `HR\Actions\ListActiveInstructorsAction` — the same counts, floors
+  and order.
+- **Admissions (both forms) and search:** their courses come from
+  `ListPublicCoursesAction` (`forApplication()`, `findBySlugOrId()`,
+  `find()`, `search()`), the same queries moved.
+- **Admissions and contact:** telling the administrators is a new
+  `Notifications\Actions\NotifyAdminsAction`, which finds them through
+  Identity (`ListUsersWithRoleAction::users('admin')`) — the same "only if
+  there are any" send. The two controllers no longer reach into Identity's
+  model by its full name either.
+- **What stays, with the reason beside it in the baseline:** the office's
+  course screens (`Admin\PublicSite\CourseController`) edit Courses' own
+  model by route binding, create, delete and restore; taking the import away
+  means moving the controller into Courses. The public course page binds
+  `{course}` by slug on three routes. `ContactInquiry` and `Post` keep their
+  `User` relations.
+Baselines: `cross_domain_models` 51 → 47; `cross_domain_non_contract`
+103 → 96.
+
+**How "no change" was checked:** the full suite ran on the old and new code
+with every response from the nine changed routes captured (About, both
+admission forms and their saves, the thanks page, contact, search): **28
+responses** — status, redirect, session (with the count of notifications
+sent) and page — are identical apart from the render timestamp, CSRF tokens
+and the ids rows happened to get in a parallel run. Architecture suite and
+full suite green; `pint --test` clean. No screen changed.
+
 ## 5wp. NEXT_WORK_PLAN H7b: what Hifz names of other domains (2026-12-03)
 
 Recounted first: 16 Hifz files in `cross_domain_models.php` (4 controllers,

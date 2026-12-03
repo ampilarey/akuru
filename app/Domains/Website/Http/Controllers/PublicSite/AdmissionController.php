@@ -3,28 +3,22 @@
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
 use App\Domains\Admissions\Actions\SubmitAdmissionApplicationAction;
-use App\Domains\Courses\Models\Course;
-use App\Domains\Notifications\Notifications\NewAdmissionApplication;
+use App\Domains\Courses\Actions\ListPublicCoursesAction;
+use App\Domains\Notifications\Actions\NotifyAdminsAction;
 use App\Domains\People\Actions\ListCustomFieldsAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 
 class AdmissionController extends Controller
 {
     public function create(Request $request)
     {
         // Include both open and upcoming courses (both accept applications)
-        $courses = Course::whereIn('status', ['open', 'upcoming'])
-            ->with('category')
-            ->orderBy('title')
-            ->get();
+        $courses = app(ListPublicCoursesAction::class)->forApplication();
 
         $selectedCourse = null;
         if ($request->filled('course')) {
-            $selectedCourse = Course::where('slug', $request->course)
-                ->orWhere('id', $request->course)
-                ->first();
+            $selectedCourse = app(ListPublicCoursesAction::class)->findBySlugOrId($request->course);
 
             // Ensure selected course is in the list when coming from course page (e.g. if status changed)
             if ($selectedCourse && $courses->doesntContain('id', $selectedCourse->id)) {
@@ -63,15 +57,12 @@ class AdmissionController extends Controller
         );
 
         // Notify administrators
-        $adminUsers = \App\Domains\Identity\Models\User::role('admin')->get();
-        if ($adminUsers->count() > 0) {
-            Notification::send($adminUsers, new NewAdmissionApplication($application));
-        }
+        app(NotifyAdminsAction::class)->ofAdmissionApplication($application);
 
         // If a course was selected and it's open, redirect straight to the enrollment checkout
         // so both the Apply and Enroll flows converge at the same OTP → details → payment step.
         if (! empty($validated['course_id'])) {
-            $course = Course::find($validated['course_id']);
+            $course = app(ListPublicCoursesAction::class)->find($validated['course_id']);
             if ($course && $course->status === 'open' && ! $course->isFull()) {
                 return redirect()
                     ->route('courses.checkout.show', $course)
@@ -85,16 +76,11 @@ class AdmissionController extends Controller
 
     public function applyPage(Request $request)
     {
-        $courses = Course::whereIn('status', ['open', 'upcoming'])
-            ->with('category')
-            ->orderBy('title')
-            ->get();
+        $courses = app(ListPublicCoursesAction::class)->forApplication();
 
         $selectedCourse = null;
         if ($request->filled('course')) {
-            $selectedCourse = Course::where('slug', $request->course)
-                ->orWhere('id', $request->course)
-                ->first();
+            $selectedCourse = app(ListPublicCoursesAction::class)->findBySlugOrId($request->course);
         }
 
         return view('public.admissions.apply', compact('courses', 'selectedCourse') + [

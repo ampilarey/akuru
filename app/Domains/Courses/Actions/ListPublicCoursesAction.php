@@ -4,6 +4,7 @@ namespace App\Domains\Courses\Actions;
 
 use App\Domains\Courses\Models\Course;
 use App\Domains\Courses\Models\CourseCategory;
+use App\Domains\Courses\Models\CourseEnrollment;
 
 /**
  * The public website's course listing and a course page's sidebars (moved
@@ -121,5 +122,55 @@ class ListPublicCoursesAction
     public function countOpenOrUpcoming(): int
     {
         return Course::whereIn('status', ['open', 'upcoming'])->count();
+    }
+
+    /**
+     * Courses open to applications — open and upcoming, with their category,
+     * by title (the admission forms; NEXT_WORK_PLAN H7c).
+     */
+    public function forApplication(): \Illuminate\Support\Collection
+    {
+        return Course::whereIn('status', ['open', 'upcoming'])
+            ->with('category')
+            ->orderBy('title')
+            ->get();
+    }
+
+    /** A course named by its slug or its id, whatever its status. */
+    public function findBySlugOrId(mixed $value): ?Course
+    {
+        return Course::where('slug', $value)
+            ->orWhere('id', $value)
+            ->first();
+    }
+
+    public function find(mixed $id): ?Course
+    {
+        return Course::find($id);
+    }
+
+    /** The site search's courses: open or upcoming, matching the words. */
+    public function search(string $q): \Illuminate\Support\Collection
+    {
+        return Course::whereIn('status', ['open', 'upcoming'])
+            ->where(fn ($query) => $query->where('title', 'like', "%{$q}%")
+                ->orWhere('short_desc', 'like', "%{$q}%")
+                ->orWhere('body', 'like', "%{$q}%"))
+            ->with('category')
+            ->orderBy('sort_order')
+            ->take(10)
+            ->get();
+    }
+
+    /** How many courses are past draft, for the About page's numbers. */
+    public function countListed(): int
+    {
+        return Course::where('status', '!=', 'draft')->count();
+    }
+
+    /** How many enrolments there have ever been, for the About page's numbers. */
+    public function countEnrollments(): int
+    {
+        return CourseEnrollment::count();
     }
 }
