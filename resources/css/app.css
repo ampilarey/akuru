@@ -276,11 +276,7 @@ html[lang="dv"] body,
   bottom: calc(3.5rem + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
 }
-@media (max-width: 639.98px) {
-  .has-shell-tabs {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-  }
-}
+/* `.has-shell-tabs`' room for the tab bar is now classes on <main> (AppShell: `pb-[…] sm:pb-6`), phone first (NEXT_WORK_PLAN H4). */
 
 /*
  * Phone-first tables (STATUS §5js). Below `sm` a `.table-stack` table becomes

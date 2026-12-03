@@ -10,10 +10,6 @@
 // files (2026-10-20; the home page rewritten phone-first, STATUS §5tc).
 
 return [
-    'resources/css/app.css' => 3,
-    'resources/views/components/public/footer.blade.php' => 1,
-    'resources/views/components/public/nav.blade.php' => 2,
-    'resources/views/public/layouts/public.blade.php' => 2,
-    'resources/views/public/partials/prayer-banner-assets.blade.php' => 3,
-    'resources/views/public/shop/_theme.blade.php' => 1,
+    'resources/css/app.css' => 2,
+    'resources/views/public/layouts/public.blade.php' => 1,
 ];

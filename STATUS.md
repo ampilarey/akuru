@@ -4983,6 +4983,39 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wi. NEXT_WORK_PLAN H4: desktop-first CSS, 12 rules down to 3 (2026-12-03)
+
+Recounted first: `desktop_first_media_queries.php` held **12 rules in six
+files**, not the plan's six in three. Nine are now phone first, with the
+same computed result:
+- the public footer's folded groups (one rule) and the header's menu height
+  and compact-control exemption (two rules): every value lives in the same
+  stylesheet, so the phone values became the base and `min-width` restores
+  the desk's;
+- the shell's room for its tab bar (`.has-shell-tabs`) is now classes on
+  `<main>`: `pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-6`;
+- the public layout's phone-only `.container` padding repeated Tailwind's
+  own 1rem container padding at every width: removed;
+- the prayer pill's tap exemption, short island name and countdown (three
+  rules), and a storefront section's phone order (one rule).
+
+**Three stay, on purpose:** `.table-stack` and the tap-target block in
+`app.css`, and the public layout's tap-target block. Each overrides Tailwind
+utilities on phones only (a table cell's own padding, a control's `text-sm`).
+A `min-width` rewrite would have to restate every table's and control's desk
+values: Tailwind v3 compiles its layers away, so there is no `revert-layer`
+to fall back to. Baseline: app.css 3 → 2, public layout 2 → 1, four files
+removed; **12 → 3**.
+
+**How "no change" was checked:** the computed styles of every touched
+element (footer groups, summaries, chevrons, lists, the menu, the header
+controls, the container, the prayer pill's parts) were recorded at 380, 390,
+500, 600 and 1280 px under /en and /dv before and after: **0 differences**
+(one hover colour caught mid-transition in a single run aside). The shell's
+`<main>` measures 80 px at its foot on a phone with the tab bar and 24 px on
+a desk, as before. Walks: `phone-first.mjs` **130/130**, `phone-targets.mjs`
+5/5. Architecture suite and full suite green; `pint --test` clean.
+
 ## 5wh. NEXT_WORK_PLAN H3: the SMS relay's outbound calls behind a service (2026-12-03)
 
 Recounted first: `sdk_calls_outside_wrappers.php` held 2. `TestBmlCommand`

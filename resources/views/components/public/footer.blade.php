@@ -125,21 +125,21 @@
   .footer-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
   @media (min-width: 768px) { .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; } }
   @media (min-width: 1024px) { .footer-grid { grid-template-columns: 1.7fr repeat(5, minmax(0, 1fr)); } }
-  .footer-group summary { list-style: none; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #C9A227; margin-bottom: 1rem; }
+  /* Phone first: each group folds behind its name, so the footer is a short list; a desk opens them as columns. */
+  .footer-group { border-bottom: 1px solid rgba(255,255,255,.12); }
+  .footer-group summary { list-style: none; display: flex; align-items: center; justify-content: space-between; font-weight: 700; cursor: pointer; margin: 0; min-height: 3rem; font-size: .9rem; letter-spacing: .04em; text-transform: none; color: #fff; }
   .footer-group summary::-webkit-details-marker { display: none; }
-  .footer-group ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+  .footer-group ul { list-style: none; padding: 0 0 1rem; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
   .footer-group a { color: rgba(255,255,255,.72); font-size: .875rem; text-decoration: none; }
   .footer-group a:hover { color: #fff; }
-  .footer-chevron { display: none; }
-  /* A phone folds each group behind its name, so the footer is a short list. */
-  @media (max-width: 767px) {
-    .footer-group { border-bottom: 1px solid rgba(255,255,255,.12); }
-    .footer-group summary { cursor: pointer; margin: 0; min-height: 3rem; font-size: .9rem; letter-spacing: .04em; text-transform: none; color: #fff; }
-    .footer-chevron { display: block; transition: transform .2s; }
-    .footer-group[open] .footer-chevron { transform: rotate(180deg); }
-    .footer-group ul { padding: 0 0 1rem; }
+  .footer-chevron { display: block; transition: transform .2s; }
+  .footer-group[open] .footer-chevron { transform: rotate(180deg); }
+  @media (min-width: 768px) {
+    .footer-group { border-bottom: 0 solid #e5e7eb; }
+    .footer-group summary { pointer-events: none; cursor: auto; margin: 0 0 1rem; min-height: auto; font-size: .75rem; letter-spacing: 0.1em; text-transform: uppercase; color: #C9A227; }
+    .footer-group ul { padding: 0; }
+    .footer-chevron { display: none; transition: all 0s ease 0s; }
   }
-  @media (min-width: 768px) { .footer-group summary { pointer-events: none; } }
 </style>
 <script>
   // Open on a desk, folded on a phone; the page is served open so the links

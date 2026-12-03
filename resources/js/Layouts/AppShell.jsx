@@ -417,7 +417,7 @@ export default function AppShell({ title, children }) {
                     </>
                 )}
             </header>
-            <main id="main" className={`mx-auto max-w-6xl px-4 py-6 sm:px-6 ${showTabs ? 'has-shell-tabs' : ''}`}>
+            <main id="main" className={`mx-auto max-w-6xl px-4 py-6 sm:px-6 ${showTabs ? 'has-shell-tabs pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-6' : ''}`}>
                 <h1 className="mb-4 text-xl font-semibold text-gray-900">{title}</h1>
                 {/* The one place a flash is printed (STATUS §5mu): pages do not print it again. */}
                 {flash?.success && (
