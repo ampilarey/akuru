@@ -4983,6 +4983,18 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vz. What is left to build: audited, and planned (2026-12-03)
+
+The owner asked for a plan of everything left, for one session to build and
+another to verify. Every plan and list in `docs/` was read against `main`
+first. **The feature backlog is empty**: blogs, name tags, print products,
+commerce parity, sign-in, research, the Bookstore, lending, phone-first and
+the three languages are all built, and KNOWN_ISSUES 1–42 are fixed or
+closed. `docs/NEXT_WORK_PLAN.md` holds what is really left: five Curriculum
+follow-ups (C1–C5), debt slices that shrink the architecture baselines
+(H1–H7), what waits on the owner (G1–G7), and the verifier's checks. Docs
+only; no code changed.
+
 ## 5vy. Akuru Curriculum D6, corrected to the guideline's own numbering (2026-12-03)
 
 S11 built D6 from the plan's summary of MQA's guideline, with its own
