@@ -23,10 +23,10 @@ export default function Institution({ groups = [], sections = {}, can_edit: canE
                 <FormErrors errors={form.errors} />
                 {groups.map((keys, i) => (
                     <fieldset key={i} className="grid gap-4 rounded-lg border bg-white p-4" data-testid={`institution-group-${i + 1}`}>
-                        <legend className="px-1 text-base font-semibold">{`A${i + 1}. ${t[`mqa_a_group_${i + 1}`]}`}</legend>
-                        {keys.map((k) => (
+                        <legend className="px-1 text-base font-semibold">{`${i + 1}. ${t[`mqa_a_group_${i + 1}`]}`}</legend>
+                        {keys.map(({ key: k, number }) => (
                             <label key={k} className="block text-sm">
-                                <span className="mb-1 block font-medium">{t[`mqa_a_${k}`]}</span>
+                                <span className="mb-1 block font-medium"><bdi dir="ltr">{number}</bdi> {t[`mqa_a_${k}`]}</span>
                                 <textarea className="form-input w-full" rows={4} dir="auto" value={form.data.sections[k]} disabled={!canEdit} maxLength={8000}
                                     onChange={(e) => form.setData('sections', { ...form.data.sections, [k]: e.target.value })} data-testid={`institution-${k}`} />
                             </label>

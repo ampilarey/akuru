@@ -126,7 +126,8 @@ class DocumentsAction
         $type = $course->qualification_type;
         $mqa = app(MqaAction::class);
 
-        return MqaProgramme::build($scope->workspaceName, $mqa->institution($scope), $course->attributesToArray(), $type ? (string) __('curriculum.qtype_'.$type, [], 'en') : '', $mqa->programme($scope, $courseId), $presented['objectives'], $subjects);
+        return MqaProgramme::build($scope->workspaceName, $mqa->institution($scope), $course->attributesToArray(), $type ? (string) __('curriculum.qtype_'.$type, [], 'en') : '', $mqa->programme($scope, $courseId), $presented['objectives'], $subjects,
+            DB::table('curriculum_clauses')->where('workspace_id', $scope->workspaceId)->where('course_id', $course->id)->pluck('text', 'key')->all(), $this->level($course));
     }
 
     /**

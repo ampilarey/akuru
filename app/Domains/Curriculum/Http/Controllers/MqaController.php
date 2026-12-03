@@ -19,7 +19,8 @@ class MqaController extends CurriculumController
         abort_unless(app(MqaAction::class)->on($scope), 404);
 
         return Inertia::render('Curriculum/Institution', [
-            'groups' => array_map(fn ($items) => array_keys($items), array_values(MqaFields::INSTITUTION)),
+            // Each group's sections with the guideline's numbers, which the document prints too.
+            'groups' => array_map(fn ($items) => array_map(fn ($key, $item) => ['key' => $key, 'number' => $item[0]], array_keys($items), $items), array_values(MqaFields::INSTITUTION)),
             'sections' => app(MqaAction::class)->institution($scope),
             'can_edit' => $scope->canEdit(),
             't' => Phrases::once('curriculum'),

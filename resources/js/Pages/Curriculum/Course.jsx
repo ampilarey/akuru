@@ -254,7 +254,7 @@ function CourseChecks({ checks, t, setTab }) {
 }
 
 /** S11: Part B of MQA's programme document — the fields the course record does not hold. Part A is the workspace's Institution page. */
-const MQA_FIELDS = ['entry_language', 'outcomes', 'development', 'medium', 'elearning'];
+const MQA_FIELDS = ['entry_language', 'standing_verification', 'standing_max_credits', 'outcomes', 'development', 'medium', 'elearning', 'elearning_quality', 'elearning_proof', 'outcomes_overlap'];
 
 function MqaProgramme({ course, mqa, t, canEdit, setTab }) {
     const form = useForm({ fields: { ...mqa.fields } });
@@ -271,8 +271,8 @@ function MqaProgramme({ course, mqa, t, canEdit, setTab }) {
                 <FormErrors errors={form.errors} />
                 {MQA_FIELDS.map((k) => (
                     <label key={k} className="block text-sm">
-                        <span className="mb-1 block font-medium">{t[`mqa_b_${k}`]}</span>
-                        {k === 'medium' ? (
+                        <span className="mb-1 block font-medium"><bdi dir="ltr">{mqa.numbers?.[k]}</bdi> {t[`mqa_b_${k}`]}</span>
+                        {k === 'medium' || k === 'standing_max_credits' ? (
                             <input className="form-input min-h-[2.75rem] w-full" dir="auto" value={form.data.fields[k]} disabled={!canEdit} maxLength={8000} onChange={(e) => form.setData('fields', { ...form.data.fields, [k]: e.target.value })} data-testid={`mqa-b-${k}`} />
                         ) : (
                             <textarea className="form-input w-full" rows={4} dir="auto" value={form.data.fields[k]} disabled={!canEdit} maxLength={8000} onChange={(e) => form.setData('fields', { ...form.data.fields, [k]: e.target.value })} data-testid={`mqa-b-${k}`} />

@@ -7,7 +7,7 @@
  * a course: the course has no MQA tab. On Limits the MQA layout goes on; a
  * link to Part A appears. Part A starts on the first screen in four groups;
  * two sections are typed and saved, and the count says so. The course's MQA
- * tab says sixteen sections are still empty, links to Part A, and saves
+ * tab says eighteen sections are still empty, links to Part A, and saves
  * Part B's medium of instruction. The Documents tab offers the MQA
  * programme document (stopped by the course's checks, like D3). Every page
  * reads right to left, starts on the first screen, controls are
@@ -90,7 +90,7 @@ try {
         await firstScreen(page.locator('[data-phone-main][data-testid="institution"]')) && await page.locator('fieldset[data-testid^="institution-group-"]').count() === 4
         && await page.evaluate(() => document.documentElement.dir) === 'rtl' && await sideways(page) <= 1);
     await page.fill('[data-testid="institution-introduction"]', 'އަކުރު އިންސްޓިޓިއުޓަކީ ޤުރުއާނާއި ޢަރަބި ކިޔަވައިދޭ މުއައްސަސާއެކެވެ.');
-    await page.fill('[data-testid="institution-refund"]', 'ފީ އަނބުރާ ދެވެނީ ކިޔެވުން ފެށުމުގެ ކުރިން.');
+    await page.fill('[data-testid="institution-withdrawal"]', 'ފީ އަނބުރާ ދެވެނީ ކިޔެވުން ފެށުމުގެ ކުރިން.');
     await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && /\/institution$/.test(new URL(r.url()).pathname)), page.locator('[data-testid="institution-save"]').click()]);
     await settle(page);
     check('/dv saving Part A counts the two typed sections', (await page.locator('[data-testid="institution-count"]').innerText()).startsWith('2 /'));
@@ -99,8 +99,8 @@ try {
 
     // Part B on the course.
     await page.goto(`${courseUrl}?tab=mqa`, { waitUntil: 'networkidle' });
-    check('/dv the course\'s MQA tab starts on the first screen and says sixteen Part A sections are empty',
-        await firstScreen(page.locator('[data-phone-main][data-testid="course-page-mqa"]')) && await page.locator('[data-testid="mqa-part-a"]').getAttribute('data-missing') === '16' && await sideways(page) <= 1);
+    check('/dv the course\'s MQA tab starts on the first screen and says eighteen Part A sections are empty',
+        await firstScreen(page.locator('[data-phone-main][data-testid="course-page-mqa"]')) && await page.locator('[data-testid="mqa-part-a"]').getAttribute('data-missing') === '18' && await sideways(page) <= 1);
     await page.fill('[data-testid="mqa-b-medium"]', 'ދިވެހި އަދި ޢަރަބި');
     await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && /\/mqa$/.test(new URL(r.url()).pathname)), page.locator('[data-testid="mqa-b-save"]').click()]);
     await settle(page);
