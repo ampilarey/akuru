@@ -14,7 +14,7 @@ class DocumentController extends CurriculumController
     public function storeSubject(Request $request, int $subject): RedirectResponse
     {
         $scope = $this->authorizeCurriculum($request, 'edit');
-        $data = $request->validate(['type' => ['nullable', 'in:D1,D2'], 'format' => ['required', 'in:docx,pdf']]);
+        $data = $request->validate(['type' => ['nullable', 'in:D1,D2,D4'], 'format' => ['required', 'in:docx,pdf']]);
         app(DocumentsAction::class)->makeSubject($scope, $subject, DocumentType::from($data['type'] ?? 'D1'), $data['format']);
 
         return back()->with('success', __('curriculum.document_made'));

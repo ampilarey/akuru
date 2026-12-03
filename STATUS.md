@@ -4983,6 +4983,41 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vx. Akuru Curriculum D4: the module outline in MQA's layout (2026-12-03)
+
+The owner: "make the MQA format based on the MQA website". So D4 is built
+from the published guideline, not a sample: *Guidelines for Programme
+Accreditation* (Guideline No. 2022/G-39), chapter 2, section 11, read from
+mqa.gov.mv the same day.
+- **D4** prints the guideline's own eleven headings, 11.1 to 11.11, in
+  order, from the same subject record as D1: name and short description;
+  code; credits, learning hours and contact hours (with the contact share
+  beside what the guideline expects for the level); delivery modality, why
+  it suits the outcomes, and the delivery sites; lecturers' minimum
+  qualification; pre-requisites; co-requisites; outcomes and why the
+  teaching method suits them; the curricula content in the guideline's
+  example table (#, Week, Topics, Pedagogy, Credits, Learning Hours, Contact
+  Hours, Total) with any practical part; assessment, grading criteria (the
+  course's pass rule) and how it relates to the outcomes; reference
+  materials.
+- Word and PDF from the subject's Documents tab, **only while the workspace
+  has the MQA layout on** (Limits). Gated by the subject's checks like D1;
+  a PDF preview for an unpaid paying workspace (§5vw).
+- It says *module* throughout, the guideline's word.
+- **Found while reading the guideline:** its numbering (Part A 1–4, Part B
+  5–11) and some section names differ from what D6 prints, which S11 built
+  from the plan's summary of it. D6 is corrected in the next slice, where
+  its section 11 will also carry these outlines.
+
+**Tests:** `CurriculumMqaOutlineTest` (3): off without the layout; the
+eleven headings and the table's columns in order, every section filled from
+the record including Thaana, totals 15 / 150 / 60 and 100%, the PDF from
+the same tree, the download name; stopped by an error; three languages.
+**Walk:** `curriculum-documents.mjs`, at 390 px under /dv, **12/12**: no
+module outline offered with the layout off; on, it is offered, made, and
+downloads as a real Word file; thumb-sized; nothing sideways.
+**Owner:** a synthetic sample was sent as Word and PDF to look at.
+
 ## 5vw. Akuru Curriculum: a preview is a PDF only (2026-12-03)
 
 The owner's decision on the question §5vv left open. For a paying workspace

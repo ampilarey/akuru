@@ -60,7 +60,7 @@ All are generated as **Word (`.docx`) and PDF**, never typed.
 | D1 | Subject outline, CoC layout | subject | Specified in §5. |
 | D2 | Subject approval form | subject | Specified in §6. |
 | D3 | Course document (*Course Approval Form for New and Revised Courses*), with its annex for a revised course | course | Specified in §7. This is the document that goes on to MQA. |
-| D4 | Subject outline, MQA layout | subject | **Provisional** (§8). Wait for the owner's sample. |
+| D4 | Module outline, MQA layout | subject | **Built 2026-12-03 (STATUS §5vx)** from the published guideline (§8), at the owner's word; no sample. Only while the workspace has the MQA layout on. |
 | D6 | MQA's Programme Accreditation document for an institution outside MNU: Part A (the institution) and Part B (the programme) | course | Built in S11 from the published sequence (`CURRICULUM_PLAN.md` §3a): A1–A4, then B1 admission, B2 advanced standing, B3 description, B4 e-learning readiness, B5 the outcomes-to-descriptors grid, B6 the summary table, B7 the module list. Only while the workspace has the MQA layout on. Its module outlines are D4, which still waits. |
 | D5 | English reading copy of a subject's Arabic or Dhivehi sections | subject | A plain document: each section's heading, then the translation, marked "Translation". Needs the assistant (S9). |
 
@@ -223,14 +223,22 @@ understanding*; *Practice: Applied knowledge and understanding*; *Generic
 cognitive skills*; *Communication, ICT and numeracy skills*; *Autonomy,
 accountability and working with others*.
 
-## 8. D4 — the subject outline, MQA layout (provisional)
+## 8. D4 — the module outline, MQA layout
 
-**Do not build until the owner sends a sample**, or says to go without
-one. What is known is MQA's published description: eleven sections.
+**Built 2026-12-03 from the published guideline, at the owner's word**
+("make the MQA format based on the MQA website"): *Guidelines for Programme
+Accreditation*, Guideline No. 2022/G-39, chapter 2, section 11, read from
+mqa.gov.mv. The document prints the guideline's own eleven headings, 11.1 to
+11.11, and its example table for 11.9 (#, Week, Topics, Pedagogy, Credits,
+Learning Hours, Contact Hours, and a Total row). It says *module*, the
+guideline's word. 11.3 states the contact hours' share of learning hours
+beside the share the guideline expects for the level. 11.10's grading
+criteria are the course's pass rule. If the owner later sends a sample, the
+layout is adjusted to it.
 
 | MQA section | Printed from |
 |---|---|
-| 1 Name and short description | subject.name, synopsis |
+| 11.1 Module/ unit name: name and a short description | subject.name, name_alt, synopsis |
 | 2 Code | subject.code |
 | 3 Credits, learning hours, contact hours | subject fields; one credit is 10 learning hours |
 | 4 Delivery modality, why it suits the outcomes, each delivery site | delivery_modes + **mqa.delivery_rationale**, **mqa.delivery_sites** |
