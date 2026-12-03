@@ -16,14 +16,13 @@ use App\Domains\Admissions\Support\EnrollmentStatusLabel;
 use App\Domains\Admissions\Support\RegistrationPerson;
 use App\Domains\Courses\Actions\FindLiveEnrollmentAction;
 use App\Domains\Courses\Models\Course;
+use App\Domains\Finance\Actions\FindPaymentByReferenceAction;
 use App\Domains\Finance\Actions\FindWaitingEnrollmentPaymentAction;
 use App\Domains\Finance\Actions\RetryCoursePaymentAction;
-use App\Domains\Finance\Models\Payment;
 use App\Domains\Finance\Services\Payment\PaymentService;
 use App\Domains\Identity\Actions\ClaimAccountWithPasswordAction;
 use App\Domains\Identity\Actions\CreateRegisteredAccountAction;
 use App\Domains\Identity\Actions\FindUserContactAction;
-use App\Domains\Identity\Models\UserContact;
 use App\Domains\Identity\Services\AccountResolverService;
 use App\Domains\Identity\Services\ContactNormalizer;
 use App\Domains\Identity\Services\OtpService;
@@ -249,7 +248,7 @@ class CourseRegistrationController extends PublicRegistrationController
             return redirect()->route('public.courses.index')->with('error', __('register.error_session_restart'));
         }
 
-        $contact = UserContact::find(session('pending_contact_id'));
+        $contact = app(FindUserContactAction::class)->byId(session('pending_contact_id'));
         if (! $contact) {
             return redirect()->route('public.courses.index')->with('error', __('register.error_session'));
         }
@@ -759,7 +758,7 @@ class CourseRegistrationController extends PublicRegistrationController
             return redirect()->route('public.courses.index')
                 ->with('error', __('register.error_session_restart'));
         }
-        $contact = \App\Domains\Identity\Models\UserContact::find($contactId);
+        $contact = app(FindUserContactAction::class)->byId($contactId);
         if (! $contact) {
             return redirect()->route('public.courses.index')
                 ->with('error', __('register.error_contact_missing'));
@@ -977,7 +976,7 @@ class CourseRegistrationController extends PublicRegistrationController
         $paymentIdForStatus = null;
         $showProceedToPayment = false;
         if ($paymentRef) {
-            $payment = \App\Domains\Finance\Models\Payment::where('merchant_reference', $paymentRef)->first();
+            $payment = app(FindPaymentByReferenceAction::class)->execute((string) $paymentRef);
             if ($payment) {
                 $paymentIdForStatus = $payment->id;
                 $showProceedToPayment = ! in_array($payment->status ?? '', ['confirmed', 'paid'], true);
@@ -1069,7 +1068,7 @@ class CourseRegistrationController extends PublicRegistrationController
         ]);
         session()->forget('otp_verified_user_id');
 
-        $contact = UserContact::find($flow->contact_id);
+        $contact = app(FindUserContactAction::class)->byId($flow->contact_id);
         if ($contact) {
             try {
                 $this->otpService->send($contact, 'verify_contact');
@@ -1193,7 +1192,7 @@ class CourseRegistrationController extends PublicRegistrationController
     private function resendEnrollCode(): void
     {
         session()->forget('enroll_otp_sent');
-        $contact = \App\Domains\Identity\Models\UserContact::find((int) session('enroll_otp_contact_id'));
+        $contact = app(FindUserContactAction::class)->byId((int) session('enroll_otp_contact_id'));
         if ($contact === null) {
             return;
         }

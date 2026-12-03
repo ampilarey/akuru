@@ -4983,6 +4983,35 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5ws. NEXT_WORK_PLAN H7e: what Admissions names of other domains (2026-12-03)
+
+Recounted first: 7 Admissions files in `cross_domain_models.php`, 22
+references in `cross_domain_non_contract.php`. **Two references are gone;
+every file stays, each with its reason written beside it in the baseline.**
+No behaviour change.
+- **`CourseRegistrationController` no longer names `UserContact` or
+  `Payment`.** Its four contact lookups go through Identity's
+  `FindUserContactAction::byId()` (H6a; the same `find`), and the thank-you
+  page's payment lookup through a new
+  `Finance\Actions\FindPaymentByReferenceAction` — the same query.
+- **Why the rest stays.** The three controllers bind `{course}` /
+  `{enrollment}` by type, and a lookup in the method would run after the
+  route's middleware. The registration and checkout controllers take
+  Finance's and Identity's services (BML, payments, OTP, contacts, account
+  resolution) by injection: those are the services' own interfaces, and an
+  action around each would be a new API. `AdmissionApplication` and
+  `RegistrationFlow` keep their relations. `EnrollmentService` and
+  `EnrollmentResult` write the course enrolment and the Finance payment in
+  one transaction and return both — the cross-domain write they exist for.
+  Moving any of this is rework, not a replaced import (the plan's "leave
+  the entry and write why").
+Baselines: `cross_domain_non_contract` 94 → 92; `cross_domain_models` stays
+45.
+
+**Checked:** the registration, checkout and enrolment tests pass unchanged;
+architecture suite and full suite green; `pint --test` clean. No screen
+changed.
+
 ## 5wr. NEXT_WORK_PLAN H7d: what Academics names of People (2026-12-03)
 
 Recounted first: 8 Academics files in `cross_domain_models.php`, 8

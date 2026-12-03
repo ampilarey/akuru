@@ -17,6 +17,19 @@ return [
     'app/Domains/Academics/Models/SubstitutionRequest.php',
     'app/Domains/Academics/Models/TeacherAbsence.php',
     'app/Domains/Academics/Models/Timetable.php',
+    // NEXT_WORK_PLAN H7e — what Admissions still names, and why it stays:
+    // - AdminEnrollmentController, CheckoutController and
+    //   CourseRegistrationController bind `{enrollment}` / `{course}` by type
+    //   on their routes; a lookup in the method would run after the route's
+    //   middleware. The registration and checkout controllers also take
+    //   Finance's and Identity's services (BML, payments, OTP, contacts,
+    //   account resolution) by injection — those are the services' own
+    //   interfaces, and wrapping each in an action would be a new API.
+    // - AdmissionApplication and RegistrationFlow: relations to `Course`,
+    //   `User`, `UserContact` and `Payment`.
+    // - EnrollmentService and EnrollmentResult: enrolment writes the course's
+    //   enrolment and the Finance payment together, in one transaction, and
+    //   returns both — the cross-domain write this service exists for.
     'app/Domains/Admissions/Http/Controllers/AdminEnrollmentController.php',
     'app/Domains/Admissions/Http/Controllers/CheckoutController.php',
     'app/Domains/Admissions/Http/Controllers/CourseRegistrationController.php',
