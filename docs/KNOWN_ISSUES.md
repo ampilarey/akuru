@@ -2734,3 +2734,22 @@ These were open at the status audit (`c21630a`) and in Round 1/2 ranked lists. R
 | Completion/performance reports missing | **#107** staff completions + portal performance CSV | `CourseCompletionReportTest`; browser: Unification representative course roster |
 
 Round 1 vs Round 2 “still on the list after Round 2” for SMS, seeder, landings, fill-grid, generate/year/class/invoices is **obsolete** for those items. Round 3 remaining ranked list (`docs/PILOT_REHEARSAL.md`) is the current teacher-blocking set, minus uniqueness-as-500 (fixed) plus the form-visibility/seeder-dupe nuance.
+
+### 43. A signed-in person can restart anyone's course payment by its reference — **open**
+
+**Severity:** low; found 2026-12-03 moving `CourseRegistrationController::retryPayment`
+into Finance's `RetryCoursePaymentAction` (NEXT_WORK_PLAN H6a, STATUS §5wk), not
+changed there (rule 1: H slices change no behaviour).
+
+`/courses/register/retry-payment?ref=<merchant reference>` finds the payment by
+its reference (or local id) and asks the bank to start it again for whoever is
+signed in. It does not check that the payment is theirs. Nothing is paid or
+granted on their behalf (access still waits for the webhook, rule 12), but a
+person who learns another's reference gets that payment's bank page and puts
+it in their own session as `pending_payment_ref`. The flow-uuid path is
+scoped to the user; the reference path is not.
+
+**Fix when taken:** pass the signed-in user's id to `RetryCoursePaymentAction`
+and find the payment only among theirs (`user_id`), as the flow path already
+does.
+

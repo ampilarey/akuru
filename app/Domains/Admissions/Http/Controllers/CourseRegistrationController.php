@@ -3,25 +3,34 @@
 namespace App\Domains\Admissions\Http\Controllers;
 
 use App\Domains\Admissions\Actions\AnnounceFreeEnrollmentsAction;
+use App\Domains\Admissions\Actions\BuildRegistrationPrefillAction;
 use App\Domains\Admissions\Actions\ConsumeRegistrationResumeLinkAction;
+use App\Domains\Admissions\Actions\EnrollFromRegistrationAction;
 use App\Domains\Admissions\Actions\IssueRegistrationResumeLinkAction;
 use App\Domains\Admissions\Actions\LearnerIdCardAction;
+use App\Domains\Admissions\Actions\RefuseDuplicateEnrollmentAction;
 use App\Domains\Admissions\Models\RegistrationFlow;
 use App\Domains\Admissions\Services\Enrollment\EnrollmentService;
+use App\Domains\Admissions\Support\EnrollmentDetailsValidator;
+use App\Domains\Admissions\Support\EnrollmentStatusLabel;
+use App\Domains\Admissions\Support\RegistrationPerson;
+use App\Domains\Courses\Actions\FindLiveEnrollmentAction;
 use App\Domains\Courses\Models\Course;
+use App\Domains\Finance\Actions\FindWaitingEnrollmentPaymentAction;
+use App\Domains\Finance\Actions\RetryCoursePaymentAction;
 use App\Domains\Finance\Models\Payment;
 use App\Domains\Finance\Services\Payment\PaymentService;
 use App\Domains\Identity\Actions\ClaimAccountWithPasswordAction;
+use App\Domains\Identity\Actions\CreateRegisteredAccountAction;
+use App\Domains\Identity\Actions\FindUserContactAction;
 use App\Domains\Identity\Models\UserContact;
 use App\Domains\Identity\Services\AccountResolverService;
 use App\Domains\Identity\Services\ContactNormalizer;
 use App\Domains\Identity\Services\OtpService;
-use App\Domains\People\Actions\RegisterCourseStudentAction;
 use App\Domains\Website\Actions\RecordFunnelEventAction;
 use App\Http\Requests\Registration\SetPasswordRequest;
 use App\Http\Requests\Registration\StartRegistrationRequest;
 use App\Http\Requests\Registration\VerifyOtpRequest;
-use App\Support\PersonName;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -75,6 +84,7 @@ class CourseRegistrationController extends PublicRegistrationController
     /** Password login at checkout — for returning users who know their password. */
     public function checkoutLogin(Request $request, Course $course): RedirectResponse
     {
+
         $this->ensureEnrollmentOpen($course);
         $request->validate([
             'login_contact' => ['required', 'string'],
@@ -90,26 +100,14 @@ class CourseRegistrationController extends PublicRegistrationController
         }
 
         $raw = trim($request->input('login_contact'));
-        $isEmail = str_contains($raw, '@');
-        $type = $isEmail ? 'email' : 'mobile';
-        $normalized = $this->normalizer->normalize($type, $raw);
-
-        // Find contact → user
-        $contact = \App\Domains\Identity\Models\UserContact::where('type', $type)
-            ->where('value', $normalized)
-            ->first();
-
-        $user = $contact?->user;
+        $type = str_contains($raw, '@') ? 'email' : 'mobile';
+        $user = app(FindUserContactAction::class)->byValue($type, $this->normalizer->normalize($type, $raw))?->user;
 
         // Generic error — never reveal whether account exists
-        $fail = fn () => back()
-            ->withInput($request->only('login_contact'))
-            ->withErrors(['login_contact' => __('register.error_wrong_login')]);
-
         if (! $user || ! $user->password || ! Hash::check($request->input('password'), $user->password)) {
             RateLimiter::hit($throttleKey, 15 * 60);
 
-            return $fail();
+            return back()->withInput($request->only('login_contact'))->withErrors(['login_contact' => __('register.error_wrong_login')]);
         }
 
         RateLimiter::clear($throttleKey);
@@ -117,11 +115,7 @@ class CourseRegistrationController extends PublicRegistrationController
         $this->signInProven($user);
 
         // Carry course into session for the continue form
-        session([
-            'pending_course_id' => $course->id,
-            'pending_selected_course_ids' => [$course->id],
-            'pending_term_id' => null,
-        ]);
+        session(['pending_course_id' => $course->id, 'pending_selected_course_ids' => [$course->id], 'pending_term_id' => null]);
 
         // Pre-select flow based on existing profile
         $flow = $user->student ? 'adult' : ($user->courseStudents()->exists() ? 'parent' : null);
@@ -151,6 +145,7 @@ class CourseRegistrationController extends PublicRegistrationController
 
     public function start(StartRegistrationRequest $request): RedirectResponse
     {
+
         $type = $request->input('contact_type');
         $value = $request->input('contact_value');
 
@@ -161,13 +156,10 @@ class CourseRegistrationController extends PublicRegistrationController
         // phone sign-in makes one) has none to log in with: the code box sends
         // it a code instead, as the phone sign-in does (slice SI1). The new
         // registration's form still goes back, as the contact is taken.
-        $existing = \App\Domains\Identity\Models\UserContact::where('type', $type)
-            ->where('value', $normalized)
-            ->whereNotNull('verified_at')
-            ->first();
+        $existing = app(FindUserContactAction::class)->byValue($type, $normalized, verifiedOnly: true);
 
         if ($existing && ($request->filled('first_name') || ! $existing->user?->force_password_change)) {
-            $course = \App\Domains\Courses\Models\Course::find($request->input('course_id'));
+            $course = Course::find($request->input('course_id'));
 
             return redirect()
                 ->route('courses.checkout.show', $course ?? abort(404))
@@ -177,65 +169,7 @@ class CourseRegistrationController extends PublicRegistrationController
 
         // ── NEW REGISTRATION path (form includes personal info + password) ──
         if ($request->filled('first_name')) {
-            $request->validate([
-                ...self::NAME_RULES,
-                'gender' => ['required', 'in:male,female'],
-                'dob' => ['required', 'date', 'before:today'],
-                'id_type' => ['required', 'in:national_id,passport'],
-                'national_id' => ['nullable', 'string', 'max:20'],
-                'passport' => ['nullable', 'string', 'max:20'],
-                'email' => ['nullable', 'email', 'max:255'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-            ]);
-
-            if ($request->id_type === 'national_id' && empty(trim((string) $request->national_id))) {
-                return back()->withErrors(['national_id' => __('register.error_id_card')])->withInput();
-            }
-            if ($request->id_type === 'passport' && empty(trim((string) $request->passport))) {
-                return back()->withErrors(['passport' => __('register.error_passport')])->withInput();
-            }
-
-            $flowType = $request->input('flow_type') ?: 'adult';
-            if ($flowType === 'adult' && \Carbon\Carbon::parse($request->dob)->age < 18) {
-                return back()->withInput()
-                    ->withErrors(['dob' => __('register.error_adult_or_parent')]);
-            }
-
-            $emailNorm = $request->filled('email') ? $this->normalizer->normalizeEmail($request->email) : null;
-
-            // Store full registration data in session — NO account created yet
-            session([
-                'reg_pending_data' => [
-                    'contact_type' => $type,
-                    'contact_value' => $normalized,
-                    'first_name' => trim($request->first_name),
-                    'middle_name' => trim((string) $request->middle_name),
-                    'last_name' => trim($request->last_name),
-                    'gender' => $request->gender,
-                    'dob' => $request->dob,
-                    'id_type' => $request->id_type,
-                    'national_id' => $request->id_type === 'national_id' ? strtoupper(trim($request->national_id ?? '')) : null,
-                    'passport' => $request->id_type === 'passport' ? strtoupper(trim($request->passport ?? '')) : null,
-                    'email' => $emailNorm,
-                    'password_hash' => Hash::make($request->password),
-                    'flow_type' => $flowType,
-                ],
-                'pending_course_id' => $request->input('course_id'),
-                'pending_selected_course_ids' => $request->input('course_id') ? [(int) $request->input('course_id')] : [],
-                'pending_term_id' => $request->input('term_id'),
-                'checkout_flow' => $flowType,
-            ]);
-
-            $startedCourseId = (int) $request->input('course_id');
-            if ($startedCourseId > 0) {
-                app(RecordFunnelEventAction::class)->execute($startedCourseId, 'registration_started');
-            }
-
-            // Send OTP via cache — no UserContact created yet
-            $this->otpService->sendForNewRegistration($type, $normalized);
-
-            return redirect()->route('courses.register.otp')
-                ->with('success', __($type === 'mobile' ? 'register.flash_code_sent_phone' : 'register.flash_code_sent_email'));
+            return $this->startNewRegistration($request, $type, $normalized);
         }
 
         // ── RETURNING USER / OTP LOGIN path ──
@@ -251,6 +185,48 @@ class CourseRegistrationController extends PublicRegistrationController
             'pending_term_id' => $request->input('term_id'),
             'checkout_flow' => $request->input('flow_type'),
         ]);
+
+        return redirect()->route('courses.register.otp')
+            ->with('success', __($type === 'mobile' ? 'register.flash_code_sent_phone' : 'register.flash_code_sent_email'));
+    }
+
+    /**
+     * A new person's registration: their details checked, held in the
+     * session with no account made yet, and a code sent to the contact
+     * (part of `start`, split out with NEXT_WORK_PLAN H6a; unchanged).
+     */
+    private function startNewRegistration(StartRegistrationRequest $request, string $type, string $normalized): RedirectResponse
+    {
+        $request->validate(RegistrationPerson::ACCOUNT_RULES);
+
+        if ($missing = RegistrationPerson::missingIdDocument($request->all())) {
+            return back()->withErrors($missing)->withInput();
+        }
+
+        $flowType = $request->input('flow_type') ?: 'adult';
+        if ($flowType === 'adult' && \Carbon\Carbon::parse($request->dob)->age < 18) {
+            return back()->withInput()
+                ->withErrors(['dob' => __('register.error_adult_or_parent')]);
+        }
+
+        $emailNorm = $request->filled('email') ? $this->normalizer->normalizeEmail($request->email) : null;
+
+        // Store full registration data in session — NO account created yet
+        session([
+            'reg_pending_data' => RegistrationPerson::pending($request->all(), $type, $normalized, $emailNorm, $flowType, Hash::make($request->password)),
+            'pending_course_id' => $request->input('course_id'),
+            'pending_selected_course_ids' => $request->input('course_id') ? [(int) $request->input('course_id')] : [],
+            'pending_term_id' => $request->input('term_id'),
+            'checkout_flow' => $flowType,
+        ]);
+
+        $startedCourseId = (int) $request->input('course_id');
+        if ($startedCourseId > 0) {
+            app(RecordFunnelEventAction::class)->execute($startedCourseId, 'registration_started');
+        }
+
+        // Send OTP via cache — no UserContact created yet
+        $this->otpService->sendForNewRegistration($type, $normalized);
 
         return redirect()->route('courses.register.otp')
             ->with('success', __($type === 'mobile' ? 'register.flash_code_sent_phone' : 'register.flash_code_sent_email'));
@@ -288,39 +264,14 @@ class CourseRegistrationController extends PublicRegistrationController
 
     public function verify(VerifyOtpRequest $request): RedirectResponse
     {
+
         $pendingReg = session('reg_pending_data');
 
         if ($pendingReg) {
             // ── New registration: verify cache OTP then create account ──
-            $type = $pendingReg['contact_type'];
-            $value = $pendingReg['contact_value'];
+            $this->otpService->verifyForNewRegistration($pendingReg['contact_type'], $pendingReg['contact_value'], $request->input('code'));
 
-            $this->otpService->verifyForNewRegistration($type, $value, $request->input('code'));
-
-            $user = \App\Domains\Identity\Models\User::create([
-                'name' => trim(preg_replace('/\s+/', ' ', $pendingReg['first_name'].' '.($pendingReg['middle_name'] ?? '').' '.$pendingReg['last_name'])),
-                'gender' => $pendingReg['gender'],
-                'date_of_birth' => $pendingReg['dob'],
-                'national_id' => $pendingReg['national_id'],
-                'passport' => $pendingReg['passport'],
-                'password' => $pendingReg['password_hash'],
-                'force_password_change' => false,
-            ]);
-
-            UserContact::create([
-                'user_id' => $user->id,
-                'type' => $type,
-                'value' => $value,
-                'is_primary' => true,
-                'verified_at' => now(),
-            ]);
-
-            if (! empty($pendingReg['email'])) {
-                \App\Domains\Identity\Models\UserContact::firstOrCreate(
-                    ['type' => 'email', 'value' => $pendingReg['email']],
-                    ['user_id' => $user->id, 'is_primary' => false, 'verified_at' => null]
-                );
-            }
+            $user = app(CreateRegisteredAccountAction::class)->execute($pendingReg);
 
             session()->forget('reg_pending_data');
             session(['checkout_flow' => $pendingReg['flow_type'] ?? 'adult']);
@@ -337,7 +288,7 @@ class CourseRegistrationController extends PublicRegistrationController
             return redirect()->route('public.courses.index')->with('error', __('register.error_session'));
         }
 
-        $contact = UserContact::findOrFail($contactId);
+        $contact = app(FindUserContactAction::class)->byIdOrFail($contactId);
         $this->otpService->verify($contact, 'verify_contact', $request->input('code'));
 
         $contact->update(['verified_at' => now()]);
@@ -393,6 +344,7 @@ class CourseRegistrationController extends PublicRegistrationController
 
     public function setPassword(SetPasswordRequest $request): RedirectResponse
     {
+
         $userId = session('pending_user_id');
         if (! $userId) {
             return redirect()->route('public.courses.index')->with('error', __('register.error_session'));
@@ -407,23 +359,10 @@ class CourseRegistrationController extends PublicRegistrationController
                 ->with('error', __('register.error_code_first'));
         }
 
-        $request->validate([
-            ...self::NAME_RULES,
-            'gender' => ['required', 'in:male,female'],
-            'dob' => ['required', 'date', 'before:today'],
-            'id_type' => ['required', 'in:national_id,passport'],
-            'national_id' => ['nullable', 'string', 'max:20'],
-            'passport' => ['nullable', 'string', 'max:20'],
-            'email' => ['nullable', 'email', 'max:255'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+        $request->validate(RegistrationPerson::ACCOUNT_RULES);
 
-        // Validate that the correct ID field is filled
-        if ($request->id_type === 'national_id' && empty(trim((string) $request->national_id))) {
-            return back()->withErrors(['national_id' => __('register.error_id_card')])->withInput();
-        }
-        if ($request->id_type === 'passport' && empty(trim((string) $request->passport))) {
-            return back()->withErrors(['passport' => __('register.error_passport')])->withInput();
+        if ($missing = RegistrationPerson::missingIdDocument($request->all())) {
+            return back()->withErrors($missing)->withInput();
         }
 
         // If a course is pending AND this is an adult self-enrollment, we already have
@@ -439,7 +378,7 @@ class CourseRegistrationController extends PublicRegistrationController
         // the code, so a refusal after it left the account made and signed in
         // behind a form whose next send could only go back to the code page:
         // a mistyped year of birth could not be corrected.
-        if ($selfEnrolling && ($refusal = $this->selfEnrolmentRefusal($request, $courseIds)) !== null) {
+        if ($selfEnrolling && ($refusal = app(RefuseDuplicateEnrollmentAction::class)->forSelfEnrolment($request->all(), $courseIds)) !== null) {
             return back()->withInput()->withErrors($refusal);
         }
 
@@ -455,35 +394,7 @@ class CourseRegistrationController extends PublicRegistrationController
         $this->notifyAdminNewRegistration($user);
 
         if ($selfEnrolling) {
-            $studentData = [
-                'first_name' => trim($request->first_name),
-                'middle_name' => trim((string) $request->middle_name),
-                'last_name' => trim($request->last_name),
-                'dob' => $request->dob,
-                'gender' => $request->gender,
-                'id_type' => $request->id_type,
-                'national_id' => $request->id_type === 'national_id' ? strtoupper(trim($request->national_id)) : null,
-                'passport' => $request->id_type === 'passport' ? strtoupper(trim($request->passport)) : null,
-            ];
-
-            session([
-                'enroll_pending_data' => $studentData,
-                'enroll_pending_flow' => 'adult',
-                'enroll_pending_course_ids' => $courseIds,
-                'enroll_pending_term_id' => session('pending_term_id'),
-                'enroll_pending_email' => $request->filled('email') ? $this->normalizer->normalizeEmail($request->email) : '',
-                'enroll_pending_student_mode' => 'new',
-            ]);
-
-            // Store contact for OTP — do NOT send yet; user reads T&C first then clicks "Send OTP"
-            $mobileContact = $user->contacts()->where('type', 'mobile')->whereNotNull('verified_at')->first();
-            if ($mobileContact) {
-                session(['enroll_otp_contact_id' => $mobileContact->id]);
-            }
-            session()->forget('enroll_otp_sent');
-
-            return redirect()->route('courses.register.enroll.otp')
-                ->with('success', __('register.flash_account_ready'));
+            return $this->stageSelfEnrolment($request, $user, $courseIds);
         }
 
         // Parent flow (or adult with no pending courses) → must fill in enrollment form
@@ -491,50 +402,33 @@ class CourseRegistrationController extends PublicRegistrationController
     }
 
     /**
-     * Why the password page may not go on to enrol this person themselves,
-     * keyed by the field it is about, or null (slice RG1b): under eighteen
-     * (enrollAdultSelf requires 18+, caught here before the code step), or an
-     * ID card or passport that is already another learner's — the same check
-     * as enroll()'s adult path.
+     * An adult who just claimed their account and is enrolling themselves:
+     * their details held for the enrolment, and on to the terms and the
+     * code (part of `setPassword`, split out with NEXT_WORK_PLAN H6a;
+     * unchanged).
      *
      * @param  list<int>  $courseIds
-     * @return array<string, string>|null
      */
-    private function selfEnrolmentRefusal(Request $request, array $courseIds): ?array
+    private function stageSelfEnrolment(SetPasswordRequest $request, object $user, array $courseIds): RedirectResponse
     {
-        if (\Carbon\Carbon::parse($request->dob)->age < 18) {
-            return ['dob' => __('register.error_adult_password')];
+        session([
+            'enroll_pending_data' => RegistrationPerson::studentData($request->all()),
+            'enroll_pending_flow' => 'adult',
+            'enroll_pending_course_ids' => $courseIds,
+            'enroll_pending_term_id' => session('pending_term_id'),
+            'enroll_pending_email' => $request->filled('email') ? $this->normalizer->normalizeEmail($request->email) : '',
+            'enroll_pending_student_mode' => 'new',
+        ]);
+
+        // Store contact for OTP — do NOT send yet; user reads T&C first then clicks "Send OTP"
+        $mobileContact = $user->contacts()->where('type', 'mobile')->whereNotNull('verified_at')->first();
+        if ($mobileContact) {
+            session(['enroll_otp_contact_id' => $mobileContact->id]);
         }
+        session()->forget('enroll_otp_sent');
 
-        $searchNid = $request->id_type === 'national_id' ? strtoupper(trim($request->national_id ?? '')) : null;
-        $searchPassport = $request->id_type === 'passport' ? strtoupper(trim($request->passport ?? '')) : null;
-        $candidate = app(RegisterCourseStudentAction::class)->findWithAccountByIdentity($searchNid, $searchPassport);
-        if ($candidate === null) {
-            return null;
-        }
-
-        $field = $searchNid ? 'national_id' : 'passport';
-        $idLabel = $this->idLabel($searchNid, $searchPassport);
-        $realName = PersonName::ofStudent($candidate);
-        $existingEnrollment = \App\Domains\Courses\Models\CourseEnrollment::where('unified_student_id', $candidate['id'])
-            ->whereIn('course_id', $courseIds)
-            ->where('status', '!=', 'rejected')
-            ->with('course')
-            ->first();
-        if ($existingEnrollment) {
-            $title = $existingEnrollment->course?->title
-                      ?? \App\Domains\Courses\Models\Course::whereIn('id', $courseIds)->first()?->title ?? __('register.this_course');
-
-            return [$field => __('register.error_id_enrolled', ['id' => $idLabel, 'name' => $realName, 'course' => $title, 'status' => $this->humanEnrollmentStatus($existingEnrollment)])];
-        }
-
-        return [$field => __('register.error_id_log_in', ['id' => $idLabel, 'name' => $realName])];
-    }
-
-    /** An ID card or passport named in a sentence, in the page's language (slice RG1b). */
-    private function idLabel(?string $nationalId, ?string $passport): string
-    {
-        return $nationalId ? __('register.id_card_label', ['number' => $nationalId]) : __('register.passport_label', ['number' => $passport]);
+        return redirect()->route('courses.register.enroll.otp')
+            ->with('success', __('register.flash_account_ready'));
     }
 
     protected function notifyAdminNewRegistration(\App\Domains\Identity\Models\User $user): void
@@ -563,6 +457,7 @@ class CourseRegistrationController extends PublicRegistrationController
 
     public function continueForm(Request $request): View|RedirectResponse
     {
+
         $user = $request->user() ?: $this->verifiedPendingUser();
         if (! $user) {
             return redirect()->route('public.courses.index')->with('error', __('register.error_session'));
@@ -590,42 +485,13 @@ class CourseRegistrationController extends PublicRegistrationController
             return redirect()->route('public.courses.index')->with('error', __('register.error_no_course'));
         }
 
-        // Pre-fill existing student profile for returning users (unified Student first)
-        $existingProfile = $user->student;
-        $children = $user->courseStudents()->orderBy('first_name')->get();
-
-        // Default flow: honour the choice made on checkout start, then fall back to profile
-        $checkoutFlow = session('checkout_flow');
-        $defaultFlow = $checkoutFlow
-            ?? ($existingProfile ? 'adult' : ($children->isNotEmpty() ? 'parent' : 'adult'));
-
-        // Pre-fill data from user profile (name, gender, DOB, ID) for new users
-        // A name with no profile yet splits Maldivian style: the first word,
-        // the last word, and whatever stands between (C17 slice R4).
-        $words = preg_split('/\s+/', trim((string) $user->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $nameParts = [$words[0] ?? '', count($words) > 2 ? implode(' ', array_slice($words, 1, -1)) : '', count($words) > 1 ? end($words) : ''];
-        $hasNationalId = ! empty($existingProfile?->national_id ?? $user->national_id);
-        $hasPassport = ! empty($existingProfile?->passport);
-        $prefill = [
-            'first_name' => $existingProfile?->first_name ?? $nameParts[0],
-            'middle_name' => $existingProfile ? (string) $existingProfile->middle_name : $nameParts[1],
-            'last_name' => $existingProfile?->last_name ?? $nameParts[2],
-            'dob' => $existingProfile?->dob?->format('Y-m-d') ?? $user->date_of_birth?->format('Y-m-d') ?? '',
-            'gender' => $existingProfile?->gender ?? $user->gender ?? '',
-            'national_id' => $existingProfile?->national_id ?? $user->national_id ?? '',
-            'passport' => $existingProfile?->passport ?? '',
-            'id_type' => $hasNationalId ? 'national_id' : ($hasPassport ? 'passport' : 'national_id'),
-        ];
-
         return view('courses.register-continue', [
             'user' => $user,
             'courses' => $courses,
             'courseIds' => $courseIds,
             'termId' => session('pending_term_id'),
-            'existingProfile' => $existingProfile,
-            'children' => $children,
-            'defaultFlow' => $defaultFlow,
-            'prefill' => $prefill,
+            // Pre-filled from the learner profile (unified Student first), the children, and the flow chosen at checkout.
+            ...app(BuildRegistrationPrefillAction::class)->execute($user, session('checkout_flow')),
             // Whether confirming here goes straight on, or one code is still asked (STATUS §5oc).
             'proven' => $this->contactRecentlyProven((int) $user->id),
         ]);
@@ -633,12 +499,10 @@ class CourseRegistrationController extends PublicRegistrationController
 
     public function enroll(Request $request): RedirectResponse
     {
-        $user = $request->user() ?: $this->verifiedPendingUser();
-        if (! $user) {
-            return redirect()->route('public.courses.index')->with('error', __('register.error_session_restart'));
-        }
-        if (! $user->hasVerifiedContact()) {
-            return redirect()->route('public.courses.index')->with('error', __('register.error_verify_first'));
+
+        $user = $this->registrant($request, 'register.error_session_restart');
+        if ($user instanceof RedirectResponse) {
+            return $user;
         }
         if (! $request->user()) {
             Auth::login($user);
@@ -655,6 +519,118 @@ class CourseRegistrationController extends PublicRegistrationController
             return back()->withInput()->withErrors(['terms_accepted' => __('register.error_terms')]);
         }
 
+        $chosen = $this->chosenCourses($request);
+        if ($chosen instanceof RedirectResponse) {
+            return $chosen;
+        }
+        [$courseIds, $termId] = $chosen;
+
+        // ── Validate student data fields FIRST ───────────────────────────────
+        $data = $this->enrollmentDetails($request, $flow);
+        if ($data instanceof RedirectResponse) {
+            return $data;
+        }
+
+        // ── ALL duplicate checks happen here, before OTP is ever sent ─────────
+        $refusal = app(RefuseDuplicateEnrollmentAction::class)->forEnrollment((int) $user->id, $user->student?->id, $flow, $request->input('student_mode'), $data, $courseIds);
+        if ($refusal !== null) {
+            return back()->withInput()->withErrors($refusal);
+        }
+
+        if ($stop = $this->waitingPayment($user, $courseIds) ?? $this->stashIdCard($request, $user, $flow, $data)) {
+            return $stop;
+        }
+
+        $this->stageEnrollment($request, $flow, $data, $courseIds, $termId);
+
+        if ($proven) {
+            return $this->processEnrollmentFromSession($user, viaCode: false);
+        }
+
+        return $this->awaitEnrollmentCode($user);
+    }
+
+    /**
+     * Guard: an un-confirmed payment already waiting for these courses
+     * (deferred enrolment) — no second payment record for the same user and
+     * courses; on to the last page, which says so. Part of `enroll`, split
+     * out with NEXT_WORK_PLAN H6a; unchanged.
+     *
+     * @param  list<int>  $courseIds
+     */
+    private function waitingPayment(object $user, array $courseIds): ?RedirectResponse
+    {
+        if (! $waiting = app(FindWaitingEnrollmentPaymentAction::class)->execute((int) $user->id, $courseIds)) {
+            return null;
+        }
+        session(['pending_payment_ref' => $waiting]);
+        $this->clearEnrollPendingSession();
+
+        return redirect()->route('courses.register.complete')->with('info', __('register.info_payment_waiting'));
+    }
+
+    /**
+     * COMMERCE_PARITY_PLAN P3: the learner's ID card, both sides (a child's
+     * own), kept for the enrolment; a bad file sends the form back, a
+     * missing one never holds the enrolment up. Part of `enroll`, split out
+     * with NEXT_WORK_PLAN H6a; unchanged.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function stashIdCard(Request $request, object $user, string $flow, array $data): ?RedirectResponse
+    {
+        $learnerId = $flow === 'adult' ? $user->student?->id : ($request->input('student_mode') === 'existing' ? (int) ($data['student_id'] ?? 0) : null);
+        $idErrors = app(LearnerIdCardAction::class)->stash((int) $user->id, $learnerId ?: null, $request->file('id_front'), $request->file('id_back'));
+
+        return $idErrors ? back()->withInput()->withErrors($idErrors) : null;
+    }
+
+    /**
+     * The person on the enrolment form: signed in, or the account the code
+     * just proved, with a verified contact; else back to the courses with
+     * why. The caller signs a proved account in (the session register names
+     * `enroll`). Part of `enroll`, split out with NEXT_WORK_PLAN
+     * H6a; unchanged.
+     */
+    private function registrant(Request $request, string $sessionError): object
+    {
+        $user = $request->user() ?: $this->verifiedPendingUser();
+        if (! $user) {
+            return redirect()->route('public.courses.index')->with('error', __($sessionError));
+        }
+        if (! $user->hasVerifiedContact()) {
+            return redirect()->route('public.courses.index')->with('error', __('register.error_verify_first'));
+        }
+
+        return $user;
+    }
+
+    /**
+     * Signed in a while ago: one code confirms it is still them. The code is
+     * not sent yet — they read the terms and press *Send* (part of `enroll`,
+     * NEXT_WORK_PLAN H6a; unchanged).
+     */
+    private function awaitEnrollmentCode(object $user): RedirectResponse
+    {
+        $mobileContact = $user->contacts()->where('type', 'mobile')->whereNotNull('verified_at')->first();
+        if ($mobileContact) {
+            session(['enroll_otp_contact_id' => $mobileContact->id]);
+        }
+        session()->forget('enroll_otp_sent');
+
+        return redirect()->route('courses.register.enroll.otp');
+    }
+
+    /**
+     * The courses and term the enrolment form names, checked: real courses,
+     * a real term, and enrolment still open in each — posted by hand or
+     * closed since the form opened, nothing is enrolled (slice RG1a). Part
+     * of `enroll`, split out with NEXT_WORK_PLAN H6a; unchanged.
+     *
+     * @return array{0: list<int>, 1: ?int}|RedirectResponse
+     */
+    private function chosenCourses(Request $request): array|RedirectResponse
+    {
         $courseValidator = Validator::make($request->all(), [
             'course_ids' => ['required', 'array', 'min:1'],
             'course_ids.*' => ['integer', 'exists:courses,id'],
@@ -664,129 +640,39 @@ class CourseRegistrationController extends PublicRegistrationController
             return back()->withErrors($courseValidator)->withInput();
         }
         $courseIds = $courseValidator->validated()['course_ids'];
-        // Enrolment closed (its status, or its deadline) since the form opened, or a course
-        // posted by hand: nothing is enrolled in it (slice RG1a).
-        $closedCourse = Course::query()->whereIn('id', $courseIds)->get()->first(fn (Course $course) => ! $course->is_enrollment_open);
-        if ($closedCourse !== null) {
-            return back()->withInput()->withErrors(['course_ids' => __('register.error_closed_named', ['course' => $closedCourse->title])]);
+        if (($closed = app(FindLiveEnrollmentAction::class)->firstClosedTitle($courseIds)) !== null) {
+            return back()->withInput()->withErrors(['course_ids' => __('register.error_closed_named', ['course' => $closed])]);
         }
         $termId = ($request->input('term_id') !== '' && $request->input('term_id') !== null)
             ? (int) $request->input('term_id') : null;
 
-        // ── Validate student data fields FIRST ───────────────────────────────
-        $data = $this->validateEnrollRequest($request, $flow);
-        if ($data instanceof RedirectResponse) {
-            return $data;
-        }
+        return [$courseIds, $termId];
+    }
 
-        // ── ALL duplicate checks happen here, before OTP is ever sent ─────────
+    /**
+     * The learner's details on the enrolment form, validated; a failure goes
+     * back to the form with what was typed (part of `enroll`, NEXT_WORK_PLAN
+     * H6a; the rules are EnrollmentDetailsValidator's).
+     *
+     * @return array<string, mixed>|RedirectResponse
+     */
+    private function enrollmentDetails(Request $request, string $flow): array|RedirectResponse
+    {
+        $validator = EnrollmentDetailsValidator::make($request->all(), $flow);
 
-        // Adult self-enrollment duplicate
-        if ($flow === 'adult') {
-            $ownStudentId = $user->student?->id;
-            if ($ownStudentId) {
-                $existing = \App\Domains\Courses\Models\CourseEnrollment::where('unified_student_id', $ownStudentId)
-                    ->whereIn('course_id', $courseIds)
-                    ->where('status', '!=', 'rejected')
-                    ->with('course')
-                    ->first();
-                if ($existing) {
-                    $title = $existing->course?->title
-                              ?? \App\Domains\Courses\Models\Course::whereIn('id', $courseIds)->first()?->title
-                              ?? __('register.this_course');
-                    $status = $this->humanEnrollmentStatus($existing);
+        return $validator->fails() ? back()->withErrors($validator)->withInput() : $validator->validated();
+    }
 
-                    return back()->withInput()
-                        ->withErrors(['course_ids' => __('register.error_already_enrolled', ['course' => $title, 'status' => $status])]);
-                }
-            }
-        }
-
-        // Parent enrolling existing child duplicate
-        if ($flow === 'parent' && $request->input('student_mode') === 'existing' && ! empty($data['student_id'])) {
-            $studentId = (int) $data['student_id'];
-            $existing = \App\Domains\Courses\Models\CourseEnrollment::where('unified_student_id', $studentId)
-                ->whereIn('course_id', $courseIds)
-                ->where('status', '!=', 'rejected')
-                ->with('course')
-                ->first();
-            if ($existing) {
-                $title = $existing->course?->title
-                               ?? \App\Domains\Courses\Models\Course::find($courseIds[0])?->title
-                               ?? __('register.this_course');
-                $status = $this->humanEnrollmentStatus($existing);
-                $known = app(RegisterCourseStudentAction::class)->forActor($user->id, $studentId);
-                $studentName = $known !== null ? PersonName::ofStudent($known) : __('register.this_learner');
-
-                return back()->withInput()
-                    ->withErrors(['student_id' => __('register.error_child_enrolled', ['name' => $studentName, 'course' => $title, 'status' => $status])]);
-            }
-        }
-
-        // Parent enrolling new child — match encrypted national_id / passport
-        if ($flow === 'parent' && $request->input('student_mode') === 'new') {
-            $searchNid = ($data['id_type'] ?? '') === 'national_id'
-                              ? strtoupper(trim($data['national_id'] ?? '')) : null;
-            $searchPassport = ($data['id_type'] ?? '') === 'passport'
-                              ? strtoupper(trim($data['passport'] ?? '')) : null;
-
-            $finder = app(RegisterCourseStudentAction::class);
-            $existingStudent = $finder->findChildByIdentity($user->id, $searchNid, $searchPassport)
-                ?? $finder->findWithAccountByIdentity($searchNid, $searchPassport);
-            if ($existingStudent) {
-                $existing = \App\Domains\Courses\Models\CourseEnrollment::where('unified_student_id', $existingStudent['id'])
-                    ->whereIn('course_id', $courseIds)
-                    ->where('status', '!=', 'rejected')
-                    ->with('course')
-                    ->first();
-
-                // The ID belongs to a known student — always report the real name
-                $realName = PersonName::ofStudent($existingStudent);
-                $idLabel = $this->idLabel($searchNid, $searchPassport);
-
-                if ($existing) {
-                    $title = $existing->course?->title
-                              ?? \App\Domains\Courses\Models\Course::find($courseIds[0])?->title
-                              ?? __('register.this_course');
-                    $status = $this->humanEnrollmentStatus($existing);
-
-                    return back()->withInput()
-                        ->withErrors(['national_id' => __('register.error_id_enrolled', ['id' => $idLabel, 'name' => $realName, 'course' => $title, 'status' => $status])]);
-                }
-
-                // ID exists but not yet enrolled in this course — warn the parent, naming the choice as the form does (slice RG1b)
-                return back()->withInput()
-                    ->withErrors(['national_id' => __('register.error_id_your_child', ['id' => $idLabel, 'name' => $realName, 'option' => __('register.child_existing')])]);
-            }
-        }
-
-        // Guard: check for an existing un-confirmed pending payment (deferred enrollment)
-        // to prevent duplicate payment records for the same user + courses.
-        $existingPendingPayment = \App\Domains\Finance\Models\Payment::where('user_id', $user->id)
-            ->whereNotNull('enrollment_pending_payload')
-            ->whereIn('status', ['initiated', 'pending'])
-            ->get()
-            ->first(function ($p) use ($courseIds) {
-                $payload = $p->enrollment_pending_payload ?? [];
-
-                return ! empty(array_intersect($payload['course_ids'] ?? [], $courseIds));
-            });
-
-        if ($existingPendingPayment) {
-            session(['pending_payment_ref' => $existingPendingPayment->merchant_reference]);
-            $this->clearEnrollPendingSession();
-
-            return redirect()->route('courses.register.complete')
-                ->with('info', __('register.info_payment_waiting'));
-        }
-
-        // COMMERCE_PARITY_PLAN P3: the learner's ID card, both sides (a child's own); never holds the enrolment up.
-        $learnerId = $flow === 'adult' ? $user->student?->id : ($request->input('student_mode') === 'existing' ? (int) ($data['student_id'] ?? 0) : null);
-        if ($idErrors = app(LearnerIdCardAction::class)->stash((int) $user->id, $learnerId ?: null, $request->file('id_front'), $request->file('id_back'))) {
-            return back()->withInput()->withErrors($idErrors);
-        }
-
-        // Store all form data in session
+    /**
+     * What the enrolment form said, held in the session until the terms are
+     * accepted and, where asked, the code entered. Part of `enroll`, split
+     * out with NEXT_WORK_PLAN H6a; unchanged.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  list<int>  $courseIds
+     */
+    private function stageEnrollment(Request $request, string $flow, array $data, array $courseIds, ?int $termId): void
+    {
         session([
             'enroll_pending_data' => $data,
             'enroll_pending_flow' => $flow,
@@ -802,21 +688,6 @@ class CourseRegistrationController extends PublicRegistrationController
         if ($request->boolean('terms_accepted')) {
             session(['enroll_terms_accepted' => true]);
         }
-
-        if ($proven) {
-            return $this->processEnrollmentFromSession($user, viaCode: false);
-        }
-
-        // Signed in a while ago: one code confirms it is still them.
-        $mobileContact = $user->contacts()->where('type', 'mobile')->whereNotNull('verified_at')->first();
-        if ($mobileContact) {
-            session(['enroll_otp_contact_id' => $mobileContact->id]);
-        }
-
-        // Do NOT send OTP here — user will click "Send OTP" after reading T&C
-        session()->forget('enroll_otp_sent');
-
-        return redirect()->route('courses.register.enroll.otp');
     }
 
     /** Show enrollment consent OTP page */
@@ -910,18 +781,15 @@ class CourseRegistrationController extends PublicRegistrationController
     /** Send (or resend) enrollment OTP — triggered by user clicking "Send OTP" button */
     public function enrollResendOtp(Request $request): RedirectResponse
     {
+
         // Allow switching contact before or after OTP is sent
         if ($request->filled('contact_id')) {
-            $user = $request->user();
-            $chosen = $user?->contacts()
+            $chosen = $request->user()?->contacts()
                 ->whereNotNull('verified_at')
                 ->where('id', (int) $request->input('contact_id'))
                 ->first();
             if ($chosen) {
-                session([
-                    'enroll_otp_contact_id' => $chosen->id,
-                    'enroll_otp_sent' => false,
-                ]);
+                session(['enroll_otp_contact_id' => $chosen->id, 'enroll_otp_sent' => false]);
                 session()->forget('enroll_otp_sent_before');
             }
         }
@@ -930,16 +798,14 @@ class CourseRegistrationController extends PublicRegistrationController
 
         // Session expired — redirect to enrollment form, not homepage
         if (! $contactId) {
-            return redirect()->route('courses.register.continue')
-                ->with('error', __('register.error_session_form'));
+            return redirect()->route('courses.register.continue')->with('error', __('register.error_session_form'));
         }
 
-        $contact = \App\Domains\Identity\Models\UserContact::find($contactId);
+        $contact = app(FindUserContactAction::class)->byId($contactId);
         if (! $contact) {
             $this->clearEnrollPendingSession();
 
-            return redirect()->route('courses.register.continue')
-                ->with('error', __('register.error_contact_missing'));
+            return redirect()->route('courses.register.continue')->with('error', __('register.error_contact_missing'));
         }
 
         try {
@@ -962,26 +828,8 @@ class CourseRegistrationController extends PublicRegistrationController
     /** Process enrollment from session data (called after OTP consent) */
     protected function processEnrollmentFromSession(\App\Domains\Identity\Models\User $user, bool $viaCode = true): RedirectResponse
     {
-        $flow = session('enroll_pending_flow', 'adult');
-        $data = session('enroll_pending_data', []);
-        $courseIds = session('enroll_pending_course_ids', []);
-        $termId = session('enroll_pending_term_id');
-        $emailInput = session('enroll_pending_email', '');
-        $studentMode = session('enroll_pending_student_mode');
-        $childPassword = session('enroll_pending_child_password');
 
-        // Save optional email contact
-        if ($emailInput && filter_var($emailInput, FILTER_VALIDATE_EMAIL)) {
-            $normalized = $this->normalizer->normalize('email', $emailInput);
-            if (! $user->contacts()->where('type', 'email')->exists()) {
-                $user->contacts()->create([
-                    'type' => 'email',
-                    'value' => $normalized,
-                    'is_primary' => false,
-                    'verified_at' => null,
-                ]);
-            }
-        }
+        $this->saveOptionalEmail($user, (string) session('enroll_pending_email', ''));
 
         // P4.2: enroll FIRST for free and paid alike — EnrollmentService creates
         // pending enrollments (payment_status pending when a fee applies) plus one
@@ -989,16 +837,10 @@ class CourseRegistrationController extends PublicRegistrationController
         // checkout uses. The BML webhook activates them through the
         // PaymentConfirmed listener; nothing is created inside the webhook.
         try {
-            if ($flow === 'parent') {
-                if ($studentMode === 'new') {
-                    $guardianMeta = ['relationship' => $data['relationship'] ?? 'guardian', 'child_password' => $childPassword];
-                    $result = $this->enrollmentService->enrollByParent($user, $data, $courseIds, $termId, $guardianMeta);
-                } else {
-                    $result = $this->enrollmentService->enrollByParent($user, (int) $data['student_id'], $courseIds, $termId);
-                }
-            } else {
-                $result = $this->enrollmentService->enrollAdultSelf($user, $data, $courseIds, $termId);
-            }
+            $result = app(EnrollFromRegistrationAction::class)->execute(
+                $user, session('enroll_pending_flow', 'adult'), session('enroll_pending_student_mode'), session('enroll_pending_data', []),
+                session('enroll_pending_course_ids', []), session('enroll_pending_term_id'), session('enroll_pending_child_password'),
+            );
         } catch (\Illuminate\Validation\ValidationException $e) {
             if (! $viaCode) {
                 // Straight from the form: back to it, with what they typed.
@@ -1012,19 +854,7 @@ class CourseRegistrationController extends PublicRegistrationController
         }
 
         if (empty($result->createdEnrollments) && ! $result->hasPaymentsPending()) {
-            $this->clearEnrollPendingSession();
-            $this->clearPendingSession();
-
-            $msg = __('register.error_already_enrolled_any');
-            if (! empty($result->existingEnrollments)) {
-                $e = $result->existingEnrollments[0];
-                $e->loadMissing('course');
-                $courseTitle = $e->course?->title ?? '';
-                $status = $this->humanEnrollmentStatus($e);
-                $msg = $courseTitle ? __('register.error_already_enrolled', ['course' => $courseTitle, 'status' => $status]) : __('register.error_already_enrolled_status', ['status' => $status]);
-            }
-
-            return redirect()->route('my.enrollments')->with('info', $msg);
+            return $this->alreadyEnrolled($result);
         }
 
         // COMMERCE_PARITY_PLAN P3: file the stashed ID card against the learner the enrolment made.
@@ -1039,38 +869,71 @@ class CourseRegistrationController extends PublicRegistrationController
 
         // Paid courses: redirect to BML for the consolidated payment.
         if ($result->hasPaymentsPending()) {
-            $payment = $result->getConsolidatedPayment();
-
-            $init = $this->paymentService->initiatePayment($payment, [
-                'return_url' => route('payments.bml.return').'?ref='.$payment->merchant_reference,
-            ]);
-
-            \Illuminate\Support\Facades\Log::info('BML enroll-first initiation', [
-                'payment_id' => $payment->id,
-                'success' => $init->success,
-                'has_redirect_url' => ! empty($init->redirectUrl),
-                'error' => $init->error ?? null,
-            ]);
-
-            session(['pending_payment_ref' => $payment->merchant_reference]);
-            $this->clearEnrollPendingSession();
-
-            if ($init->success && $init->redirectUrl) {
-                return redirect()->away($init->redirectUrl);
-            }
-
-            // BML initiation failed — enrollment + payment exist, no redirect available
-            $this->clearPendingSession();
-            session(['pending_payment_ref' => $payment->merchant_reference]);
-
-            return redirect()->route('courses.register.complete')
-                ->with('error', __('register.error_gateway', ['button' => __('register.proceed_to_payment')]));
+            return $this->goToPayment($result->getConsolidatedPayment());
         }
 
         $this->clearEnrollPendingSession();
         $this->clearPendingSession();
 
         return redirect()->route('courses.register.complete')->with('enrollments', $result->allEnrollments());
+    }
+
+    /** The optional email given on the form, kept as an unverified contact if the account has none (part of `processEnrollmentFromSession`, NEXT_WORK_PLAN H6a; unchanged). */
+    private function saveOptionalEmail(object $user, string $emailInput): void
+    {
+        if ($emailInput && filter_var($emailInput, FILTER_VALIDATE_EMAIL)) {
+            $normalized = $this->normalizer->normalize('email', $emailInput);
+            if (! $user->contacts()->where('type', 'email')->exists()) {
+                $user->contacts()->create(['type' => 'email', 'value' => $normalized, 'is_primary' => false, 'verified_at' => null]);
+            }
+        }
+    }
+
+    /** Nothing new was enrolled and nothing waits on a payment: say what they already have (part of `processEnrollmentFromSession`, NEXT_WORK_PLAN H6a; unchanged). */
+    private function alreadyEnrolled(\App\Domains\Admissions\Services\Enrollment\EnrollmentResult $result): RedirectResponse
+    {
+        $this->clearEnrollPendingSession();
+        $this->clearPendingSession();
+
+        $msg = __('register.error_already_enrolled_any');
+        if (! empty($result->existingEnrollments)) {
+            $e = $result->existingEnrollments[0];
+            $e->loadMissing('course');
+            $courseTitle = $e->course?->title ?? '';
+            $status = EnrollmentStatusLabel::for((string) $e->status, $e->payment_status);
+            $msg = $courseTitle ? __('register.error_already_enrolled', ['course' => $courseTitle, 'status' => $status]) : __('register.error_already_enrolled_status', ['status' => $status]);
+        }
+
+        return redirect()->route('my.enrollments')->with('info', $msg);
+    }
+
+    /** The bank, for the enrolment's one payment; if it cannot be reached, the complete page says so (part of `processEnrollmentFromSession`, NEXT_WORK_PLAN H6a; unchanged). */
+    private function goToPayment(object $payment): RedirectResponse
+    {
+        $init = $this->paymentService->initiatePayment($payment, [
+            'return_url' => route('payments.bml.return').'?ref='.$payment->merchant_reference,
+        ]);
+
+        \Illuminate\Support\Facades\Log::info('BML enroll-first initiation', [
+            'payment_id' => $payment->id,
+            'success' => $init->success,
+            'has_redirect_url' => ! empty($init->redirectUrl),
+            'error' => $init->error ?? null,
+        ]);
+
+        session(['pending_payment_ref' => $payment->merchant_reference]);
+        $this->clearEnrollPendingSession();
+
+        if ($init->success && $init->redirectUrl) {
+            return redirect()->away($init->redirectUrl);
+        }
+
+        // BML initiation failed — enrollment + payment exist, no redirect available
+        $this->clearPendingSession();
+        session(['pending_payment_ref' => $payment->merchant_reference]);
+
+        return redirect()->route('courses.register.complete')
+            ->with('error', __('register.error_gateway', ['button' => __('register.proceed_to_payment')]));
     }
 
     protected function notifyAdminNewEnrollment(\App\Domains\Identity\Models\User $user, $enrollments): void
@@ -1094,22 +957,6 @@ class CourseRegistrationController extends PublicRegistrationController
             }
         } catch (\Throwable) {
         }
-    }
-
-    /**
-     * An enrolment's state, in the page's language, for the refusals that name
-     * it (slice RG1b): the book's `status_` phrase for the state, a pending one
-     * waiting on its payment told apart. A state the book has no phrase for is
-     * printed as stored. Looked up by name rather than listed here: this file
-     * also reads registration flows, whose status-values gate would take a
-     * listed enrolment state for one of theirs.
-     */
-    private function humanEnrollmentStatus(\App\Domains\Courses\Models\CourseEnrollment $enrollment): string
-    {
-        $state = $enrollment->status === 'pending' && in_array($enrollment->payment_status, ['pending', 'initiated'], true)
-            ? 'payment_pending' : (string) $enrollment->status;
-
-        return \Illuminate\Support\Facades\Lang::has("register.status_{$state}") ? __("register.status_{$state}") : $state;
     }
 
     protected function clearEnrollPendingSession(): void
@@ -1156,68 +1003,6 @@ class CourseRegistrationController extends PublicRegistrationController
             'paymentError' => session()->pull('error'),
             'showProceedToPayment' => $showProceedToPayment,
         ]);
-    }
-
-    /**
-     * Validate enroll form without using Form Request (avoids any authorization check).
-     * Returns validated data array or a RedirectResponse on failure.
-     */
-    protected function validateEnrollRequest(Request $request, string $flow): array|RedirectResponse
-    {
-        // course_ids and term_id are validated upstream in enroll() before this method is called.
-        $rules = [];
-
-        if ($flow === 'parent') {
-            if ($request->input('student_mode') === 'new') {
-                $rules = self::NAME_RULES;
-                $rules['dob'] = ['required', 'date', 'before:today'];
-                $rules['gender'] = ['nullable', 'in:male,female'];
-                $rules['relationship'] = ['nullable', 'in:father,mother,guardian,other'];
-                $rules['id_type'] = ['required', 'in:national_id,passport'];
-                $rules['national_id'] = ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z][0-9]{5,9}$/'];
-                $rules['passport'] = ['nullable', 'string', 'max:20'];
-                $rules['child_password'] = ['required', 'string', 'min:8', 'confirmed'];
-                $rules['child_password_confirmation'] = ['required', 'string'];
-            } else {
-                // `students.id` since Deploy 3 slice 2.
-                $rules['student_id'] = ['required', 'exists:students,id'];
-            }
-        } else {
-            $rules = self::NAME_RULES;
-            $rules['dob'] = ['required', 'date', 'before:today'];
-            $rules['gender'] = ['nullable', 'in:male,female'];
-            $rules['id_type'] = ['required', 'in:national_id,passport'];
-            $rules['national_id'] = ['nullable', 'string', 'max:20', 'regex:/^[A-Za-z][0-9]{5,9}$/'];
-            $rules['passport'] = ['nullable', 'string', 'max:20'];
-        }
-
-        $validator = Validator::make($request->all(), $rules);
-
-        // Require whichever ID type was selected
-        $validator->after(function ($v) use ($request) {
-            $idType = $request->input('id_type');
-            if ($idType === 'national_id' && empty(trim((string) $request->input('national_id')))) {
-                $v->errors()->add('national_id', __('register.error_id_card'));
-            }
-            if ($idType === 'passport' && empty(trim((string) $request->input('passport')))) {
-                $v->errors()->add('passport', __('register.error_passport'));
-            }
-        });
-
-        if ($flow === 'adult') {
-            $validator->after(function ($validator) use ($request) {
-                $dob = $request->input('dob');
-                if ($dob && \Carbon\Carbon::parse($dob)->age < 18) {
-                    $validator->errors()->add('dob', __('register.error_adult_self', ['option' => __('register.how_parent')]));
-                }
-            });
-        }
-
-        if ($validator->fails()) {
-            return back()->withErrors($validator)->withInput();
-        }
-
-        return $validator->validated();
     }
 
     /**
@@ -1304,55 +1089,26 @@ class CourseRegistrationController extends PublicRegistrationController
      */
     public function retryPayment(Request $request): RedirectResponse
     {
+
         $user = $request->user();
         if (! $user) {
             return redirect()->route('public.courses.index')->with('error', __('register.error_login_to_pay'));
         }
 
-        $ref = $request->query('ref');
-        $payment = null;
+        // By reference, else through the registration flow's payment.
+        $flowUuid = $request->query('flow');
+        $retry = app(RetryCoursePaymentAction::class)->execute(
+            $request->query('ref'),
+            $flowUuid ? fn () => RegistrationFlow::findResumable($flowUuid, $user->id)?->payment_id : null,
+        );
 
-        if ($ref) {
-            $payment = Payment::where('merchant_reference', $ref)
-                ->orWhere('local_id', $ref)
-                ->first();
-        }
-
-        if (! $payment) {
-            // Try via flow uuid
-            $flowUuid = $request->query('flow');
-            if ($flowUuid) {
-                $flow = RegistrationFlow::findResumable($flowUuid, $user->id);
-                if ($flow?->payment_id) {
-                    $payment = Payment::find($flow->payment_id);
-                }
-            }
-        }
-
-        if (! $payment) {
-            return redirect()->route('public.courses.index')->with('error', __('register.error_payment_missing'));
-        }
-
-        // If already confirmed, go straight to complete
-        if ($payment->isConfirmed()) {
-            return redirect()->route('courses.register.complete')
-                ->with('success', __('register.flash_already_paid'));
-        }
-
-        // For failed/expired payments, try to re-initiate
-        $init = $this->paymentService->initiatePayment($payment, [
-            'return_url' => route('payments.bml.return').'?ref='.$payment->merchant_reference,
-        ]);
-
-        if ($init->success && $init->redirectUrl) {
-            session(['pending_payment_ref' => $payment->merchant_reference]);
-
-            return redirect()->away($init->redirectUrl);
-        }
-
-        $error = $init->error ?? __('register.error_payment_start');
-
-        return redirect()->route('public.courses.index')->with('error', $error);
+        return match ($retry['state']) {
+            'missing' => redirect()->route('public.courses.index')->with('error', __('register.error_payment_missing')),
+            // If already confirmed, go straight to complete
+            'confirmed' => redirect()->route('courses.register.complete')->with('success', __('register.flash_already_paid')),
+            'redirect' => tap(redirect()->away($retry['url']), fn () => session(['pending_payment_ref' => $retry['reference']])),
+            default => redirect()->route('public.courses.index')->with('error', $retry['error'] ?? __('register.error_payment_start')),
+        };
     }
 
     /**
@@ -1417,11 +1173,7 @@ class CourseRegistrationController extends PublicRegistrationController
     public const PROOF_MINUTES = 30;
 
     /** A learner's name, Maldivian style: first, middle (optional), last (C17 slice R4). */
-    public const NAME_RULES = [
-        'first_name' => ['required', 'string', 'max:100'],
-        'middle_name' => ['nullable', 'string', 'max:150'],
-        'last_name' => ['required', 'string', 'max:100'],
-    ];
+    public const NAME_RULES = RegistrationPerson::NAME_RULES;
 
     /**
      * Record that *this* session just proved it is this person — a code
