@@ -39,5 +39,4 @@ return [
     // change with its own consumers to check, not something a §41
     // enforcement slice gets to do on the way past.
     // ---------------------------------------------------------------------
-    'app/Domains/Notifications/Http/Controllers/SmsApiController.php' => 'Http:: — duplicates SmsGatewayService::sendViaHttpGateway; fixing it changes a published API response shape.',
 ];

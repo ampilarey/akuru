@@ -3,11 +3,11 @@
 namespace App\Domains\Notifications\Http\Controllers;
 
 use App\Domains\Notifications\Contracts\SmsSenderInterface;
+use App\Domains\Notifications\Services\SmsUpstreamRelay;
 use App\Domains\Notifications\Support\LiveSms;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class SmsApiController extends Controller
@@ -29,7 +29,7 @@ class SmsApiController extends Controller
 
         $upstream = config('services.sms_gateway.upstream_url');
         $isHealthy = $upstream
-            ? Http::timeout(5)->get($upstream.'/health')->successful()
+            ? app(SmsUpstreamRelay::class)->healthy($upstream)
             : true;
 
         return response()->json([
@@ -84,19 +84,12 @@ class SmsApiController extends Controller
             ], 503);
         }
 
-        $response = Http::timeout(30)
-            ->withHeaders([
-                'X-API-Key' => $upstreamKey ?: config('services.sms_gateway.api_key'),
-                'Authorization' => 'Bearer '.($upstreamKey ?: config('services.sms_gateway.api_key')),
-                'Accept' => 'application/json',
-                'Content-Type' => 'application/json',
-            ])
-            ->post(rtrim($upstream, '/').'/sms/send', [
-                'to' => $validated['to'],
-                'message' => $validated['message'],
-                'sender_id' => $validated['sender_id'] ?? 'AKURU',
-                'type' => $validated['type'] ?? 'notification',
-            ]);
+        $response = app(SmsUpstreamRelay::class)->send($upstream, (string) ($upstreamKey ?: config('services.sms_gateway.api_key')), [
+            'to' => $validated['to'],
+            'message' => $validated['message'],
+            'sender_id' => $validated['sender_id'] ?? 'AKURU',
+            'type' => $validated['type'] ?? 'notification',
+        ]);
 
         if ($response->successful()) {
             $result = $response->json();
