@@ -18,12 +18,21 @@ class RetryCoursePaymentAction
 {
     public function __construct(private PaymentService $payments) {}
 
-    /** @param  (\Closure(): ?int)|null  $fallbackPaymentId  asked only when the reference finds nothing */
-    public function execute(?string $reference, ?\Closure $fallbackPaymentId = null): array
+    /**
+     * A payment found by its reference is restarted only for its payer, or in
+     * the session that started it (`$sessionReference`) — KNOWN_ISSUES #43:
+     * the reference alone used to be enough, for anyone signed in.
+     */
+    public function execute(?string $reference, ?\Closure $fallbackPaymentId = null, ?int $payerId = null, ?string $sessionReference = null): array
     {
         $payment = null;
         if ($reference) {
             $payment = Payment::where('merchant_reference', $reference)->orWhere('local_id', $reference)->first();
+            $theirs = $payment !== null && $payerId !== null && (int) $payment->user_id === $payerId;
+            $started = $payment !== null && $sessionReference !== null && $sessionReference !== '' && $payment->merchant_reference === $sessionReference;
+            if (! $theirs && ! $started) {
+                $payment = null;
+            }
         }
         if (! $payment && $fallbackPaymentId !== null && ($paymentId = $fallbackPaymentId())) {
             $payment = Payment::find($paymentId);
