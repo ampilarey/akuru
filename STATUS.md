@@ -4983,6 +4983,41 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vy. Akuru Curriculum D6, corrected to the guideline's own numbering (2026-12-03)
+
+S11 built D6 from the plan's summary of MQA's guideline, with its own
+labels (A1–A4, B1–B7). Reading the guideline itself for D4 (§5vx) showed
+its real numbers and titles, which applicants are asked to follow. D6 now
+prints them (Guideline No. 2022/G-39, chapter 2).
+- **PART A, 1 to 4:** 1 Institutional Capacity and Management (1.1–1.4);
+  2 Instruction and Academic Staffing (2.1.1, 2.1.2, 2.2.1–2.2.3, 2.3.1,
+  2.3.2); 3 General Student Assessment Policies and Procedures (3.1–3.5);
+  4 Student Withdrawal (4.1 dismissal, 4.2 voluntary withdrawal, 4.3
+  compensation and alternative arrangements). **Twenty sections**, where
+  S11 had eighteen: the co-ordinator's responsibilities, dismissal and
+  compensation are new; "refund" is gone (reimbursement sits in 4.1 and
+  4.2).
+- **PART B, 5 to 11:** 5 Admission Requirements (5.1–5.3); 6 Advanced
+  Standing (6.1 from the course record; 6.2 verification and 6.3 maximum
+  credits are new fields); 7 Programme Description (7.1–7.6); 8 E-learning
+  readiness (8.1–8.3, three fields, "not applicable" when all are empty);
+  9 the mapping grid, with a field for any overlap; 10 Programme Summary in
+  the guideline's table (#, Module Code, Module Title, Credits, Total
+  Learning Hours, Contact Hours) with the semester breakdown, each module's
+  delivery modality, the language of instruction and the semester's weeks;
+  **11 Module outlines: every module's outline (D4) is now inside the
+  document**, each on a new page.
+- The Part A page and the course's MQA tab show the same numbers beside
+  each field.
+- No migration: the sections live in json. No workspace had typed Part A
+  yet (the MQA layout is off everywhere).
+
+**Tests:** `CurriculumMqaTest` now walks the guideline's numbers and titles
+label by label through sections 1 to 11, including two modules' outlines
+inside section 11; twenty sections; the numbers reach the screens.
+**Walk:** `curriculum-mqa.mjs` 11/11 at 390 px under /dv and /en.
+**Owner:** a synthetic D6 sample was sent as Word and PDF.
+
 ## 5vx. Akuru Curriculum D4: the module outline in MQA's layout (2026-12-03)
 
 The owner: "make the MQA format based on the MQA website". So D4 is built

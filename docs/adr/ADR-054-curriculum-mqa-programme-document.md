@@ -15,3 +15,7 @@
 
 - Institutions outside MNU can produce MQA's document without retyping what MNU's D3 already holds.
 - `CurriculumMqaTest` holds the published sequence, the grid ticks, the totals, the landscape section and the off state. The `curriculum-mqa` walk holds the screens.
+
+## Amendment, 2026-12-03 (STATUS §5vx, §5vy)
+
+The guideline itself was read (Guideline No. 2022/G-39, chapter 2). D6 now prints its numbers and titles: PART A 1–4 in twenty sections (not eighteen), PART B 5–11. Part B gained fields for 6.2, 6.3, 8.2, 8.3 and the overlap note of 9. Section 11 carries each module's outline (D4), built from the guideline at the owner's word.

@@ -20,6 +20,7 @@ use App\Domains\Curriculum\Enums\ReviewBody;
 use App\Domains\Curriculum\Enums\StructureKind;
 use App\Domains\Curriculum\Enums\StudyMode;
 use App\Domains\Curriculum\Support\CourseDocumentFields;
+use App\Domains\Curriculum\Support\MqaFields;
 use App\Domains\Curriculum\Support\Qualifications;
 use App\Support\Inertia\Phrases;
 use Illuminate\Http\RedirectResponse;
@@ -70,7 +71,7 @@ class CourseController extends CurriculumController
             'assistant' => app(AssistantAction::class)->offered($scope),
             // S10: whether this course's documents come out final, or as marked previews.
             'billing' => ['final' => app(BillingAction::class)->mayFinalise($scope, $course)],
-            'mqa' => app(MqaAction::class)->on($scope) ? ['fields' => app(MqaAction::class)->programme($scope, $course), 'missing' => app(MqaAction::class)->missing($scope)] : null,
+            'mqa' => app(MqaAction::class)->on($scope) ? ['fields' => app(MqaAction::class)->programme($scope, $course), 'numbers' => array_map(fn ($item) => $item[0], MqaFields::PROGRAMME), 'missing' => app(MqaAction::class)->missing($scope)] : null,
             // S8: old outlines being read into this course.
             'imports' => app(ImportAction::class)->list($scope, $course),
             'work' => [
