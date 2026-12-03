@@ -227,3 +227,47 @@ it('lets the office refund a wallet purchase to the wallet, once, which locks th
     curWeb()->actingAs($office)->post("/admin/curriculum/billing/{$card->id}/refund")->assertSessionHasErrors('refund');
     expect($card->fresh()->status)->toBe('paid');
 });
+
+it('prunes old outlines and, only where a workspace asks, old documents, keeping each newest; and says so dry', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    [$workspace, $owner] = curWorkspace();
+    $subject = curCleanSubject($owner, curCourse($owner));
+    $disk = Illuminate\Support\Facades\Storage::disk('local');
+    $import = function (string $status, int $daysAgo) use ($workspace, $owner, $subject): CurriculumImport {
+        $path = 'curriculum/'.$workspace->id.'/imports/'.$status.$daysAgo.'.docx';
+        Illuminate\Support\Facades\Storage::disk('local')->put($path, 'x');
+        $i = reviewImport($workspace, $owner, (int) $subject->course_id);
+        $i->update(['status' => $status, 'path' => $path]);
+        CurriculumImport::query()->whereKey($i->id)->update(['updated_at' => now()->subDays($daysAgo)]);
+
+        return $i->fresh();
+    };
+    $oldSaved = $import('saved', 40);
+    $oldFailed = $import('failed', 31);
+    $recent = $import('saved', 5);
+    $reading = $import('proposed', 90);
+
+    foreach ([1, 2, 3] as $n) {
+        curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}/documents", ['format' => 'docx'])->assertSessionHasNoErrors();
+    }
+    $docs = App\Domains\Curriculum\Models\CurriculumDocument::query()->orderBy('id')->get();
+    App\Domains\Curriculum\Models\CurriculumDocument::query()->whereIn('id', $docs->pluck('id'))->update(['created_at' => now()->subDays(100)]);
+
+    $this->artisan('curriculum:prune --dry-run')->expectsOutput('Would remove 2 import files and 0 documents.')->assertSuccessful();
+    $disk->assertExists($oldSaved->path);
+
+    $this->artisan('curriculum:prune')->expectsOutput('Removed 2 import files and 0 documents.')->assertSuccessful();
+    $disk->assertMissing($oldSaved->path);
+    $disk->assertMissing($oldFailed->path);
+    $disk->assertExists($recent->path);
+    $disk->assertExists($reading->path);
+    expect($oldSaved->fresh()->path)->toBe('')->and($oldSaved->fresh()->status)->toBe('saved')
+        ->and(App\Domains\Curriculum\Models\CurriculumDocument::query()->count())->toBe(3);   // the workspace keeps documents by default
+
+    $workspace->update(['settings' => ['limits' => ['keep_documents_days' => 30]]]);
+    $this->artisan('curriculum:prune')->expectsOutput('Removed 0 import files and 2 documents.')->assertSuccessful();
+    expect(App\Domains\Curriculum\Models\CurriculumDocument::query()->pluck('id')->all())->toBe([$docs[2]->id]);   // the newest stays
+    $disk->assertMissing($docs[0]->path);
+    $disk->assertExists($docs[2]->path);
+    expect(collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())->contains(fn ($e) => str_contains($e->command ?? '', 'curriculum:prune')))->toBeTrue();
+});

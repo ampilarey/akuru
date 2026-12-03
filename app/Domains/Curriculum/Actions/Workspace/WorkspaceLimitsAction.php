@@ -33,9 +33,10 @@ class WorkspaceLimitsAction
             throw new AuthorizationException(__('curriculum.error_owner_only'));
         }
         $workspace = CurriculumWorkspace::query()->whereKey($scope->workspaceId)->firstOrFail();
+        $current = WorkspaceLimits::from((array) ($workspace->settings ?? []));
         $limits = [];
         foreach (WorkspaceLimits::DEFAULTS as $key => $default) {
-            $limits[$key] = is_bool($default) ? (bool) ($data[$key] ?? false) : (int) ($data[$key] ?? $default);
+            $limits[$key] = is_bool($default) ? (bool) ($data[$key] ?? false) : (int) ($data[$key] ?? $current[$key]);
         }
         // A floor above its ceiling would fail every subject: keep them in order.
         $limits['outcomes_max'] = max($limits['outcomes_max'], $limits['outcomes_min']);

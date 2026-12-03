@@ -333,6 +333,7 @@ return [
     'limit_supplementary_max' => 'Most supplementary texts',
     'limit_dhivehi_text' => 'Ask for a text in Dhivehi',
     'limit_text_age_years' => 'A text is old after this many years',
+    'limit_keep_documents_days' => 'Remove made documents older than this many days (0 keeps them; the newest of each stays)',
     'limit_mqa' => 'Show the MQA fields on every subject',
     'limit_default' => 'Default: :value',
     'limits_owner_only' => 'Only the workspace owner changes these.',
