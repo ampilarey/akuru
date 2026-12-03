@@ -6,34 +6,32 @@ use App\Domains\Hifz\Models\HifzEnrollment;
 use App\Domains\Hifz\Models\HifzProgram;
 use App\Domains\Hifz\Models\HifzSession;
 use App\Domains\Hifz\Models\HifzSessionRecord;
-use App\Domains\Identity\Models\User;
 use App\Domains\Offerings\Actions\MirrorHalaqaSessionAction;
 use App\Domains\People\Actions\ListStudentIdsOnTheRollAction;
-use App\Domains\People\Models\Teacher;
 use App\Enums\Hifz\HifzSessionStatus;
 use Carbon\Carbon;
 use Throwable;
 
 class HifzSessionService
 {
-    public function createSessionForToday(HifzProgram $program, Teacher $teacher, User $creator): HifzSession
+    public function createSessionForToday(HifzProgram $program, int $teacherId, int $creatorId): HifzSession
     {
         $session = HifzSession::firstOrCreate(
             [
                 'hifz_program_id' => $program->id,
-                'teacher_id' => $teacher->id,
+                'teacher_id' => $teacherId,
                 'session_date' => Carbon::today()->toDateString(),
             ],
             [
                 'supervisor_id' => $program->supervisor_id,
                 'status' => HifzSessionStatus::Draft,
-                'created_by' => $creator->id,
+                'created_by' => $creatorId,
             ]
         );
 
         $enrollments = HifzEnrollment::where('hifz_program_id', $program->id)
             ->where('status', 'active')
-            ->where('teacher_id', $teacher->id)
+            ->where('teacher_id', $teacherId)
             ->get();
 
         // A hifz enrolment outlives the pupil. `hifz_enrollments.status` is
@@ -63,9 +61,9 @@ class HifzSessionService
                 ],
                 [
                     'hifz_program_id' => $program->id,
-                    'teacher_id' => $teacher->id,
+                    'teacher_id' => $teacherId,
                     'supervisor_id' => $enrollment->supervisor_id ?? $program->supervisor_id,
-                    'created_by' => $creator->id,
+                    'created_by' => $creatorId,
                 ]
             );
         }

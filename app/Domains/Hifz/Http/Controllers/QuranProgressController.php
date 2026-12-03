@@ -3,8 +3,8 @@
 namespace App\Domains\Hifz\Http\Controllers;
 
 use App\Domains\Hifz\Models\QuranProgress;
+use App\Domains\People\Actions\ListPeopleRecordsAction;
 use App\Domains\People\Models\Student;
-use App\Domains\People\Models\Teacher;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 
@@ -34,8 +34,8 @@ class QuranProgressController extends Controller
 
     public function create()
     {
-        $students = Student::with('user')->get();
-        $teachers = Teacher::with('user')->get();
+        $students = app(ListPeopleRecordsAction::class)->students();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers();
 
         return view('quran-progress.create', compact('students', 'teachers'));
     }
@@ -72,8 +72,8 @@ class QuranProgressController extends Controller
 
     public function edit(QuranProgress $quranProgress)
     {
-        $students = Student::with('user')->get();
-        $teachers = Teacher::with('user')->get();
+        $students = app(ListPeopleRecordsAction::class)->students();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers();
 
         return view('quran-progress.edit', compact('quranProgress', 'students', 'teachers'));
     }

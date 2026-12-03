@@ -74,7 +74,7 @@ class HifzWorkStopsWhenThePupilLeavesTest extends TestCase
         // The happy path first: while the pupil is on the roll, a record is
         // created. Without this half, a guard that refused everybody would
         // pass the test below just as happily.
-        $session = app(HifzSessionService::class)->createSessionForToday($program, $teacher, $creator);
+        $session = app(HifzSessionService::class)->createSessionForToday($program, (int) $teacher->id, (int) $creator->id);
 
         $this->assertTrue(
             HifzSessionRecord::where('hifz_session_id', $session->id)
@@ -87,7 +87,7 @@ class HifzWorkStopsWhenThePupilLeavesTest extends TestCase
 
         app(ChangeStudentStatusAction::class)->execute($student, StudentStatus::Withdrawn, $creator->id);
 
-        $session = app(HifzSessionService::class)->createSessionForToday($program, $teacher, $creator);
+        $session = app(HifzSessionService::class)->createSessionForToday($program, (int) $teacher->id, (int) $creator->id);
 
         $this->assertFalse(
             HifzSessionRecord::where('hifz_session_id', $session->id)

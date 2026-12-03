@@ -2,13 +2,12 @@
 
 namespace App\Domains\Hifz\Http\Controllers;
 
-use App\Domains\Academics\Models\AcademicYear;
-use App\Domains\Academics\Models\ClassRoom;
+use App\Domains\Academics\Actions\ListClassAndYearOptionsAction;
 use App\Domains\Hifz\Models\HifzEnrollment;
 use App\Domains\Hifz\Models\HifzProgram;
 use App\Domains\Hifz\Services\HifzScopeService;
-use App\Domains\Identity\Models\User;
-use App\Domains\People\Models\Teacher;
+use App\Domains\Identity\Actions\ListUsersWithRoleAction;
+use App\Domains\People\Actions\ListPeopleRecordsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Hifz\StoreHifzProgramRequest;
 use App\Support\Inertia\Phrases;
@@ -157,14 +156,16 @@ class HifzProgramController extends Controller
      */
     private function options(): array
     {
-        $pair = fn ($row, string $name): array => ['id' => (int) $row->id, 'name' => (string) $row->{$name}];
+        $places = app(ListClassAndYearOptionsAction::class);
+        $users = app(ListUsersWithRoleAction::class);
+        $people = app(ListPeopleRecordsAction::class);
 
         return [
-            'classes' => ClassRoom::orderBy('name')->get()->map(fn ($row) => $pair($row, 'name'))->values()->all(),
-            'academic_years' => AcademicYear::orderByDesc('start_date')->get()->map(fn ($row) => $pair($row, 'name'))->values()->all(),
-            'supervisors' => User::role('supervisor')->get()->map(fn ($row) => $pair($row, 'name'))->values()->all(),
-            'deans' => User::role(['headmaster', 'admin'])->get()->map(fn ($row) => $pair($row, 'name'))->values()->all(),
-            'teachers' => Teacher::with('user')->get()->map(fn ($row) => $pair($row, 'full_name'))->values()->all(),
+            'classes' => $places->classes(),
+            'academic_years' => $places->years(),
+            'supervisors' => $users->options('supervisor'),
+            'deans' => $users->options(['headmaster', 'admin']),
+            'teachers' => $people->options($people->teachers()),
         ];
     }
 }

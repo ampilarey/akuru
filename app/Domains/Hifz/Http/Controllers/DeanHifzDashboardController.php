@@ -9,7 +9,7 @@ use App\Domains\Hifz\Models\HifzSession;
 use App\Domains\Hifz\Models\HifzSessionRecord;
 use App\Domains\Hifz\Services\HifzReportService;
 use App\Domains\Hifz\Support\HifzDashboardRows;
-use App\Domains\Identity\Models\User;
+use App\Domains\Identity\Actions\ListUsersWithRoleAction;
 use App\Domains\People\Actions\ListStudentIdsOnTheRollAction;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
@@ -44,7 +44,7 @@ class DeanHifzDashboardController extends Controller
                 HifzEnrollment::where('status', 'active')->pluck('student_id')
             )),
             'active_programs' => HifzProgram::where('status', 'active')->count(),
-            'supervisors' => User::role('supervisor')->count(),
+            'supervisors' => app(ListUsersWithRoleAction::class)->count('supervisor'),
             'teachers' => HifzEnrollment::where('status', 'active')->distinct('teacher_id')->count('teacher_id'),
             'sessions_today' => HifzSession::whereDate('session_date', today())->count(),
             'pending_supervisor_review' => $this->reports->pendingSupervisorReviews(),

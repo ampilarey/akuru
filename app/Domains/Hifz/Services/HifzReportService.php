@@ -6,7 +6,7 @@ use App\Domains\Hifz\Models\HifzEnrollment;
 use App\Domains\Hifz\Models\HifzMilestone;
 use App\Domains\Hifz\Models\HifzSession;
 use App\Domains\Hifz\Models\HifzSessionRecord;
-use App\Domains\People\Models\Teacher;
+use App\Domains\People\Actions\ListPeopleRecordsAction;
 use App\Enums\Hifz\HifzOverallStatus;
 use Illuminate\Support\Collection;
 
@@ -59,7 +59,7 @@ class HifzReportService
             ->when($programIds?->isNotEmpty(), fn ($q) => $q->whereIn('hifz_program_id', $programIds))
             ->pluck('teacher_id');
 
-        return Teacher::whereIn('id', $teacherIds->diff($recorded))->with('user')->get();
+        return app(ListPeopleRecordsAction::class)->teachers($teacherIds->diff($recorded));
     }
 
     public function pendingSupervisorReviews(?Collection $programIds = null): int

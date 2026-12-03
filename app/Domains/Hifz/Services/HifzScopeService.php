@@ -7,7 +7,6 @@ use App\Domains\Hifz\Models\HifzProgram;
 use App\Domains\Hifz\Models\HifzSession;
 use App\Domains\Hifz\Models\HifzSessionRecord;
 use App\Domains\Identity\Models\User;
-use App\Domains\People\Models\Student;
 use Illuminate\Support\Collection;
 
 class HifzScopeService
@@ -45,14 +44,18 @@ class HifzScopeService
         return false;
     }
 
-    public function canAccessStudent(User $user, Student $student): bool
+    /**
+     * A student's Hifz work, by the student's id (NEXT_WORK_PLAN H7b: Hifz
+     * no longer names People's model).
+     */
+    public function canAccessStudent(User $user, int $studentId): bool
     {
         if ($user->isHifzDean()) {
             return true;
         }
 
         if ($user->isSupervisor()) {
-            return HifzEnrollment::where('student_id', $student->id)
+            return HifzEnrollment::where('student_id', $studentId)
                 ->where(function ($q) use ($user) {
                     $q->where('supervisor_id', $user->id)
                         ->orWhereHas('program', fn ($p) => $p->where('supervisor_id', $user->id));
@@ -60,16 +63,16 @@ class HifzScopeService
         }
 
         if ($user->isTeacher() && $user->teacher) {
-            return HifzEnrollment::where('student_id', $student->id)
+            return HifzEnrollment::where('student_id', $studentId)
                 ->where('teacher_id', $user->teacher->id)->exists();
         }
 
         if ($user->isStudent() && $user->student) {
-            return $user->student->id === $student->id;
+            return $user->student->id === $studentId;
         }
 
         if ($user->isParent()) {
-            return $this->parentChildIds($user)->contains($student->id);
+            return $this->parentChildIds($user)->contains($studentId);
         }
 
         return false;
@@ -82,7 +85,7 @@ class HifzScopeService
 
     public function canAccessRecord(User $user, HifzSessionRecord $record): bool
     {
-        return $this->canAccessStudent($user, $record->student);
+        return $this->canAccessStudent($user, $record->student->id);
     }
 
     public function assignedProgramIds(User $user): Collection
