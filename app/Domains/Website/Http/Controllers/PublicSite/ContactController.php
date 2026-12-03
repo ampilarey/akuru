@@ -2,11 +2,10 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
-use App\Domains\Notifications\Notifications\NewContactMessage;
+use App\Domains\Notifications\Actions\NotifyAdminsAction;
 use App\Domains\Website\Models\ContactMessage;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
 class ContactController extends Controller
@@ -45,10 +44,7 @@ class ContactController extends Controller
         $contactMessage = ContactMessage::create($validated);
 
         // Notify administrators
-        $adminUsers = \App\Domains\Identity\Models\User::role('admin')->get();
-        if ($adminUsers->count() > 0) {
-            Notification::send($adminUsers, new NewContactMessage($contactMessage));
-        }
+        app(NotifyAdminsAction::class)->ofContactMessage($contactMessage);
 
         return back()->with('success', __('public.contact_message_sent'));
     }
