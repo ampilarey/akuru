@@ -5,9 +5,6 @@ namespace App\Domains\People\Models;
 use App\Domains\Academics\Models\ClassRoom;
 use App\Domains\Academics\Models\Subject;
 use App\Domains\Academics\Models\Timetable;
-use App\Domains\Hifz\Models\HifzEnrollment;
-use App\Domains\Hifz\Models\HifzSession;
-use App\Domains\Hifz\Models\QuranProgress;
 use App\Domains\Identity\Models\User;
 use App\Domains\Settings\Models\School;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -73,21 +70,6 @@ class Teacher extends Model
     public function classes()
     {
         return $this->hasMany(ClassRoom::class, 'class_teacher_id');
-    }
-
-    public function quranProgress()
-    {
-        return $this->hasMany(QuranProgress::class);
-    }
-
-    public function hifzEnrollments()
-    {
-        return $this->hasMany(HifzEnrollment::class);
-    }
-
-    public function hifzSessions()
-    {
-        return $this->hasMany(HifzSession::class);
     }
 
     public function timetables()
