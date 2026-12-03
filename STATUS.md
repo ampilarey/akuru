@@ -4983,6 +4983,45 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wk. NEXT_WORK_PLAN H6a: the course registration's long controller methods (2026-12-03)
+
+Recounted first: `long_controller_methods.php` held 10 Admissions entries,
+all in `CourseRegistrationController` (the checkout's `start` went with H2).
+**All ten are off the list**, each method now under the 36-line threshold,
+with no behaviour change. The constraint that shaped it: a new Admissions
+file may not name another domain's models (rule 3, and the boundary
+baselines may not grow), so each business step moved to the domain that owns
+its data:
+- **Identity:** `FindUserContactAction` (a contact by value, or by id) and
+  `CreateRegisteredAccountAction` (the account, its proven contact and its
+  email, from `verify`).
+- **Courses:** `FindLiveEnrollmentAction` (a learner's enrolment that was not
+  rejected, the titles a refusal names, the first closed course).
+- **Finance:** `FindWaitingEnrollmentPaymentAction` (an unfinished
+  enrolment payment) and `RetryCoursePaymentAction` (from `retryPayment`).
+- **Admissions:** `RefuseDuplicateEnrollmentAction` (the three duplicate
+  checks of `enroll` and the password page's), `BuildRegistrationPrefillAction`
+  (the details form's prefill), `EnrollFromRegistrationAction` (which
+  enrolment the session asks for), `Support\RegistrationPerson` (the account
+  rules, the ID-document check and the data shaping `start` and
+  `setPassword` repeated), `Support\EnrollmentDetailsValidator` and
+  `Support\EnrollmentStatusLabel`.
+What stays in the controller is the wizard itself — session, validation,
+redirects — in short named steps (`startNewRegistration`,
+`stageSelfEnrolment`, `chosenCourses`, `enrollmentDetails`, `stageEnrollment`,
+`waitingPayment`, `stashIdCard`, `awaitEnrollmentCode`, `saveOptionalEmail`,
+`alreadyEnrolled`, `goToPayment`). `enroll` keeps its own `Auth::login` so
+the session register still names the method that signs in.
+Baseline: `long_controller_methods` 37 → 27.
+
+**Found, not changed:** KNOWN_ISSUES #43 — the payment retry restarts any
+payment found by its reference, for whoever is signed in.
+
+**Tests:** the 136 tests of the registration flow (23 files) pass before and
+after; two language tests that reflected on moved private methods now read
+the classes the code moved to, with the same checks. Architecture suite and
+full suite green; `pint --test` clean. No screen changed.
+
 ## 5wj. NEXT_WORK_PLAN H5: nothing outside Hifz names Hifz (2026-12-03)
 
 Recounted first: `hifz_referenced_outside_hifz.php` held 3.

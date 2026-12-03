@@ -90,10 +90,18 @@ function rg1bChild(User $parent, array $overrides = []): \App\Domains\People\Mod
 /** Every string with two English words in the methods behind the two pages — the slice's own, by name. */
 function rg1bServerEnglish(): array
 {
-    $file = file(base_path('app/Domains/Admissions/Http/Controllers/CourseRegistrationController.php'));
     $found = [];
-    foreach (['passwordForm', 'setPassword', 'selfEnrolmentRefusal', 'idLabel', 'continueForm', 'enroll', 'humanEnrollmentStatus', 'validateEnrollRequest', 'sendResumeLink', 'resume'] as $method) {
-        $reflection = new ReflectionMethod(CourseRegistrationController::class, $method);
+    // The controller's own methods, and the classes NEXT_WORK_PLAN H6a moved their sentences to.
+    $methods = [];
+    foreach (['passwordForm', 'setPassword', 'stageSelfEnrolment', 'continueForm', 'enroll', 'chosenCourses', 'enrollmentDetails', 'stageEnrollment', 'waitingPayment', 'stashIdCard', 'registrant', 'awaitEnrollmentCode', 'sendResumeLink', 'resume'] as $name) {
+        $methods[] = new ReflectionMethod(CourseRegistrationController::class, $name);
+    }
+    foreach ([App\Domains\Admissions\Actions\RefuseDuplicateEnrollmentAction::class, App\Domains\Admissions\Actions\BuildRegistrationPrefillAction::class, App\Domains\Admissions\Support\EnrollmentStatusLabel::class, App\Domains\Admissions\Support\EnrollmentDetailsValidator::class, App\Domains\Admissions\Support\RegistrationPerson::class] as $class) {
+        array_push($methods, ...(new ReflectionClass($class))->getMethods());
+    }
+    foreach ($methods as $reflection) {
+        $method = $reflection->getName();
+        $file = file($reflection->getFileName());
         $source = implode('', array_slice($file, $reflection->getStartLine() - 1, $reflection->getEndLine() - $reflection->getStartLine() + 1));
         foreach (token_get_all('<?php '.$source) as $token) {
             // The resume link's contact ordering is SQL, not a sentence.
@@ -324,12 +332,11 @@ it('shows a code sent once on the code page, where it was shown twice', function
 });
 
 it('names an enrolment\'s state in each language', function () {
-    $status = new ReflectionMethod(CourseRegistrationController::class, 'humanEnrollmentStatus');
-    $controller = app(CourseRegistrationController::class);
-    $named = function (string $state, string $payment, string $locale) use ($status, $controller): string {
+    // Moved from the controller to EnrollmentStatusLabel (NEXT_WORK_PLAN H6a).
+    $named = function (string $state, string $payment, string $locale): string {
         app()->setLocale($locale);
 
-        return $status->invoke($controller, (new CourseEnrollment)->forceFill(['status' => $state, 'payment_status' => $payment]));
+        return App\Domains\Admissions\Support\EnrollmentStatusLabel::for($state, $payment);
     };
 
     // Every state the office's enrolment screens name (`admin.enrolments_status_*`); a rejected one is never reported.
