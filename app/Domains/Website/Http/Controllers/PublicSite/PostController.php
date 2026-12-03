@@ -2,6 +2,7 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
+use App\Domains\Website\Actions\ListPublicPostsAction;
 use App\Domains\Website\Enums\PostType;
 use App\Domains\Website\Models\Post;
 use App\Domains\Website\Models\PostCategory;
@@ -12,86 +13,8 @@ class PostController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Post::published()->with(['author', 'category']);
 
-        // Filter by category
-        if ($request->filled('category')) {
-            $query->byCategory($request->category);
-        }
-
-        // Filter by featured
-        if ($request->filled('featured')) {
-            $query->featured();
-        }
-
-        // Filter by pinned
-        if ($request->filled('pinned')) {
-            $query->pinned();
-        }
-
-        // Filter by tag
-        if ($request->filled('tag')) {
-            $query->byTag($request->tag);
-        }
-
-        // Search functionality
-        if ($request->filled('search')) {
-            $query->search($request->search);
-        }
-
-        // Sort options
-        $sortBy = $request->get('sort', 'recent');
-        switch ($sortBy) {
-            case 'popular':
-                $query->popular();
-                break;
-            case 'title':
-                $query->orderBy('title');
-                break;
-            case 'featured':
-                $query->orderBy('is_featured', 'desc')->orderBy('published_at', 'desc');
-                break;
-            case 'pinned':
-                $query->orderBy('is_pinned', 'desc')->orderBy('published_at', 'desc');
-                break;
-            default:
-                $query->recent();
-        }
-
-        $posts = $query->paginate(12)->withQueryString();
-
-        // Get categories for filter
-        $categories = PostCategory::active()
-            ->ordered()
-            ->withCount('publishedPosts')
-            ->get();
-
-        // Get featured posts for sidebar
-        $featuredPosts = Post::published()
-            ->featured()
-            ->with('author', 'category')
-            ->take(5)
-            ->get();
-
-        // Get recent posts for sidebar
-        $recentPosts = Post::published()
-            ->with('author', 'category')
-            ->recent()
-            ->take(5)
-            ->get();
-
-        // Get popular tags
-        $popularTags = Post::published()
-            ->whereNotNull('tags')
-            ->get()
-            ->pluck('tags')
-            ->flatten()
-            ->countBy()
-            ->sortDesc()
-            ->take(10)
-            ->keys();
-
-        return view('public.news.index', compact('posts', 'categories', 'featuredPosts', 'recentPosts', 'popularTags'));
+        return view('public.news.index', app(ListPublicPostsAction::class)->execute($request->all()));
     }
 
     public function newsIndex(Request $request)

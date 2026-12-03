@@ -5,9 +5,9 @@ namespace App\Domains\Website\Http\Controllers\PublicSite;
 use App\Domains\Courses\Actions\ComposeCourseConversionSignalsAction;
 use App\Domains\Courses\Actions\ComposeCoursePageCtaAction;
 use App\Domains\Courses\Actions\ComposeCourseSeoAction;
+use App\Domains\Courses\Actions\ListPublicCoursesAction;
 use App\Domains\Courses\Actions\PresentCourseLearningOutcomesAction;
 use App\Domains\Courses\Models\Course;
-use App\Domains\Courses\Models\CourseCategory;
 use App\Domains\Website\Actions\CaptureCourseLeadAction;
 use App\Domains\Website\Actions\ComposeFaqPageJsonLdAction;
 use App\Domains\Website\Actions\JoinCourseWaitlistAction;
@@ -24,95 +24,15 @@ class CourseController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Course::with('category');
 
-        // Filter by category
-        if ($request->filled('category')) {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('slug', $request->category);
-            });
-        }
-
-        // Filter by status
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        } else {
-            $query->openForPublicListing();
-        }
-
-        // Filter by language
-        if ($request->filled('language')) {
-            $query->byLanguage($request->language);
-        }
-
-        // Filter by level
-        if ($request->filled('level')) {
-            $query->byLevel($request->level);
-        }
-
-        // Filter by featured courses
-        if ($request->filled('featured')) {
-            $query->featured();
-        }
-
-        // Filter by enrollment status
-        if ($request->filled('enrollment')) {
-            if ($request->enrollment === 'open') {
-                $query->available();
-            } elseif ($request->enrollment === 'upcoming') {
-                $query->upcoming();
-            }
-        }
-
-        // Search functionality
-        if ($request->filled('search')) {
-            $searchTerm = $request->search;
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%")
-                    ->orWhere('short_desc', 'like', "%{$searchTerm}%")
-                    ->orWhere('body', 'like', "%{$searchTerm}%");
-            });
-        }
-
-        // Sort options
-        $sortBy = $request->get('sort', 'default');
-        switch ($sortBy) {
-            case 'title':
-                $query->orderBy('title');
-                break;
-            case 'fee_low':
-                $query->orderBy('fee', 'asc');
-                break;
-            case 'fee_high':
-                $query->orderBy('fee', 'desc');
-                break;
-            case 'start_date':
-                $query->orderBy('start_date', 'asc');
-                break;
-            case 'featured':
-                $query->orderBy('is_featured', 'desc')->orderBy('title');
-                break;
-            default:
-                $query->ordered();
-        }
-
-        if ($request->input('status') === 'open') {
-            $query->where(function ($q) {
-                $q->whereNull('enrollment_deadline')
-                    ->orWhereDate('enrollment_deadline', '>=', now()->timezone(config('app.timezone'))->toDateString());
-            });
-        }
-
-        $courses = $query->paginate(12)->withQueryString();
+        $listing = app(ListPublicCoursesAction::class);
+        $courses = $listing->paginate($request->all());
         $this->attachConversion($courses->getCollection());
 
-        $categories = CourseCategory::ordered()->get();
+        $categories = $listing->categories();
 
         // Get featured courses for sidebar
-        $featuredCourses = Course::featured()
-            ->openForPublicListing()
-            ->take(3)
-            ->get();
+        $featuredCourses = $listing->featured();
         $this->attachConversion($featuredCourses);
 
         return view('public.courses.index', compact('courses', 'categories', 'featuredCourses'));
@@ -120,6 +40,7 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
+
         // The listing filtered on `status` and never on `workflow_status`; this
         // page filtered on nothing at all. A course being written was readable
         // at its own URL by anybody who knew the slug, whatever state it was
@@ -128,50 +49,29 @@ class CourseController extends Controller
 
         $course->load('category', 'admissionApplications', 'instructors');
 
-        // Related courses from same category
-        $relatedCourses = Course::where('course_category_id', $course->course_category_id)
-            ->where('id', '!=', $course->id)
-            ->openForPublicListing()
-            ->take(3)
-            ->get();
-
-        // Featured courses for sidebar
-        $featuredCourses = Course::featured()
-            ->where('id', '!=', $course->id)
-            ->openForPublicListing()
-            ->take(3)
-            ->get();
-
-        // Recent courses
-        $recentCourses = Course::where('id', '!=', $course->id)
-            ->openForPublicListing()
-            ->orderBy('created_at', 'desc')
-            ->take(3)
-            ->get();
+        // Related courses from the same category, featured courses and recent courses, for the sidebars.
+        $listing = app(ListPublicCoursesAction::class);
+        ['relatedCourses' => $relatedCourses, 'recentCourses' => $recentCourses] = $listing->besides($course);
+        $featuredCourses = $listing->featured((int) $course->id);
 
         $this->attachConversion(collect([$course, ...$relatedCourses, ...$featuredCourses, ...$recentCourses]));
 
-        $outcomes = app(PresentCourseLearningOutcomesAction::class)->execute((int) $course->id, app()->getLocale());
-        $testimonials = app(ListCoursePageTestimonialsAction::class)->execute((int) $course->id);
-        $cta = app(ComposeCoursePageCtaAction::class)->execute((int) $course->id);
-        $seo = app(ComposeCourseSeoAction::class)->execute((int) $course->id);
+        $id = (int) $course->id;
         $faqs = app(ListCoursePageFaqsAction::class)->execute();
-        $faqJsonLd = app(ComposeFaqPageJsonLdAction::class)->execute($faqs);
+        app(RecordFunnelEventAction::class)->execute($id, 'course_view');
 
-        app(RecordFunnelEventAction::class)->execute((int) $course->id, 'course_view');
-
-        return view('public.courses.show', compact(
-            'course',
-            'relatedCourses',
-            'featuredCourses',
-            'recentCourses',
-            'outcomes',
-            'testimonials',
-            'cta',
-            'seo',
-            'faqs',
-            'faqJsonLd',
-        ));
+        return view('public.courses.show', [
+            'course' => $course,
+            'relatedCourses' => $relatedCourses,
+            'featuredCourses' => $featuredCourses,
+            'recentCourses' => $recentCourses,
+            'outcomes' => app(PresentCourseLearningOutcomesAction::class)->execute($id, app()->getLocale()),
+            'testimonials' => app(ListCoursePageTestimonialsAction::class)->execute($id),
+            'cta' => app(ComposeCoursePageCtaAction::class)->execute($id),
+            'seo' => app(ComposeCourseSeoAction::class)->execute($id),
+            'faqs' => $faqs,
+            'faqJsonLd' => app(ComposeFaqPageJsonLdAction::class)->execute($faqs),
+        ]);
     }
 
     public function syllabus(Request $request, Course $course): RedirectResponse

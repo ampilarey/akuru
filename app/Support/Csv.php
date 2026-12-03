@@ -62,6 +62,26 @@ class Csv
     private const TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     /**
+     * A CSV download: the header row, then one row per item, each written
+     * through `put()` (NEXT_WORK_PLAN H6b, for exports that only list their
+     * columns).
+     *
+     * @param  list<string>  $columns
+     * @param  iterable<array<int, mixed>>  $rows  each row's cells, in the columns' order
+     */
+    public static function download(string $name, array $columns, iterable $rows): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        return response()->streamDownload(function () use ($columns, $rows): void {
+            $out = fopen('php://output', 'w');
+            self::put($out, $columns);
+            foreach ($rows as $row) {
+                self::put($out, $row);
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
      * Write one row, escaping every cell.
      *
      * @param  resource  $handle

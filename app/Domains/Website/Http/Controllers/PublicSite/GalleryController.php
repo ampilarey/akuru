@@ -2,6 +2,7 @@
 
 namespace App\Domains\Website\Http\Controllers\PublicSite;
 
+use App\Domains\Website\Actions\ListPublicGalleriesAction;
 use App\Domains\Website\Models\GalleryAlbum;
 use App\Domains\Website\Models\GalleryItem;
 use App\Http\Controllers\Controller;
@@ -11,79 +12,8 @@ class GalleryController extends Controller
 {
     public function index(Request $request)
     {
-        $query = GalleryAlbum::published()->public()->with(['items' => function ($q) {
-            $q->public()->ordered()->limit(4);
-        }]);
 
-        // Filter by type
-        if ($request->filled('type')) {
-            $query->byType($request->type);
-        }
-
-        // Filter by featured
-        if ($request->filled('featured')) {
-            $query->featured();
-        }
-
-        // Search functionality
-        if ($request->filled('search')) {
-            $searchTerm = $request->search;
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('title', 'like', "%{$searchTerm}%")
-                    ->orWhere('description', 'like', "%{$searchTerm}%");
-            });
-        }
-
-        // Sort options
-        $sortBy = $request->get('sort', 'recent');
-        switch ($sortBy) {
-            case 'title':
-                $query->orderBy('title');
-                break;
-            case 'type':
-                $query->orderBy('type')->orderBy('title');
-                break;
-            case 'featured':
-                $query->orderBy('is_featured', 'desc')->orderBy('title');
-                break;
-            case 'items':
-                $query->orderBy('item_count', 'desc');
-                break;
-            default:
-                $query->orderBy('created_at', 'desc');
-        }
-
-        $albums = $query->paginate(12)->withQueryString();
-
-        // Get featured albums for sidebar
-        $featuredAlbums = GalleryAlbum::published()
-            ->public()
-            ->featured()
-            ->with(['items' => function ($q) {
-                $q->public()->ordered()->limit(1);
-            }])
-            ->take(6)
-            ->get();
-
-        // Get recent albums for sidebar
-        $recentAlbums = GalleryAlbum::published()
-            ->public()
-            ->with(['items' => function ($q) {
-                $q->public()->ordered()->limit(1);
-            }])
-            ->orderBy('created_at', 'desc')
-            ->take(6)
-            ->get();
-
-        // Get album types for filter
-        $albumTypes = GalleryAlbum::published()
-            ->public()
-            ->select('type')
-            ->distinct()
-            ->pluck('type')
-            ->sort();
-
-        return view('public.gallery.index', compact('featuredAlbums', 'recentAlbums', 'albumTypes'))->with('galleries', $albums);
+        return view('public.gallery.index', app(ListPublicGalleriesAction::class)->index($request->all()));
     }
 
     public function show(GalleryAlbum $gallery)
@@ -180,56 +110,13 @@ class GalleryController extends Controller
 
     public function search(Request $request)
     {
+
         $query = $request->get('q');
 
         if (! $query) {
             return redirect()->route('public.gallery.index');
         }
 
-        // Search albums
-        $albums = GalleryAlbum::published()
-            ->public()
-            ->where(function ($q) use ($query) {
-                $q->where('title', 'like', "%{$query}%")
-                    ->orWhere('description', 'like', "%{$query}%");
-            })
-            ->with(['items' => function ($q) {
-                $q->public()->ordered()->limit(4);
-            }])
-            ->paginate(12)
-            ->withQueryString();
-
-        // Search items
-        $items = GalleryItem::public()
-            ->where(function ($q) use ($query) {
-                $q->where('title', 'like', "%{$query}%")
-                    ->orWhere('description', 'like', "%{$query}%")
-                    ->orWhere('caption', 'like', "%{$query}%");
-            })
-            ->with('album')
-            ->paginate(20)
-            ->withQueryString();
-
-        // Get featured albums for sidebar
-        $featuredAlbums = GalleryAlbum::published()
-            ->public()
-            ->featured()
-            ->with(['items' => function ($q) {
-                $q->public()->ordered()->limit(1);
-            }])
-            ->take(6)
-            ->get();
-
-        // Get recent albums for sidebar
-        $recentAlbums = GalleryAlbum::published()
-            ->public()
-            ->with(['items' => function ($q) {
-                $q->public()->ordered()->limit(1);
-            }])
-            ->orderBy('created_at', 'desc')
-            ->take(6)
-            ->get();
-
-        return view('public.gallery.search', compact('query', 'albums', 'items', 'featuredAlbums', 'recentAlbums'));
+        return view('public.gallery.search', ['query' => $query, ...app(ListPublicGalleriesAction::class)->search($query)]);
     }
 }
