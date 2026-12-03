@@ -17,6 +17,7 @@ use App\Domains\Finance\Models\PaymentRefund;
 use App\Domains\Finance\Services\Payment\PaymentInitiationResult;
 use App\Domains\Finance\Services\Payment\PaymentVerificationResult;
 use App\Domains\Identity\Models\User;
+use App\Support\Contracts\PdfConverterInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -91,7 +92,7 @@ it('charges nothing and locks nothing while billing is off, without prices, or f
     expect(CurriculumEntitlement::query()->count())->toBe(0);
 });
 
-it('marks a paying workspace\'s documents as previews and refuses the zip until the course is paid for', function () {
+it('gives a paying workspace PDF previews only, and refuses Word and the zip, until the course is paid for', function () {
     Storage::fake('local');
     s10Prices();
     [$workspace, $owner] = curWorkspace();
@@ -99,11 +100,33 @@ it('marks a paying workspace\'s documents as previews and refuses the zip until 
     $course = curCleanCourse($owner);
     $subject = $course->subjects()->first();
 
-    curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}/documents", ['format' => 'docx'])->assertSessionHasNoErrors();
+    // A preview is a PDF only: in Word the mark could be deleted by hand.
+    $printed = new ArrayObject;
+    app()->instance(PdfConverterInterface::class, new class($printed) implements PdfConverterInterface
+    {
+        public function __construct(private ArrayObject $printed) {}
+
+        public function enabled(): bool
+        {
+            return true;
+        }
+
+        public function fromHtml(string $html): string
+        {
+            $this->printed[] = $html;
+
+            return '%PDF-1.4 synthetic';
+        }
+    });
+    curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}/documents", ['format' => 'docx'])->assertSessionHasErrors(['document' => __('curriculum.billing_preview_pdf_only')]);
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'docx'])->assertSessionHasErrors('document');
+    expect(CurriculumDocument::query()->count())->toBe(0);
+
+    curWeb()->actingAs($owner)->post("/curriculum/subjects/{$subject->id}/documents", ['format' => 'pdf'])->assertSessionHasNoErrors();
     $document = CurriculumDocument::query()->sole();
-    expect($document->checks_snapshot['preview'])->toBeTrue()->and(s10DocXml($document))->toContain('PREVIEW — not for submission');
-    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'docx'])->assertSessionHasNoErrors();
-    expect(CurriculumDocument::query()->latest('id')->first()->checks_snapshot['preview'])->toBeTrue();
+    expect($document->checks_snapshot['preview'])->toBeTrue()->and($document->format)->toBe('pdf')->and($printed[0])->toContain('PREVIEW — not for submission');
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'pdf'])->assertSessionHasNoErrors();
+    expect(CurriculumDocument::query()->latest('id')->first()->checks_snapshot['preview'])->toBeTrue()->and($printed[1])->toContain('PREVIEW — not for submission');
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/documents", ['format' => 'zip'])->assertSessionHasErrors(['document' => __('curriculum.billing_pay_for_zip')]);
     curWeb()->actingAs($owner)->get("/curriculum/subjects/{$subject->id}")->assertInertia(fn (Assert $p) => $p->where('billing.final', false));
 });
@@ -216,7 +239,7 @@ it('lets the office see every purchase and make a workspace paying or exempt, an
 
 it('speaks three languages about payment', function () {
     foreach (['en', 'dv', 'ar'] as $locale) {
-        foreach (['usage_title', 'billing_preview_note', 'billing_pay_for_zip', 'public_heading', 'signup_closed', 'billing_status_paid'] as $key) {
+        foreach (['usage_title', 'billing_preview_note', 'billing_preview_pdf_only', 'billing_pay_for_zip', 'public_heading', 'signup_closed', 'billing_status_paid'] as $key) {
             expect(trans("curriculum.{$key}", [], $locale))->not->toBe("curriculum.{$key}");
         }
         expect(trans('knobs.curriculum_price_course_year', [], $locale))->not->toBe('knobs.curriculum_price_course_year');

@@ -4983,6 +4983,22 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5vw. Akuru Curriculum: a preview is a PDF only (2026-12-03)
+
+The owner's decision on the question §5vv left open. For a paying workspace
+whose course is not paid for, every document (D1, D2, D3, D5, D6) is made
+as a **PDF preview only**; asking for Word is refused in plain words, and
+the Documents tabs and the reading-copy panel offer only the PDF button.
+The zip stays refused. Paid, exempt, or with charging off: nothing changes.
+A server that cannot print PDFs gives such a workspace no preview until it
+pays (ADR-053, point 5, amended).
+
+**Tests:** `CurriculumBillingTest` now asks for Word (refused, nothing
+kept) and PDF (kept, stamped). Full suite green; `pint --test` clean.
+**Walk:** `curriculum-billing.mjs` 12/12 at 390 px under /dv and /en; its
+subject is stopped by its checks, so the walk sees the note, not the
+buttons — the test holds the buttons' rule on the server side.
+
 ## 5vv. Akuru Curriculum: a second reading of S0–S11, and eight fixes (2026-12-03)
 
 Every slice was read again against `docs/CURRICULUM_BUILD_SPEC.md` §12,

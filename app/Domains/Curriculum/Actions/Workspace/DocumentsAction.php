@@ -59,7 +59,7 @@ class DocumentsAction
         $this->refuseErrors($checks['counts']['error']);
         $tree = $this->subjectTree($scope, $subjectId, $type);
         $courseId = (int) DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('id', $subjectId)->value('course_id');
-        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $tree);
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $tree, $format);
 
         return $this->keep($scope, $courseId, $subjectId, $type->value, $format, $this->bytes($tree, $format), $checks['counts'] + ['preview' => $preview]);
     }
@@ -76,7 +76,7 @@ class DocumentsAction
         $this->mayMake($scope);
         $record = app(SubjectRecordsAction::class)->present($scope, $subjectId);
         $tree = \App\Domains\Curriculum\Documents\ReadingCopy::build($record, (string) $record['course']['title'], $sections);
-        [$tree, $preview] = $this->finalOrPreview($scope, (int) $record['course']['id'], $tree);
+        [$tree, $preview] = $this->finalOrPreview($scope, (int) $record['course']['id'], $tree, $format);
 
         return $this->keep($scope, (int) $record['course']['id'], $subjectId, DocumentType::ReadingCopy->value, $format, $this->bytes($tree, $format), ['error' => 0, 'warning' => 0, 'note' => 0, 'preview' => $preview]);
     }
@@ -86,7 +86,7 @@ class DocumentsAction
     {
         $this->mayMake($scope);
         $counts = $this->courseErrors($scope, $courseId);
-        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->courseTree($scope, $courseId));
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->courseTree($scope, $courseId), $format);
 
         return $this->keep($scope, $courseId, null, DocumentType::CourseDocument->value, $format, $this->bytes($tree, $format), $counts + ['preview' => $preview]);
     }
@@ -104,7 +104,7 @@ class DocumentsAction
             throw ValidationException::withMessages(['document' => __('curriculum.mqa_off')]);
         }
         $counts = $this->courseErrors($scope, $courseId);
-        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->mqaTree($scope, $courseId));
+        [$tree, $preview] = $this->finalOrPreview($scope, $courseId, $this->mqaTree($scope, $courseId), $format);
 
         return $this->keep($scope, $courseId, null, DocumentType::MqaProgramme->value, $format, $this->bytes($tree, $format), $counts + ['preview' => $preview]);
     }
@@ -227,13 +227,22 @@ class DocumentsAction
 
     /**
      * S10: a course not yet paid for by a paying workspace gets a marked
-     * preview; everyone else, the final document.
+     * preview; everyone else, the final document. A preview is a PDF only:
+     * in a Word file the mark is a line anyone can delete (the owner,
+     * 2026-12-03).
      *
      * @return array{0: Tree, 1: bool}
      */
-    private function finalOrPreview(CurriculumScope $scope, int $courseId, Tree $tree): array
+    private function finalOrPreview(CurriculumScope $scope, int $courseId, Tree $tree, string $format): array
     {
-        return app(BillingAction::class)->mayFinalise($scope, $courseId) ? [$tree, false] : [Preview::stamp($tree), true];
+        if (app(BillingAction::class)->mayFinalise($scope, $courseId)) {
+            return [$tree, false];
+        }
+        if ($format !== 'pdf') {
+            throw ValidationException::withMessages(['document' => __('curriculum.billing_preview_pdf_only')]);
+        }
+
+        return [Preview::stamp($tree), true];
     }
 
     private function mayMake(CurriculumScope $scope): void
