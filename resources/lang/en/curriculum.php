@@ -696,4 +696,7 @@ return [
     'mqa_a_withdrawal' => 'Student withdrawal',
     'mqa_a_refund' => 'Refund of fees',
     'billing_preview_pdf_only' => 'Until this course is paid for, its documents come as PDF previews only. Pay for the course on the Usage page to make Word files.',
+    // D4: the module outline in MQA's layout.
+    'document_d4' => 'Module outline, MQA layout',
+    'document_d4_about' => 'The eleven sections of MQA\'s guideline (11.1 to 11.11), from the same record. The fields under "For the MQA layout" on Details fill its explanations.',
 ];

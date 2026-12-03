@@ -149,6 +149,33 @@ try {
         if (files.pdf?.length) writeFileSync(`${SHOTS}/s4-subject-outline.pdf`, files.pdf);
     }
 
+    // D4: with the MQA layout on (Limits), the same subject is offered its module outline in MQA's layout.
+    check('/dv with the MQA layout off, no module outline is offered', await page.locator('[data-testid="kind-D4"]').count() === 0);
+    await page.goto(`${BASE}/dv/curriculum/limits`, { waitUntil: 'networkidle' });
+    await page.locator('[data-testid="limit-mqa"]').check();
+    await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST' && /\/limits$/.test(new URL(r.url()).pathname)), page.locator('[data-testid="limits-save"]').click()]);
+    await settle(page);
+    await page.goto(`${S}?tab=documents`, { waitUntil: 'networkidle' });
+    const offered = (await props(page)).checks?.counts?.error === 0 ? await page.locator('[data-testid="kind-D4"]').count() : -1;
+    if (offered === 1) {
+        await Promise.all([
+            page.waitForResponse((r) => r.request().method() === 'POST' && /\/documents$/.test(new URL(r.url()).pathname), { timeout: 60000 }),
+            page.locator('[data-testid="make-D4-docx"]').click(),
+        ]);
+        await settle(page);
+    }
+    const d4 = page.locator('tr[data-testid^="document-"][data-type="D4"]').first();
+    await d4.waitFor({ timeout: 30000 }).catch(() => {});
+    const d4href = await d4.locator('a').getAttribute('href').catch(() => null);
+    const d4body = d4href ? await (await page.request.get(`${BASE}${d4href}`)).body() : Buffer.from('');
+    check('/dv with it on, the module outline (MQA layout) is offered, made and downloads as a real Word file, nothing sideways',
+        offered === 1 && d4body.slice(0, 2).toString() === 'PK' && d4body.length > 2000 && await sideways(page) <= 1, `offered ${offered}, ${d4body.length} bytes`);
+    check('/dv every control is still thumb-sized', (await small(page)).length === 0, (await small(page)).join(' | '));
+    if (SHOTS) {
+        await page.screenshot({ path: `${SHOTS}/d4-documents-dv.png`, fullPage: true });
+        if (d4body.length) writeFileSync(`${SHOTS}/d4-module-outline.docx`, d4body);
+    }
+
     // An unfinished subject.
     await page.goto(C, { waitUntil: 'networkidle' });
     await page.fill('[data-testid="subject-name"]', 'ނުނިމޭ މާއްދާ');

@@ -2,10 +2,12 @@
 
 namespace App\Domains\Curriculum\Actions\Workspace;
 
+use App\Domains\Curriculum\Actions\ReadFrameworkAction;
 use App\Domains\Curriculum\Contracts\WordWriter;
 use App\Domains\Curriculum\Documents\ApprovalForm;
 use App\Domains\Curriculum\Documents\CourseDocument;
 use App\Domains\Curriculum\Documents\HtmlWriter;
+use App\Domains\Curriculum\Documents\MqaOutline;
 use App\Domains\Curriculum\Documents\MqaProgramme;
 use App\Domains\Curriculum\Documents\Preview;
 use App\Domains\Curriculum\Documents\SubjectOutline;
@@ -37,7 +39,7 @@ class DocumentsAction
 {
     public const DISK = 'local';
 
-    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'D5' => 'reading-copy', 'D6' => 'mqa-programme', 'ZIP' => 'course-documents'];
+    private const NAMES = ['D1' => 'subject-outline', 'D2' => 'approval-form', 'D3' => 'course-document', 'D4' => 'module-outline', 'D5' => 'reading-copy', 'D6' => 'mqa-programme', 'ZIP' => 'course-documents'];
 
     /** @return list<array{id: int, type: string, format: string, size: int, created_at: string}> a subject's documents */
     public function forSubject(CurriculumScope $scope, int $subjectId): array
@@ -55,6 +57,9 @@ class DocumentsAction
     public function makeSubject(CurriculumScope $scope, int $subjectId, DocumentType $type, string $format): int
     {
         $this->mayMake($scope);
+        if ($type === DocumentType::MqaOutline && ! app(MqaAction::class)->on($scope)) {
+            throw ValidationException::withMessages(['document' => __('curriculum.mqa_off')]);
+        }
         $checks = app(RunChecksAction::class)->subject($scope, $subjectId);
         $this->refuseErrors($checks['counts']['error']);
         $tree = $this->subjectTree($scope, $subjectId, $type);
@@ -167,6 +172,9 @@ class DocumentsAction
         if ($type === DocumentType::ApprovalForm) {
             return ApprovalForm::build($record, $summary, $clauses, $this->limits($scope));
         }
+        if ($type === DocumentType::MqaOutline) {
+            return MqaOutline::build($record, (string) $course->title, $clauses, $this->level($course));
+        }
         $updated = $record['subject']['updated_on'] ? \Carbon\Carbon::parse($record['subject']['updated_on']) : now();
 
         return SubjectOutline::build($record, $summary, $clauses, $updated->format('j-n-Y'));
@@ -243,6 +251,17 @@ class DocumentsAction
         }
 
         return [Preview::stamp($tree), true];
+    }
+
+    /** The course's MNQF level: its own, or its qualification type's in the framework data. */
+    private function level(CurriculumCourse $course): ?int
+    {
+        if ($course->mnqf_level !== null) {
+            return (int) $course->mnqf_level;
+        }
+        $q = app(ReadFrameworkAction::class)->current()['data']['qualifications'][$course->qualification_type ?? ''] ?? null;
+
+        return $q === null ? null : (int) $q['level'];
     }
 
     private function mayMake(CurriculumScope $scope): void

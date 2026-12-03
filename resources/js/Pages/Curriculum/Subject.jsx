@@ -307,7 +307,7 @@ export default function Subject({ subject, course, objectives = [], siblings = [
                 {tab === 'checks' && checks && <><p className="mb-3 text-sm text-gray-600">{t.checks_intro}</p><CheckList checks={checks} t={t} go={go} /></>}
                 {tab === 'documents' && (
                     <DocumentPanel url={`/curriculum/subjects/${subject.id}/documents`} documents={documents} errors={errors} canEdit={canEdit} onChecks={() => setTab('checks')} intro={t.documents_intro} t={t} testid="subject-documents" final={billing?.final ?? true}
-                        kinds={[{ type: 'D1', label: t.document_d1, formats: ['docx', 'pdf'] }, { type: 'D2', label: t.document_d2, about: t.document_d2_about, formats: ['docx', 'pdf'] }]} />
+                        kinds={[{ type: 'D1', label: t.document_d1, formats: ['docx', 'pdf'] }, { type: 'D2', label: t.document_d2, about: t.document_d2_about, formats: ['docx', 'pdf'] }, ...(showMqa ? [{ type: 'D4', label: t.document_d4, about: t.document_d4_about, formats: ['docx', 'pdf'] }] : [])]} />
                 )}
                 {tab === 'assistant' && assistant.length > 0 && <SubjectAssist subject={subject} offered={assistant} hasOutcomes={outcomes.length > 0} t={t} />}
                 {tab === 'texts' && <Texts key={texts.map((x) => x.id).join()} subject={subject} texts={texts} options={options} t={t} canEdit={canEdit} />}
