@@ -195,3 +195,35 @@ it('sends a second press of Pay by card back to the payment still waiting, inste
     curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => false])->assertRedirect();
     expect(App\Domains\Finance\Models\Payment::query()->count())->toBe(3);
 });
+
+it('lets the office refund a wallet purchase to the wallet, once, which locks the course again', function () {
+    reviewPrices();
+    [$workspace, $owner] = curWorkspace();
+    $workspace->update(['settings' => ['billing' => 'paying']]);
+    $course = curCourse($owner);
+    app(CreditWalletAction::class)->execute($owner->id, 2000, 'adjustment', null, 'test');
+    curWeb()->actingAs($owner)->post("/curriculum/courses/{$course->id}/buy", ['wallet' => true])->assertSessionHasNoErrors();
+    $entitlement = CurriculumEntitlement::query()->sole();
+    $balance = fn () => (float) App\Domains\Commerce\Models\Wallet::query()->where('user_id', $owner->id)->value('balance');
+    $rows = fn () => App\Domains\Commerce\Models\WalletTransaction::query()->where('user_id', $owner->id)->count();
+    expect($balance())->toBe(500.0)->and($rows())->toBe(2)
+        ->and(app(BillingAction::class)->mayFinalise(curScope($workspace, $owner), $course->id))->toBeTrue();
+
+    $office = actingSystemAdmin();
+    curWeb()->actingAs($owner)->post("/admin/curriculum/billing/{$entitlement->id}/refund")->assertForbidden();
+    curWeb()->actingAs($office)->get('/admin/curriculum/billing')->assertInertia(fn (Inertia\Testing\AssertableInertia $p) => $p->where('entitlements.0.refundable', true));
+    curWeb()->actingAs($office)->post("/admin/curriculum/billing/{$entitlement->id}/refund")->assertSessionHasNoErrors();
+
+    expect($entitlement->fresh()->status)->toBe('refunded')->and($balance())->toBe(2000.0)
+        ->and($rows())->toBe(3)                                                                         // a new credit; nothing removed
+        ->and(App\Domains\Commerce\Models\WalletTransaction::query()->where('user_id', $owner->id)->latest('id')->first()->source_type)->toBe('refund')
+        ->and(app(BillingAction::class)->mayFinalise(curScope($workspace, $owner), $course->id))->toBeFalse();
+    curWeb()->actingAs($office)->post("/admin/curriculum/billing/{$entitlement->id}/refund")->assertSessionHasErrors('refund');
+    expect($balance())->toBe(2000.0);
+    curWeb()->actingAs($office)->get('/admin/curriculum/billing')->assertInertia(fn (Inertia\Testing\AssertableInertia $p) => $p->where('entitlements.0.refundable', false));
+
+    // A card purchase is not refunded here.
+    $card = CurriculumEntitlement::query()->create(['workspace_id' => $workspace->id, 'course_id' => $course->id, 'kind' => 'course_year', 'status' => 'paid', 'amount' => 1500, 'currency' => 'MVR', 'method' => 'bml', 'tokens' => 0, 'created_by' => $owner->id]);
+    curWeb()->actingAs($office)->post("/admin/curriculum/billing/{$card->id}/refund")->assertSessionHasErrors('refund');
+    expect($card->fresh()->status)->toBe('paid');
+});

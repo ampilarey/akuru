@@ -4983,6 +4983,25 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wd. NEXT_WORK_PLAN C4: the office refunds a wallet purchase (2026-12-03)
+
+Reproduced first: a card purchase locks again on Finance's refund event, but
+a wallet purchase had no way back at all. Now `/admin/curriculum/billing`
+offers *Refund to wallet* on a paid wallet purchase (with a confirm). It
+credits the payer's wallet through Commerce, as a new `refund` row — the
+ledger gains a row and loses none (rule 12) — and marks the purchase
+refunded, so the course locks again and its tokens stop counting. One
+refund only; a card purchase is refused here (Finance refunds it).
+
+**Tests:** `CurriculumReviewTest` (+1), failing before the change: balance
+back to where it was, three ledger rows, the course locked, a second press
+refused with the balance unchanged, a card purchase refused, a member kept
+out. Full suite green; `pint --test` clean.
+**Walk:** `curriculum-billing.mjs` **14/14** at 390 px under /dv (and /en
+for Usage): a planted wallet purchase (local-only fixture
+`curriculum-wallet-purchase.php`) shows a thumb-sized refund button;
+refunding marks the row refunded and the button goes; nothing sideways.
+
 ## 5wc. NEXT_WORK_PLAN C3: one pending card purchase per course (2026-12-03)
 
 Reproduced first: two presses of *Pay by card* opened two entitlements and

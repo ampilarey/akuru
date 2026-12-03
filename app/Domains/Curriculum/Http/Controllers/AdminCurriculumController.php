@@ -58,6 +58,13 @@ class AdminCurriculumController extends Controller
         return back()->with('success', __('curriculum.saved'));
     }
 
+    public function refund(int $entitlement): RedirectResponse
+    {
+        app(BillingOfficeAction::class)->refundWallet($entitlement);
+
+        return back()->with('success', __('curriculum.billing_refunded'));
+    }
+
     public function export(): StreamedResponse
     {
         $rows = app(CurriculumOfficeAction::class)->list();
