@@ -27,7 +27,7 @@ export default function DocumentPanel({ url, kinds, documents, errors, canEdit, 
                 </div>
             ) : (
                 <ul className="mb-6 space-y-3">
-                    {kinds.map((k) => (
+                    {kinds.map((k) => ({ ...k, formats: k.formats.filter((f) => final || f === 'pdf') })).filter((k) => k.formats.length > 0).map((k) => (
                         <li key={k.type} className="rounded-lg border bg-white p-4" data-testid={`kind-${k.type}`}>
                             <h2 className="font-semibold">{k.label}</h2>
                             {k.about && <p className="mb-2 text-sm text-gray-600">{k.about}</p>}

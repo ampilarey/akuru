@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 
@@ -43,6 +43,7 @@ function Findings({ findings, keys, t }) {
 }
 
 function Result({ state, subject, t, close }) {
+    const final = usePage().props.billing?.final ?? true;
     const [text, setText] = useState(state.result?.text ?? '');
     const [items, setItems] = useState(state.result?.items ?? []);
     const [sections, setSections] = useState(state.result?.sections ?? []);
@@ -58,6 +59,7 @@ function Result({ state, subject, t, close }) {
     if (state.feature === 'check') return <><Findings findings={state.result?.findings} keys={['where', 'problem', 'suggestion']} t={t} />{buttons(close)}</>;
     if (state.feature === 'consistency') return <><Findings findings={state.result?.findings} keys={['subjects', 'problem', 'suggestion']} t={t} />{buttons(close)}</>;
     if (state.feature === 'translate') {
+        // S10: an unpaid course's documents are previews, and a preview is a PDF only.
         const make = (format) => router.post(`/curriculum/subjects/${subject.id}/reading-copy`, { format, sections: sections.map(({ heading, translation }) => ({ heading, translation })) }, { preserveScroll: true, onSuccess: close });
         return (
             <div className="space-y-3" data-testid="assist-translation">
@@ -68,8 +70,8 @@ function Result({ state, subject, t, close }) {
                     </label>
                 ))}
                 <div className="flex flex-col gap-2 sm:flex-row">
-                    <button type="button" className="btn-primary min-h-[2.75rem]" onClick={() => make('docx')} data-testid="assist-reading-docx">{t.assist_reading_copy_docx}</button>
-                    <button type="button" className="btn-secondary min-h-[2.75rem]" onClick={() => make('pdf')}>{t.assist_reading_copy_pdf}</button>
+                    {final && <button type="button" className="btn-primary min-h-[2.75rem]" onClick={() => make('docx')} data-testid="assist-reading-docx">{t.assist_reading_copy_docx}</button>}
+                    <button type="button" className={`${final ? 'btn-secondary' : 'btn-primary'} min-h-[2.75rem]`} onClick={() => make('pdf')} data-testid="assist-reading-pdf">{t.assist_reading_copy_pdf}</button>
                     <button type="button" className="btn-secondary min-h-[2.75rem]" onClick={close}>{t.assist_dismiss}</button>
                 </div>
             </div>

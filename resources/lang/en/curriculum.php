@@ -638,7 +638,7 @@ return [
     'billing_payment_failed' => 'The payment could not be started. Try again.',
     'billing_pay_for_zip' => 'The zip of final documents needs this course paid for. Previews are on each tab.',
     'billing_preview' => 'preview',
-    'billing_preview_note' => 'Until this course is paid for, documents come out marked as previews.',
+    'billing_preview_note' => 'Until this course is paid for, documents come out as PDF only, marked as previews.',
     'billing_office_title' => 'Curriculum billing',
     'billing_set_prices' => 'Set the prices',
     'billing_charging_on' => 'Charging is on for paying workspaces.',
@@ -695,4 +695,5 @@ return [
     'mqa_a_misconduct' => 'Academic misconduct',
     'mqa_a_withdrawal' => 'Student withdrawal',
     'mqa_a_refund' => 'Refund of fees',
+    'billing_preview_pdf_only' => 'Until this course is paid for, its documents come as PDF previews only. Pay for the course on the Usage page to make Word files.',
 ];
