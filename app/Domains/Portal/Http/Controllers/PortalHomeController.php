@@ -46,74 +46,37 @@ class PortalHomeController extends Controller
         abort_unless($user !== null, 403);
         $payload = app(ComposePortalHomeAction::class)->execute((int) $user->id, $user->isParent(), $user->getRoleNames()->all(), app(ResolvePortalHouseholdAction::class)->audience($user));
 
-        return response()->streamDownload(function () use ($payload): void {
-            $out = fopen('php://output', 'w');
-            Csv::put($out, [
-                'section',
-                'student',
-                'relationship',
-                'label',
-                'detail',
-                'status',
-                'amount',
-            ]);
-            foreach ($payload['students'] as $student) {
-                $summary = $student['attendance_summary'] ?? [];
-                Csv::put($out, [
-                    'attendance',
-                    $student['name'],
-                    $student['relationship'],
-                    'percent',
-                    $summary['percent'] ?? '',
-                    '',
-                    '',
-                ]);
-                foreach ($student['exams'] as $exam) {
-                    Csv::put($out, [
-                        'exam',
-                        $student['name'],
-                        $student['relationship'],
-                        $exam['name'] ?? '',
-                        $exam['subject'] ?? '',
-                        $exam['marks'] === null ? '' : $exam['marks'].'/'.$exam['max_marks'],
-                        '',
-                    ]);
-                }
-                foreach ($student['invoices'] as $invoice) {
-                    Csv::put($out, [
-                        'invoice',
-                        $student['name'],
-                        $student['relationship'],
-                        $invoice['invoice_number'] ?? '',
-                        $invoice['due_date'] ?? '',
-                        $invoice['status'] ?? '',
-                        $invoice['balance'] ?? '',
-                    ]);
-                }
-                foreach ($student['courses'] as $course) {
-                    Csv::put($out, [
-                        'course',
-                        $student['name'],
-                        $student['relationship'],
-                        $course['course_title'] ?? '',
-                        $course['offering_title'] ?? '',
-                        $course['status'] ?? '',
-                        ($course['progress_percentage'] ?? '').'%',
-                    ]);
-                }
-                foreach ($student['hifz'] as $row) {
-                    Csv::put($out, [
-                        'hifz',
-                        $student['name'],
-                        $student['relationship'],
-                        $row['program'] ?: ($row['current_surah'] ?? ''),
-                        $row['current_surah'] ?? '',
-                        $row['status'] ?? '',
-                        $row['accuracy_percent'] ?? '',
-                    ]);
-                }
+        return Csv::download(
+            'portal-home.csv',
+            ['section', 'student', 'relationship', 'label', 'detail', 'status', 'amount'],
+            $this->exportRows($payload),
+        );
+    }
+
+    /**
+     * Each student's lines in turn: attendance, exams, invoices, courses, Hifz.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return \Generator<int, list<mixed>>
+     */
+    private function exportRows(array $payload): \Generator
+    {
+        foreach ($payload['students'] as $student) {
+            $line = fn (string $section, array $cells): array => [$section, $student['name'], $student['relationship'], ...$cells];
+            $summary = $student['attendance_summary'] ?? [];
+            yield $line('attendance', ['percent', $summary['percent'] ?? '', '', '']);
+            foreach ($student['exams'] as $exam) {
+                yield $line('exam', [$exam['name'] ?? '', $exam['subject'] ?? '', $exam['marks'] === null ? '' : $exam['marks'].'/'.$exam['max_marks'], '']);
             }
-            fclose($out);
-        }, 'portal-home.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+            foreach ($student['invoices'] as $invoice) {
+                yield $line('invoice', [$invoice['invoice_number'] ?? '', $invoice['due_date'] ?? '', $invoice['status'] ?? '', $invoice['balance'] ?? '']);
+            }
+            foreach ($student['courses'] as $course) {
+                yield $line('course', [$course['course_title'] ?? '', $course['offering_title'] ?? '', $course['status'] ?? '', ($course['progress_percentage'] ?? '').'%']);
+            }
+            foreach ($student['hifz'] as $row) {
+                yield $line('hifz', [$row['program'] ?: ($row['current_surah'] ?? ''), $row['current_surah'] ?? '', $row['status'] ?? '', $row['accuracy_percent'] ?? '']);
+            }
+        }
     }
 }

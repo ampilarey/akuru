@@ -51,22 +51,7 @@ class AdminLibraryController extends Controller
         $items = app(ListLibraryItemsAction::class)->execute($filters, publishedOnly: false);
 
         if ($request->query('format') === 'csv') {
-            return response()->streamDownload(function () use ($items): void {
-                $out = fopen('php://output', 'w');
-                Csv::put($out, ['id', 'title', 'type', 'access', 'status', 'category', 'published_at']);
-                foreach ($items as $row) {
-                    Csv::put($out, [
-                        $row['id'],
-                        $row['title'],
-                        $row['content_type'],
-                        $row['access_type'],
-                        $row['status'],
-                        $row['category']['name'] ?? '',
-                        $row['published_at'],
-                    ]);
-                }
-                fclose($out);
-            }, 'library-admin.csv', ['Content-Type' => 'text/csv']);
+            return $this->exportItems($items);
         }
 
         return Inertia::render('Library/Admin', [
@@ -83,6 +68,29 @@ class AdminLibraryController extends Controller
                 'access_types' => array_map(fn ($case) => $case->value, LibraryAccessType::cases()),
             ] + $this->authoringOptions(),
         ] + $this->phraseBooks());
+    }
+
+    /**
+     * The listing as a CSV, in its own content type.
+     */
+    private function exportItems(mixed $items): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($items): void {
+            $out = fopen('php://output', 'w');
+            Csv::put($out, ['id', 'title', 'type', 'access', 'status', 'category', 'published_at']);
+            foreach ($items as $row) {
+                Csv::put($out, [
+                    $row['id'],
+                    $row['title'],
+                    $row['content_type'],
+                    $row['access_type'],
+                    $row['status'],
+                    $row['category']['name'] ?? '',
+                    $row['published_at'],
+                ]);
+            }
+            fclose($out);
+        }, 'library-admin.csv', ['Content-Type' => 'text/csv']);
     }
 
     /**

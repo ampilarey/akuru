@@ -75,35 +75,45 @@ class GradebookController extends Controller
         $book = app(ListGradebookAction::class)->execute($classId, $subjectId, $termId);
         $items = $book['grade_items'] ?? [];
 
-        return response()->streamDownload(function () use ($book, $items): void {
-            $out = fopen('php://output', 'w');
-            Csv::put($out, array_merge(
+        return Csv::download(
+            'gradebook.csv',
+            array_merge(
                 ['student_id', 'name'],
                 array_map(fn (array $item): string => $item['label'], $items),
                 ['percent', 'grade', 'point', 'rank'],
-            ));
-            foreach ($book['rows'] as $row) {
-                $scores = [];
-                foreach ($items as $item) {
-                    $cell = $row['items'][$item['key']] ?? null;
-                    $scores[] = $this->csvCell($cell);
-                }
-                Csv::put($out, array_merge(
-                    [
-                        $row['student_id'],
-                        $row['name'],
-                    ],
-                    $scores,
-                    [
-                        $row['term']['weighted_percent'] ?? '',
-                        $row['term']['grade'] ?? '',
-                        $row['term']['grade_point'] ?? '',
-                        $row['term']['rank'] ?? '',
-                    ],
-                ));
-            }
-            fclose($out);
-        }, 'gradebook.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+            ),
+            collect($book['rows'])->map(fn (array $row): array => $this->exportRow($row, $items)),
+        );
+    }
+
+    /**
+     * One student's line: their score on each item, then the term's result.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  list<array<string, mixed>>  $items
+     * @return list<mixed>
+     */
+    private function exportRow(array $row, array $items): array
+    {
+        $scores = [];
+        foreach ($items as $item) {
+            $cell = $row['items'][$item['key']] ?? null;
+            $scores[] = $this->csvCell($cell);
+        }
+
+        return array_merge(
+            [
+                $row['student_id'],
+                $row['name'],
+            ],
+            $scores,
+            [
+                $row['term']['weighted_percent'] ?? '',
+                $row['term']['grade'] ?? '',
+                $row['term']['grade_point'] ?? '',
+                $row['term']['rank'] ?? '',
+            ],
+        );
     }
 
     public function redirectFromAcademics(Request $request): RedirectResponse

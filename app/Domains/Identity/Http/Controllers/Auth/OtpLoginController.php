@@ -48,19 +48,9 @@ class OtpLoginController extends Controller
             ->with('user')
             ->first();
 
-        if (! $contact || ! $contact->user) {
-            return back()->withErrors(['identifier' => __('signin.error_no_account')])->withInput();
-        }
-
-        $user = $contact->user;
-
-        if (! $user->is_active) {
-            return back()->withErrors(['identifier' => __('signin.error_inactive')])->withInput();
-        }
-
-        // Only admin and super_admin may use OTP login
-        if (! $user->hasAnyRole(['admin', 'super_admin'])) {
-            return back()->withErrors(['identifier' => __('signin.error_admin_only')])->withInput();
+        $refusal = $this->refusal($contact);
+        if ($refusal !== null) {
+            return back()->withErrors(['identifier' => __($refusal)])->withInput();
         }
 
         try {
@@ -76,6 +66,30 @@ class OtpLoginController extends Controller
 
         return redirect()->route('otp.verify.form')
             ->with('success', __($type === 'mobile' ? 'signin.flash_code_sent_phone' : 'signin.flash_code_sent_email'));
+    }
+
+    /**
+     * Why this contact may not sign in with a code, as a phrase key — or
+     * `null` when it may.
+     */
+    private function refusal(?UserContact $contact): ?string
+    {
+        if (! $contact || ! $contact->user) {
+            return 'signin.error_no_account';
+        }
+
+        $user = $contact->user;
+
+        if (! $user->is_active) {
+            return 'signin.error_inactive';
+        }
+
+        // Only admin and super_admin may use OTP login
+        if (! $user->hasAnyRole(['admin', 'super_admin'])) {
+            return 'signin.error_admin_only';
+        }
+
+        return null;
     }
 
     /**

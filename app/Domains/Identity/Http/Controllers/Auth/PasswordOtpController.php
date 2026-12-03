@@ -2,6 +2,7 @@
 
 namespace App\Domains\Identity\Http\Controllers\Auth;
 
+use App\Domains\Identity\Actions\FindPasswordResetContactAction;
 use App\Domains\Identity\Models\User;
 use App\Domains\Identity\Models\UserContact;
 use App\Domains\Identity\Services\ContactNormalizer;
@@ -45,66 +46,7 @@ class PasswordOtpController extends Controller
 
         // ── National ID / Passport → child or adult account lookup ───────────
         if (! str_contains($identifier, '@') && ! preg_match('/^\+?[\d\s\-]+$/', $identifier)) {
-            // The passport lookup that used to sit here queried
-            // `users.passport`, and **that column does not exist** — passport
-            // lives on `students`, `registration_students` and `staff_profiles`.
-            // Because PHP only evaluates the right-hand side of `??` when the
-            // left is null, every identifier that was *not* a matching national
-            // ID reached it and returned a 500 from a public, unauthenticated
-            // endpoint. A wrong guess crashed "forgot password".
-            //
-            // It is removed rather than repointed: on those three tables
-            // `passport` is cast `encrypted`, so `LOWER(passport) = ?` could
-            // never match a value anyway. Making passport reset actually work
-            // needs a blind index or a decrypt-and-scan, which is a design
-            // decision rather than a repair.
-            $targetUser = User::whereRaw('LOWER(national_id) = ?', [strtolower($identifier)])->first();
-
-            if ($targetUser) {
-                $studentProfile = $targetUser->student;
-                $resetContact = null;
-
-                if ($studentProfile) {
-                    $guardianUser = $studentProfile->guardians()->first()?->user;
-                    if ($guardianUser) {
-                        $resetContact = $guardianUser->contacts()
-                            ->where('type', 'mobile')
-                            ->whereNotNull('verified_at')
-                            ->first();
-                    }
-                }
-
-                // Fall back to child's own contacts if no guardian contact found
-                if (! $resetContact) {
-                    $resetContact = $targetUser->contacts()
-                        ->whereNotNull('verified_at')
-                        ->orderByDesc('is_primary')
-                        ->first();
-                }
-
-                if ($resetContact) {
-                    try {
-                        $this->otpService->send($resetContact, 'password_reset');
-                    } catch (ValidationException $e) {
-                        return back()->withErrors(['identifier' => $e->errors()['contact'][0] ?? __('signin.error_too_many')])->withInput();
-                    }
-                }
-
-                // Store both the contact for OTP and the actual user whose password to reset
-                session([self::STATE => ['contact_id' => $resetContact?->id, 'user_id' => $targetUser->id, 'verified_contact_id' => null]]);
-
-                // One answer for every number. Telling a child's apart (the code
-                // went to the parent's mobile) told a stranger which ID card
-                // numbers are registered children's; the page tells students
-                // where their code goes (slice SI1).
-                return redirect()->route('password.reset.verify')->with('status', __('signin.flash_code_if_registered'));
-            }
-
-            // No user found — silent (security best practice)
-            session([self::STATE => ['contact_id' => null, 'user_id' => null, 'verified_contact_id' => null]]);
-
-            return redirect()->route('password.reset.verify')
-                ->with('status', __('signin.flash_code_if_registered'));
+            return $this->sendOtpForNationalId($identifier);
         }
 
         // ── Email or Mobile lookup via user_contacts ──────────────────────────
@@ -125,6 +67,43 @@ class PasswordOtpController extends Controller
 
         // The account is resolved from the contact.
         session([self::STATE => ['contact_id' => $contact?->id, 'user_id' => null, 'verified_contact_id' => null]]);
+
+        return redirect()->route('password.reset.verify')
+            ->with('status', __('signin.flash_code_if_registered'));
+    }
+
+    /**
+     * The national-ID path of `sendOtp`: the code goes to a guardian's mobile
+     * for a student, else to the account's own contact.
+     */
+    private function sendOtpForNationalId(string $identifier): RedirectResponse
+    {
+        $find = app(FindPasswordResetContactAction::class);
+        $targetUser = $find->userByNationalId($identifier);
+
+        if ($targetUser) {
+            $resetContact = $find->forUser($targetUser);
+
+            if ($resetContact) {
+                try {
+                    $this->otpService->send($resetContact, 'password_reset');
+                } catch (ValidationException $e) {
+                    return back()->withErrors(['identifier' => $e->errors()['contact'][0] ?? __('signin.error_too_many')])->withInput();
+                }
+            }
+
+            // Store both the contact for OTP and the actual user whose password to reset
+            session([self::STATE => ['contact_id' => $resetContact?->id, 'user_id' => $targetUser->id, 'verified_contact_id' => null]]);
+
+            // One answer for every number. Telling a child's apart (the code
+            // went to the parent's mobile) told a stranger which ID card
+            // numbers are registered children's; the page tells students
+            // where their code goes (slice SI1).
+            return redirect()->route('password.reset.verify')->with('status', __('signin.flash_code_if_registered'));
+        }
+
+        // No user found — silent (security best practice)
+        session([self::STATE => ['contact_id' => null, 'user_id' => null, 'verified_contact_id' => null]]);
 
         return redirect()->route('password.reset.verify')
             ->with('status', __('signin.flash_code_if_registered'));

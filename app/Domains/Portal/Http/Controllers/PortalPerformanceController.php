@@ -27,37 +27,41 @@ class PortalPerformanceController extends Controller
         abort_unless($request->user() !== null, 403);
         $payload = app(ListStudentPerformanceReportAction::class)->execute((int) $request->user()->id);
 
-        return response()->streamDownload(function () use ($payload): void {
-            $out = fopen('php://output', 'w');
-            Csv::put($out, [
-                'student',
-                'relationship',
-                'course',
-                'offering',
-                'progress_percent',
-                'attendance_percent',
-                'lessons_completed',
-                'lessons_required',
-                'status',
-                'completed_at',
-            ]);
-            foreach ($payload['students'] as $student) {
-                foreach ($student['rows'] as $row) {
-                    Csv::put($out, [
-                        $student['name'],
-                        $student['relationship'],
-                        $row['course_title'],
-                        $row['offering_title'],
-                        $row['progress_percentage'],
-                        $row['attendance_percent'],
-                        $row['lessons_completed'],
-                        $row['lessons_required'],
-                        $row['status'],
-                        $row['completed_at'],
-                    ]);
-                }
+        return Csv::download('performance-report.csv', [
+            'student',
+            'relationship',
+            'course',
+            'offering',
+            'progress_percent',
+            'attendance_percent',
+            'lessons_completed',
+            'lessons_required',
+            'status',
+            'completed_at',
+        ], $this->exportRows($payload));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return \Generator<int, list<mixed>>
+     */
+    private function exportRows(array $payload): \Generator
+    {
+        foreach ($payload['students'] as $student) {
+            foreach ($student['rows'] as $row) {
+                yield [
+                    $student['name'],
+                    $student['relationship'],
+                    $row['course_title'],
+                    $row['offering_title'],
+                    $row['progress_percentage'],
+                    $row['attendance_percent'],
+                    $row['lessons_completed'],
+                    $row['lessons_required'],
+                    $row['status'],
+                    $row['completed_at'],
+                ];
             }
-            fclose($out);
-        }, 'performance-report.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
     }
 }
