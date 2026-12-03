@@ -4983,6 +4983,31 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wo. NEXT_WORK_PLAN H7a: `Academics/Legacy` — dead code out (2026-12-03)
+
+Recounted first: 5 `Academics/Legacy` files in `cross_domain_models.php`
+(the `CourseController` and four models), 7 references in
+`cross_domain_non_contract.php`. Each was proved reachable or not before
+anything was touched:
+- **`Legacy\Http\Controllers\CourseController` — dead.** No route, no
+  import, no string reference; every method was an empty scaffold. Deleted.
+  Its three neighbours were dead too and are deleted with it:
+  `AssignmentController` and `QuizController` (empty scaffolds) and
+  `HomeController` (renders `home`; no route names it). Only
+  `ELearningController` is routed, and it stays.
+- **The four models — live.** `Assignment`, `AssignmentSubmission`, `Quiz`
+  and `QuizAttempt` hold the legacy tables that
+  `MigrateLegacyAssessmentsAction` moves, the seeders write, and the morph
+  map names. They stay. **Their six People relations were dead:**
+  `Assignment::teacher` and `::submittedStudents`,
+  `AssignmentSubmission::student`, `Quiz::teacher` and `::students`,
+  `QuizAttempt::student`. Nothing calls them — the migration reads
+  `teacher_id` and `student_id` directly, and no view or controller left
+  touches these models. Deleted, as H5 did for Hifz's.
+Baselines: `cross_domain_models` 61 → 56; `cross_domain_non_contract`
+122 → 115. Architecture suite and full suite green (the legacy migration's
+own tests included); `pint --test` clean. No screen changed.
+
 ## 5wn. NEXT_WORK_PLAN H6d: the last long controller methods — the baseline is empty (2026-12-03)
 
 Recounted first: 9 entries left in `long_controller_methods.php` (Portal 2,

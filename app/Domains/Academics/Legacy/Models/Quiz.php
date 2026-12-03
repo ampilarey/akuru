@@ -2,12 +2,9 @@
 
 namespace App\Domains\Academics\Legacy\Models;
 
-use App\Domains\People\Models\Student;
-use App\Domains\People\Models\Teacher;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Quiz extends Model
@@ -57,14 +54,6 @@ class Quiz extends Model
     }
 
     /**
-     * Get the teacher who created the quiz
-     */
-    public function teacher(): BelongsTo
-    {
-        return $this->belongsTo(Teacher::class);
-    }
-
-    /**
      * Get the quiz questions
      */
     public function questions(): HasMany
@@ -78,18 +67,6 @@ class Quiz extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(QuizAttempt::class);
-    }
-
-    /**
-     * Get students who can take this quiz
-     */
-    public function students(): BelongsToMany
-    {
-        if ($this->classroom_id) {
-            return $this->classroom->students();
-        }
-
-        return $this->belongsToMany(Student::class, 'quiz_attempts');
     }
 
     /**

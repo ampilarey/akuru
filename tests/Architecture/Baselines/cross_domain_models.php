@@ -6,11 +6,6 @@
 
 return [
     'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php',
-    'app/Domains/Academics/Legacy/Http/Controllers/CourseController.php',
-    'app/Domains/Academics/Legacy/Models/Assignment.php',
-    'app/Domains/Academics/Legacy/Models/AssignmentSubmission.php',
-    'app/Domains/Academics/Legacy/Models/Quiz.php',
-    'app/Domains/Academics/Legacy/Models/QuizAttempt.php',
     'app/Domains/Academics/Models/AbsenceNote.php',
     'app/Domains/Academics/Models/ClassRoom.php',
     'app/Domains/Academics/Models/LessonLog.php',

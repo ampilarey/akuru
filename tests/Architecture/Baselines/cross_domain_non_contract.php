@@ -6,13 +6,6 @@
 
 return [
     'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php -> App\Domains\People\Models\Teacher',
-    'app/Domains/Academics/Legacy/Http/Controllers/CourseController.php -> App\Domains\Courses\Models\Course',
-    'app/Domains/Academics/Legacy/Models/Assignment.php -> App\Domains\People\Models\Student',
-    'app/Domains/Academics/Legacy/Models/Assignment.php -> App\Domains\People\Models\Teacher',
-    'app/Domains/Academics/Legacy/Models/AssignmentSubmission.php -> App\Domains\People\Models\Student',
-    'app/Domains/Academics/Legacy/Models/Quiz.php -> App\Domains\People\Models\Student',
-    'app/Domains/Academics/Legacy/Models/Quiz.php -> App\Domains\People\Models\Teacher',
-    'app/Domains/Academics/Legacy/Models/QuizAttempt.php -> App\Domains\People\Models\Student',
     'app/Domains/Academics/Models/AbsenceNote.php -> App\Domains\People\Models\Student',
     'app/Domains/Academics/Models/ClassRoom.php -> App\Domains\People\Models\Student',
     'app/Domains/Academics/Models/LessonLog.php -> App\Domains\People\Models\Teacher',

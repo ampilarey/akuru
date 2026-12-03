@@ -2,7 +2,6 @@
 
 namespace App\Domains\Academics\Legacy\Models;
 
-use App\Domains\People\Models\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -39,14 +38,6 @@ class AssignmentSubmission extends Model
     public function assignment()
     {
         return $this->belongsTo(Assignment::class);
-    }
-
-    /**
-     * Get the student who submitted
-     */
-    public function student()
-    {
-        return $this->belongsTo(Student::class);
     }
 
     /**

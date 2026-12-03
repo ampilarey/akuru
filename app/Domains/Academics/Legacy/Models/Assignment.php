@@ -2,8 +2,6 @@
 
 namespace App\Domains\Academics\Legacy\Models;
 
-use App\Domains\People\Models\Student;
-use App\Domains\People\Models\Teacher;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -45,14 +43,6 @@ class Assignment extends Model
     ];
 
     /**
-     * Get the teacher who created this assignment
-     */
-    public function teacher()
-    {
-        return $this->belongsTo(Teacher::class);
-    }
-
-    /**
      * Get the subject this assignment belongs to
      */
     public function subject()
@@ -74,16 +64,6 @@ class Assignment extends Model
     public function submissions()
     {
         return $this->hasMany(AssignmentSubmission::class);
-    }
-
-    /**
-     * Get students who have submitted
-     */
-    public function submittedStudents()
-    {
-        return $this->belongsToMany(Student::class, 'assignment_submissions')
-            ->withPivot(['submitted_at', 'marks_obtained', 'status'])
-            ->withTimestamps();
     }
 
     /**
