@@ -21,6 +21,8 @@ final class WorkspaceLimits
         'supplementary_max' => 4,
         'dhivehi_text' => false,
         'text_age_years' => 5,
+        // NEXT_WORK_PLAN C5: made documents older than this are removed (the newest of each kind stays); 0 keeps them all.
+        'keep_documents_days' => 0,
     ];
 
     /** @var array<string, array{0: int, 1: int}> the range each number may take */
@@ -34,6 +36,7 @@ final class WorkspaceLimits
         'core_texts_max' => [0, 10],
         'supplementary_max' => [0, 20],
         'text_age_years' => [1, 50],
+        'keep_documents_days' => [0, 3650],
     ];
 
     /**

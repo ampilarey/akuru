@@ -29,6 +29,8 @@ Schedule::command('print:prune-drafts')->dailyAt('03:25')->timezone('Indian/Mald
 // COMMERCE_PARITY_PLAN P8d: buyers and shops told when a pre-order's release date comes.
 Schedule::command('bookshop:release-preorders')->dailyAt('07:05')->timezone('Indian/Maldives');
 // B11 (LIBRARY_PLAN §41): the continue-reading nudge, once a day, in-app.
+// Akuru Curriculum: old uploaded outlines, and documents past a workspace's keeping (NEXT_WORK_PLAN C5).
+Schedule::command('curriculum:prune')->dailyAt('03:40')->timezone('Indian/Maldives');
 Schedule::command('library:remind-readers')->dailyAt('09:00')->timezone('Indian/Maldives');
 // RESEARCH_ARTICLES_PLAN R3b: peer-review reports due in three days, or today.
 Schedule::command('library:remind-reviewers')->dailyAt('08:30')->timezone('Indian/Maldives');

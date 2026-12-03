@@ -28,7 +28,8 @@ class LimitsController extends CurriculumController
         $scope = $this->authorizeCurriculum($request, 'members');
         $rules = ['mqa' => ['boolean']];
         foreach (WorkspaceLimits::DEFAULTS as $key => $default) {
-            $rules[$key] = is_bool($default) ? ['boolean'] : ['required', 'integer', 'min:'.WorkspaceLimits::RANGES[$key][0], 'max:'.WorkspaceLimits::RANGES[$key][1]];
+            // C5's keeping rule came after the checks' limits: a form without it keeps what is set.
+            $rules[$key] = is_bool($default) ? ['boolean'] : [$key === 'keep_documents_days' ? 'sometimes' : 'required', 'integer', 'min:'.WorkspaceLimits::RANGES[$key][0], 'max:'.WorkspaceLimits::RANGES[$key][1]];
         }
         app(WorkspaceLimitsAction::class)->save($scope, $request->validate($rules));
 

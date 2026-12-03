@@ -4983,6 +4983,29 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5we. NEXT_WORK_PLAN C5: old curriculum files are pruned (2026-12-03)
+
+Reproduced first: nothing ever removed an uploaded outline once its import
+was saved or failed, nor any made document. Now `curriculum:prune` runs
+daily at 03:40 (Maldives time), with `--dry-run`:
+- an uploaded outline whose import was **saved or failed more than 30 days
+  ago** loses its file (the import row, with the subject it became or its
+  failure, stays; its path is emptied). Imports still in review are left.
+- a made document older than its workspace's new **Limits** setting,
+  *Remove made documents older than this many days*, is removed with its
+  file — **0, the default, keeps them all**, and the newest document of each
+  kind and format for each subject and course always stays.
+A Limits form that does not send the new setting keeps what is set.
+
+**Tests:** `CurriculumReviewTest` (+1): the dry run counts and removes
+nothing; the real run removes only the two old saved/failed files, keeps the
+recent and the in-review ones, keeps documents while the setting is 0, and
+with 30 days removes the two older documents and keeps the newest; the
+command is scheduled. The limits test still passes without the new field.
+Full suite green; `pint --test` clean.
+**Walk:** `curriculum-checks.mjs` **14/14** (the Limits page, with its new
+field, starts on the first screen at 390 px under /dv; nothing sideways).
+
 ## 5wd. NEXT_WORK_PLAN C4: the office refunds a wallet purchase (2026-12-03)
 
 Reproduced first: a card purchase locks again on Finance's refund event, but
