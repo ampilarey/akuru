@@ -2,7 +2,6 @@
 
 namespace App\Domains\Portal\Http\Controllers;
 
-use App\Domains\Hifz\Models\QuranProgress;
 use App\Domains\People\Actions\CountStudentsAction;
 // People's own counting actions rather than People's models: asking the owning
 // domain the question is what rule 3 is for, and it is also the only place the
@@ -10,6 +9,7 @@ use App\Domains\People\Actions\CountStudentsAction;
 use App\Domains\People\Actions\CountTeachersAction;
 use App\Domains\Portal\Actions\ComposeDashboardPrayerAction;
 use App\Domains\Portal\Actions\ReadDatabaseHealthAction;
+use App\Domains\Portal\Contracts\QuranProgressCounter;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
 use App\Support\Navigation\ResolveWorkspacesAction;
@@ -190,7 +190,7 @@ class DashboardController extends Controller
         return [
             'students_on_roll' => app(CountStudentsAction::class)->onTheRoll(),
             'teachers_teaching' => app(CountTeachersAction::class)->teaching(),
-            'quran_progress_today' => QuranProgress::whereDate('created_at', today())->count(),
+            'quran_progress_today' => app(QuranProgressCounter::class)->recordedToday(),
         ];
     }
 

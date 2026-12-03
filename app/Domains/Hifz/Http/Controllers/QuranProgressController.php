@@ -16,7 +16,7 @@ class QuranProgressController extends Controller
 
         if ($user->isStudent()) {
             $progress = $user->student
-                ? $user->student->quranProgress()->with('teacher')->latest()->get()
+                ? QuranProgress::where('student_id', $user->student->id)->with('teacher')->latest()->get()
                 : collect();
         } elseif ($user->isTeacher()) {
             $progress = $user->teacher
@@ -117,7 +117,7 @@ class QuranProgressController extends Controller
      */
     public function student(Student $student)
     {
-        $progress = $student->quranProgress()->with('teacher.user')->latest()->get();
+        $progress = QuranProgress::where('student_id', $student->id)->with('teacher.user')->latest()->get();
 
         return view('students.quran-progress', compact('student', 'progress'));
     }

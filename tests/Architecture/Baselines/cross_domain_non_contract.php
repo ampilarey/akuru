@@ -2,7 +2,7 @@
 
 // PHASE_0_CHECKLIST §0.5 rule 2: cross-domain non-contract references.
 // Baseline may only shrink when violations are fixed — never grow.
-// Baseline count: 132
+// Baseline count: 124
 
 return [
     'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php -> App\Domains\People\Models\Teacher',
@@ -96,21 +96,13 @@ return [
     'app/Domains/Notifications/Services/NotificationService.php -> App\Domains\Identity\Models\User',
     'app/Domains/People/Models/ParentGuardian.php -> App\Domains\Identity\Models\User',
     'app/Domains/People/Models/Student.php -> App\Domains\Academics\Models\ClassRoom',
-    'app/Domains/People/Models/Student.php -> App\Domains\Hifz\Models\HifzEnrollment',
-    'app/Domains/People/Models/Student.php -> App\Domains\Hifz\Models\HifzMilestone',
-    'app/Domains/People/Models/Student.php -> App\Domains\Hifz\Models\HifzSessionRecord',
-    'app/Domains/People/Models/Student.php -> App\Domains\Hifz\Models\QuranProgress',
     'app/Domains/People/Models/Student.php -> App\Domains\Identity\Models\User',
     'app/Domains/People/Models/Student.php -> App\Domains\Settings\Models\School',
     'app/Domains/People/Models/Teacher.php -> App\Domains\Academics\Models\ClassRoom',
     'app/Domains/People/Models/Teacher.php -> App\Domains\Academics\Models\Subject',
     'app/Domains/People/Models/Teacher.php -> App\Domains\Academics\Models\Timetable',
-    'app/Domains/People/Models/Teacher.php -> App\Domains\Hifz\Models\HifzEnrollment',
-    'app/Domains/People/Models/Teacher.php -> App\Domains\Hifz\Models\HifzSession',
-    'app/Domains/People/Models/Teacher.php -> App\Domains\Hifz\Models\QuranProgress',
     'app/Domains/People/Models/Teacher.php -> App\Domains\Identity\Models\User',
     'app/Domains/People/Models/Teacher.php -> App\Domains\Settings\Models\School',
-    'app/Domains/Portal/Http/Controllers/DashboardController.php -> App\Domains\Hifz\Models\QuranProgress',
     'app/Domains/Settings/Models/DashboardAnalytics.php -> App\Domains\Identity\Models\User',
     'app/Domains/Settings/Models/Report.php -> App\Domains\Identity\Models\User',
     'app/Domains/Settings/Models/School.php -> App\Domains\People\Models\Student',

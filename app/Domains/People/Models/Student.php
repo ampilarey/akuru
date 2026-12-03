@@ -3,10 +3,6 @@
 namespace App\Domains\People\Models;
 
 use App\Domains\Academics\Models\ClassRoom;
-use App\Domains\Hifz\Models\HifzEnrollment;
-use App\Domains\Hifz\Models\HifzMilestone;
-use App\Domains\Hifz\Models\HifzSessionRecord;
-use App\Domains\Hifz\Models\QuranProgress;
 use App\Domains\Identity\Models\User;
 use App\Domains\People\Enums\StudentStatus;
 use App\Domains\Settings\Models\School;
@@ -133,26 +129,6 @@ class Student extends Model
     public function statusHistory(): HasMany
     {
         return $this->hasMany(StudentStatusHistory::class);
-    }
-
-    public function quranProgress()
-    {
-        return $this->hasMany(QuranProgress::class);
-    }
-
-    public function hifzEnrollments()
-    {
-        return $this->hasMany(HifzEnrollment::class);
-    }
-
-    public function hifzSessionRecords()
-    {
-        return $this->hasMany(HifzSessionRecord::class);
-    }
-
-    public function hifzMilestones()
-    {
-        return $this->hasMany(HifzMilestone::class);
     }
 
     // Helper methods

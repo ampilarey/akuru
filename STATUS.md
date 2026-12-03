@@ -4983,6 +4983,29 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wj. NEXT_WORK_PLAN H5: nothing outside Hifz names Hifz (2026-12-03)
+
+Recounted first: `hifz_referenced_outside_hifz.php` held 3.
+- `People\Student` and `People\Teacher` carried seven Hifz relations. Six
+  were read by nothing anywhere (`hifzEnrollments`, `hifzSessionRecords`,
+  `hifzMilestones` on the student; `quranProgress`, `hifzEnrollments`,
+  `hifzSessions` on the teacher): deleted. The seventh,
+  `Student::quranProgress()`, was used only by Hifz's own
+  `QuranProgressController` (twice); it now runs Hifz's own query,
+  `QuranProgress::where('student_id', …)`, as its teacher branch already did.
+- `Portal\DashboardController` counted today's `QuranProgress` itself. Portal
+  now owns a `QuranProgressCounter` contract (0 by default); Hifz's provider
+  binds `CountQuranProgressTodayAction`, the same query. The dependency now
+  points into Portal, not out of it.
+Baselines: `hifz_referenced_outside_hifz` **3 → 0**;
+`cross_domain_non_contract` 132 → 124. No behaviour change.
+
+**Tests:** `HifzStaysBehindItsOwnDoorTest` (2): the count through the
+contract (two today, one yesterday → 2; Hifz's implementation is bound),
+and a pupil's progress page shows that pupil's records and not another's —
+the page pin passes on the code before and after. Architecture suite and
+full suite green; `pint --test` clean.
+
 ## 5wi. NEXT_WORK_PLAN H4: desktop-first CSS, 12 rules down to 3 (2026-12-03)
 
 Recounted first: `desktop_first_media_queries.php` held **12 rules in six
