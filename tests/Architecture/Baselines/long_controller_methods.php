@@ -23,17 +23,7 @@
 // down.** A baselined method that grows fails too — otherwise a 40-line method
 // could quietly become 300 and stay "known".
 //
-// Count: 39.
+// Count: 0 — emptied by NEXT_WORK_PLAN H6a–d (2026-12-03). Keep it empty.
 
 return [
-    'app/Domains/ExamsGrades/Http/Controllers/GradebookController.php::export' => 39,
-    'app/Domains/Identity/Http/Controllers/Auth/OtpLoginController.php::requestOtp' => 37,
-    'app/Domains/Identity/Http/Controllers/Auth/PasswordOtpController.php::sendOtp' => 66,
-    'app/Domains/Notifications/Http/Controllers/SmsApiController.php::send' => 60,
-    'app/Domains/People/Http/Controllers/StudentDirectoryController.php::show' => 66,
-    'app/Domains/People/Http/Controllers/StudentDirectoryController.php::validatedStudent' => 40,
-    'app/Domains/Portal/Http/Controllers/PortalHomeController.php::export' => 75,
-    'app/Domains/Portal/Http/Controllers/PortalPerformanceController.php::export' => 37,
-    // COMMERCE_PARITY_PLAN P2: a prop list, one line longer for the office's identity cards.
-    'app/Domains/Library/Http/Controllers/AdminLibraryController.php::index' => 38,
 ];

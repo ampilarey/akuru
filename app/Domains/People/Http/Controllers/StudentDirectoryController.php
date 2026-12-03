@@ -2,21 +2,16 @@
 
 namespace App\Domains\People\Http\Controllers;
 
-use App\Domains\Academics\Actions\ListBehaviorRecordsAction;
 use App\Domains\People\Actions\AttachGuardianAction;
+use App\Domains\People\Actions\ComposeStudentProfileAction;
 use App\Domains\People\Actions\DetachGuardianAction;
-use App\Domains\People\Actions\ListCustomFieldsAction;
-use App\Domains\People\Actions\ListEmergencyContactsAction;
-use App\Domains\People\Actions\ListStudentConsentsAction;
 use App\Domains\People\Actions\ListStudentFormOptionsAction;
 use App\Domains\People\Actions\ListStudentsAction;
-use App\Domains\People\Actions\ListStudentStatusHistoryAction;
 use App\Domains\People\Actions\RecordGuardianLinkPolicyAction;
 use App\Domains\People\Actions\RemoveEmergencyContactAction;
 use App\Domains\People\Actions\SaveCustomFieldValuesAction;
 use App\Domains\People\Actions\SaveEmergencyContactAction;
 use App\Domains\People\Actions\SaveStudentAction;
-use App\Domains\People\Enums\ConsentType;
 use App\Domains\People\Enums\CustomFieldEntityType;
 use App\Domains\People\Enums\GuardianConsentStatus;
 use App\Domains\People\Enums\GuardianRelationship;
@@ -129,78 +124,10 @@ class StudentDirectoryController extends Controller
     {
         $canViewSensitive = (bool) $request->user()?->can('students.view-sensitive');
 
-        $student->load(['guardians', 'emergencyContacts', 'statusHistory']);
-        $options = app(ListStudentFormOptionsAction::class)->execute();
-
         return Inertia::render('People/Students/Show', [
             'tab' => $request->string('tab')->toString() ?: 'overview',
             'canViewSensitive' => $canViewSensitive,
-            'student' => [
-                'id' => $student->id,
-                'student_id' => $student->student_id,
-                'first_name' => $student->first_name,
-                'middle_name' => $student->middle_name,
-                'last_name' => $student->last_name,
-                'first_name_dhivehi' => $student->first_name_dhivehi,
-                'last_name_dhivehi' => $student->last_name_dhivehi,
-                'first_name_arabic' => $student->first_name_arabic,
-                'last_name_arabic' => $student->last_name_arabic,
-                'date_of_birth' => $student->date_of_birth?->toDateString(),
-                'gender' => $student->gender,
-                'national_id' => $student->national_id,
-                'passport' => $student->passport,
-                'email' => $student->email,
-                'nationality' => $student->nationality,
-                'phone' => $student->phone,
-                'address' => $student->address,
-                'status' => $student->status?->value,
-                'class_id' => $student->class_id,
-                'school_id' => $student->school_id,
-                'admission_date' => $student->admission_date?->toDateString(),
-                'place_of_birth' => $student->place_of_birth,
-                'medical' => $canViewSensitive ? [
-                    'medical_conditions' => $student->medical_conditions,
-                    'allergies' => $student->allergies,
-                    'doctor_name' => $student->doctor_name,
-                    'doctor_phone' => $student->doctor_phone,
-                ] : null,
-            ],
-            'customFields' => app(ListCustomFieldsAction::class)->forProfile(CustomFieldEntityType::Students, (int) $student->id),
-            'guardians' => $student->guardians->map(fn (ParentGuardian $guardian) => [
-                'id' => $guardian->id,
-                'name' => $guardian->full_name,
-                'phone' => $guardian->phone,
-                'relationship' => $guardian->pivot->relationship,
-                'is_primary' => (bool) $guardian->pivot->is_primary,
-                'can_pickup' => (bool) $guardian->pivot->can_pickup,
-                'financial_responsible' => (bool) $guardian->pivot->financial_responsible,
-                // SPEC §9's other four. Serialised through the Action so the
-                // labels and the "unknown"/"unverified" fallbacks are decided
-                // in one place rather than twice.
-                ...app(RecordGuardianLinkPolicyAction::class)->serialize($student, $guardian),
-            ]),
-            'availableGuardians' => app(ListStudentFormOptionsAction::class)->guardiansNotLinkedTo($student),
-            'relationships' => $options['relationships'],
-            'statuses' => $options['statuses'],
-            'schools' => $options['schools'],
-            'classes' => $options['classes'],
-            'statusHistory' => app(ListStudentStatusHistoryAction::class)->execute($student),
-            'consentTypes' => array_map(fn (ConsentType $type) => $type->value, ConsentType::cases()),
-            'consents' => app(ListStudentConsentsAction::class)->execute((int) $student->id),
-            // Loaded on this page since August and dropped before serialising:
-            // the query ran on every view and the answer reached nobody.
-            'emergencyContacts' => app(ListEmergencyContactsAction::class)->execute((int) $student->id),
-            'documents' => [],
-            'behaviorRecords' => app(ListBehaviorRecordsAction::class)->execute(['student_id' => $student->id]),
-            // SPEC §9's consent and verification vocabularies, so the screen
-            // never spells the labels for itself.
-            'consentStatuses' => $options['consentStatuses'],
-            'verificationStatuses' => $options['verificationStatuses'],
-            // The Hifz progress tab the retired Blade record used to carry.
-            // Still a Blade screen (module data, no React equivalent yet), so
-            // it is a plain link, and it is withheld when the §52.27 flag is
-            // off rather than sending somebody to a 404.
-            'hifzProgressUrl' => config('quran.module_enabled') ? route('students.quran-progress', $student) : null,
+            ...app(ComposeStudentProfileAction::class)->execute($student, $canViewSensitive),
             't' => Phrases::once('people'),
         ]);
     }
@@ -340,7 +267,18 @@ class StudentDirectoryController extends Controller
         $request->merge(collect(self::OPTIONAL_FIELDS)->filter(fn (string $key): bool => $request->has($key))
             ->mapWithKeys(fn (string $key): array => [$key => $this->emptyToNull($request->input($key))])->all());
 
-        return $request->validate([
+        return $request->validate($this->studentRules($studentId), [], ['student_id' => __('people.student_number')]);
+    }
+
+    /**
+     * What a saved student may carry: who they are, then where they study and
+     * who answers for them.
+     *
+     * @return array<string, mixed>
+     */
+    private function studentRules(?int $studentId): array
+    {
+        return [
             'first_name' => ['required', 'string', 'max:255'],
             // R4b: as on the registration forms (slice R4).
             'middle_name' => ['nullable', 'string', 'max:150'],
@@ -358,6 +296,16 @@ class StudentDirectoryController extends Controller
             'place_of_birth' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string'],
+            ...$this->placementRules($studentId),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function placementRules(?int $studentId): array
+    {
+        return [
             'school_id' => ['nullable', 'integer', 'exists:schools,id'],
             'class_id' => ['nullable', 'integer', 'exists:classes,id'],
             'student_id' => [
@@ -375,7 +323,7 @@ class StudentDirectoryController extends Controller
             'is_primary' => ['sometimes', 'boolean'],
             'can_pickup' => ['sometimes', 'boolean'],
             'financial_responsible' => ['sometimes', 'boolean'],
-        ], [], ['student_id' => __('people.student_number')]);
+        ];
     }
 
     private function emptyToNull(mixed $value): mixed

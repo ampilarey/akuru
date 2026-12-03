@@ -71,6 +71,17 @@ class SmsApiController extends Controller
             ]);
         }
 
+        return $this->relay($validated);
+    }
+
+    /**
+     * Live sending: pass the message to the upstream gateway and answer with
+     * its reply.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function relay(array $validated): JsonResponse
+    {
         $upstream = config('services.sms_gateway.upstream_url');
         $upstreamKey = config('services.sms_gateway.upstream_api_key');
 

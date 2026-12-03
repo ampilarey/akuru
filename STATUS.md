@@ -4983,6 +4983,37 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wn. NEXT_WORK_PLAN H6d: the last long controller methods — the baseline is empty (2026-12-03)
+
+Recounted first: 9 entries left in `long_controller_methods.php` (Portal 2,
+People 2, Identity 2, Notifications 1, Library 1, ExamsGrades 1). **All nine
+are off the list, and the baseline is empty**; no behaviour change:
+- **People:** a student's record page gets its data from
+  `People\Actions\ComposeStudentProfileAction`; the student form's rules
+  are two private rules methods (who they are; where they study and who
+  answers for them), in the same order.
+- **Identity:** the national-ID path of *forgot password* is its own private
+  method, and where the code goes (a guardian's mobile for a student, else
+  the account's own contact) is `Identity\Actions\FindPasswordResetContactAction`.
+  Code sign-in's three refusals (no account, inactive, not an admin) are one
+  private method returning the phrase key.
+- **Notifications:** the SMS API's live relay is a private method of the
+  same controller; H3's three pins still pass.
+- **Portal (2), ExamsGrades:** the exports go through `Csv::download()`
+  with row builders; columns, rows and content type unchanged.
+- **Library:** the office listing's CSV moved, as written, into a private
+  method — it keeps its plain `text/csv` type. A new
+  `AdminLibraryExportPinnedTest` pins it (nothing exercised it before),
+  passing before and after.
+Baseline: `long_controller_methods` 9 → **0**. ROADMAP §6's "thin
+controllers" gate now holds with no exceptions.
+
+**How "no change" was checked:** 22 test files that reach these routes were
+run on the old and new code with every response captured (faker seeded):
+52 responses — status, redirect, content type, session and body (page props
+or CSV) — **identical** apart from timestamps. Architecture suite and full
+suite green; `pint --test` clean. No screen changed.
+
 ## 5wm. NEXT_WORK_PLAN H6c: Courses' and Academics' long controller methods (2026-12-03)
 
 Recounted first: 8 entries in `long_controller_methods.php` for the two
