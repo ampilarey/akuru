@@ -4983,6 +4983,35 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wt. NEXT_WORK_PLAN H7f: the rest of the cross-domain lists — H7 closed (2026-12-03)
+
+Recounted first: the plan's "Settings, People, Notifications, Finance and
+the singles (17)" — 17 files and 39 references. **One file and two
+references are gone; the rest stay, each with its reason written beside it
+in the baseline.** No behaviour change.
+- **Identity's OTP service** no longer names Notifications' email: it sends
+  through a new `Notifications\Actions\SendOtpEmailAction` (the same
+  on-demand mail notification).
+- **Notifications' `NotificationService`** no longer names Identity's
+  `User`: a role's recipients come from `ListUsersWithRoleAction::ids()`.
+- **Kept, with reasons.** Eleven models hold cross-domain Eloquent
+  relations (`User`'s student, teacher and guardian joins; the person
+  models' `user`; payments' course and enrolment). `PaymentService` reads
+  and confirms the course and enrolment a payment's items pay for. The two
+  admin-notice classes take the record they announce. `AnalyticsService`
+  draws the analytics screens from five domains; replacing it would be some
+  fifteen new read actions for one dashboard.
+
+**H7 as a whole:** `cross_domain_models` 62 → 44 and
+`cross_domain_non_contract` 135 → 90 since the plan was written (H2, H5,
+H6b and H7a–f together). What remains is relations, route bindings,
+injected services and two cross-domain writers, each explained in place.
+
+Baselines this slice: `cross_domain_models` 45 → 44;
+`cross_domain_non_contract` 92 → 90. Identity and Notifications suites,
+architecture suite and full suite green; `pint --test` clean. No screen
+changed.
+
 ## 5ws. NEXT_WORK_PLAN H7e: what Admissions names of other domains (2026-12-03)
 
 Recounted first: 7 Admissions files in `cross_domain_models.php`, 22
