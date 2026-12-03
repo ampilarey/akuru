@@ -4983,6 +4983,23 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wf. NEXT_WORK_PLAN H1: no route name left unregistered (2026-12-03)
+
+Recounted first: `unregistered_route_names.php` held 2. Both were
+re-proved dead: `EventRegistration::getQrCodeUrl()` (called nowhere) and
+`MediaGallery::getUrlAttribute()` (read nowhere; the model has no `$appends`
+and is used by nothing but the morph map). No screen links a QR page or a
+gallery page, so **both accessors are deleted** rather than routes invented
+for them. Baseline **2 → 0**. No behaviour changes.
+
+**Found, not changed (rule 1):** `PublicSite\EventController::qrCode()` and
+its view `public/events/qr-code.blade.php` are routed nowhere either. Either
+a public QR page for a registration is wanted (a feature: the QR code is a
+bearer token) or both can go; recorded here for the owner.
+
+**Tests:** architecture suite green with the empty baseline; full suite
+green; `pint --test` clean.
+
 ## 5we. NEXT_WORK_PLAN C5: old curriculum files are pruned (2026-12-03)
 
 Reproduced first: nothing ever removed an uploaded outline once its import

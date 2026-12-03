@@ -54,7 +54,7 @@ Counts are as of 2026-12-03; **recount before starting a slice**.
 
 | Slice | Baseline file | Now | Target | Build |
 |---|---|---|---|---|
-| **H1** | `unregistered_route_names.php` | 2 | 0 | `public.events.qr` and `media-galleries.show` are called by code nothing reaches. Delete the dead accessors, or register the route if a screen should use it. Say which and why in STATUS. |
+| **H1** ✅ 2026-12-03 (STATUS §5wf) | `unregistered_route_names.php` | 2 | 0 | `public.events.qr` and `media-galleries.show` are called by code nothing reaches. Delete the dead accessors, or register the route if a screen should use it. Say which and why in STATUS. |
 | **H2** | `controllers_using_db_facade.php` | 2 | 0 | Move the `DB::` work in `Admissions\CheckoutController` and `Portal\DashboardController` into Actions (rule 5). |
 | **H3** | `sdk_calls_outside_wrappers.php` | 2 | 1 | `Notifications\SmsApiController` calls `Http::` itself; send through `SmsGatewayService` behind the existing interface without changing the API's responses (pin them with a test first). `TestBmlCommand` stays: probing BML is its job. |
 | **H4** | `desktop_first_media_queries.php` | 6 rules in 3 files | 0 | Rewrite the six `@media (max-width)` rules phone-first. Walk the public header, footer and one page at 390 px and 1280 px, English and Dhivehi. |

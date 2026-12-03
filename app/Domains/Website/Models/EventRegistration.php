@@ -174,15 +174,6 @@ class EventRegistration extends Model
         return $this->qr_code;
     }
 
-    public function getQrCodeUrl()
-    {
-        if (! $this->qr_code) {
-            $this->generateQrCode();
-        }
-
-        return route('public.events.qr', $this->qr_code);
-    }
-
     public function getRegistrationSummary()
     {
         return [
