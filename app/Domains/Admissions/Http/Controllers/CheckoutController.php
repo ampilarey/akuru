@@ -2,15 +2,12 @@
 
 namespace App\Domains\Admissions\Http\Controllers;
 
+use App\Domains\Admissions\Services\Enrollment\EnrollmentService;
 use App\Domains\Courses\Models\Course;
-use App\Domains\Courses\Models\CourseEnrollment;
-use App\Domains\Finance\Models\Payment;
-use App\Domains\Finance\Models\PaymentItem;
 use App\Domains\Finance\Services\BmlConnectService;
 use App\Domains\People\Actions\RegisterCourseStudentAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CheckoutController extends Controller
@@ -93,68 +90,7 @@ class CheckoutController extends Controller
 
         $enrollmentId = $request->input('enrollment_id');
 
-        $payment = DB::transaction(function () use ($course, $user, $studentId, $enrollmentId, $fee, $mine) {
-            $enrollment = null;
-            if ($enrollmentId) {
-                $enrollment = CourseEnrollment::where('id', $enrollmentId)
-                    ->where('course_id', $course->id)
-                    ->whereIn('unified_student_id', $mine)
-                    ->firstOrFail();
-            }
-            if (! $enrollment && $studentId) {
-                $enrollment = CourseEnrollment::firstOrCreate(
-                    [
-                        'unified_student_id' => (int) $studentId,
-                        'course_id' => $course->id,
-                    ],
-                    [
-                        'status' => 'pending',
-                        'payment_status' => 'required',
-                        'created_by_user_id' => $user?->id,
-                    ]
-                );
-            }
-            if (! $enrollment) {
-                $ownId = $user?->student?->id;
-                if ($ownId) {
-                    $enrollment = CourseEnrollment::firstOrCreate(
-                        [
-                            'unified_student_id' => $ownId,
-                            'course_id' => $course->id,
-                        ],
-                        [
-                            'status' => 'pending',
-                            'payment_status' => 'required',
-                            'created_by_user_id' => $user?->id,
-                        ]
-                    );
-                }
-            }
-
-            $payment = Payment::create([
-                'user_id' => $user?->id,
-                'unified_student_id' => $enrollment?->unified_student_id,
-                'course_id' => $course->id,
-                'amount' => $fee,
-                'amount_mvr' => $fee,
-                'amount_laar' => $this->bml->mvrToLaari($fee),
-                'currency' => $course->registration_fee_currency ?? config('bml.default_currency', 'MVR'),
-                'status' => 'initiated',
-                'provider' => 'bml',
-            ]);
-
-            if ($enrollment) {
-                $enrollment->update(['payment_status' => 'pending', 'payment_id' => $payment->id]);
-                PaymentItem::create([
-                    'payment_id' => $payment->id,
-                    'enrollment_id' => $enrollment->id,
-                    'course_id' => $course->id,
-                    'amount' => $fee,
-                ]);
-            }
-
-            return $payment;
-        });
+        $payment = app(EnrollmentService::class)->openCheckoutPayment($course, $user, $studentId, $enrollmentId, $fee, $this->bml->mvrToLaari($fee), $mine);
 
         try {
             $returnUrl = route('payments.return', ['payment' => $payment->id], true);

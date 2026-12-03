@@ -3,16 +3,16 @@
 namespace App\Domains\Portal\Http\Controllers;
 
 use App\Domains\Hifz\Models\QuranProgress;
+use App\Domains\People\Actions\CountStudentsAction;
 // People's own counting actions rather than People's models: asking the owning
 // domain the question is what rule 3 is for, and it is also the only place the
 // difference between "on the roll" and "ever enrolled" is written down.
-use App\Domains\People\Actions\CountStudentsAction;
 use App\Domains\People\Actions\CountTeachersAction;
 use App\Domains\Portal\Actions\ComposeDashboardPrayerAction;
+use App\Domains\Portal\Actions\ReadDatabaseHealthAction;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
 use App\Support\Navigation\ResolveWorkspacesAction;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -198,18 +198,7 @@ class DashboardController extends Controller
 
     private function getDatabaseSize()
     {
-        try {
-            $dbName = config('database.connections.mysql.database');
-            $size = DB::select('
-                SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS size_mb 
-                FROM information_schema.TABLES 
-                WHERE table_schema = ?
-            ', [$dbName]);
-
-            return $size[0]->size_mb ?? 0;
-        } catch (\Exception $e) {
-            return 0;
-        }
+        return app(ReadDatabaseHealthAction::class)->sizeMb();
     }
 
     private function getSystemHealth()
@@ -223,13 +212,7 @@ class DashboardController extends Controller
 
     private function checkDatabaseHealth()
     {
-        try {
-            DB::connection()->getPdo();
-
-            return 'healthy';
-        } catch (\Exception $e) {
-            return 'error';
-        }
+        return app(ReadDatabaseHealthAction::class)->status();
     }
 
     private function checkStorageHealth()
