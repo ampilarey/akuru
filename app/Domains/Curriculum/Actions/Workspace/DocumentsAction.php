@@ -132,7 +132,8 @@ class DocumentsAction
 
     /**
      * A zip of the whole course as Word files: D3, and each subject's D1
-     * and D2, in a folder per subject. Word only, so a large course does
+     * and D2, in a folder per subject; with the MQA layout on, also D6 and
+     * each subject's D4. Word only, so a large course does
      * not wait on a PDF per document; each PDF is made from its own tab.
      */
     public function makePack(CurriculumScope $scope, int $courseId): int
@@ -148,12 +149,20 @@ class DocumentsAction
         if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Could not open a zip.');
         }
+        // With the MQA layout on, the workspace's MQA documents go in too (D6 at the root, each D4 beside its D1).
+        $mqa = app(MqaAction::class)->on($scope);
         $zip->addFromString('D3-course-document.docx', $writer->write($this->courseTree($scope, $courseId)));
         $subjects = DB::table('curriculum_subjects')->where('workspace_id', $scope->workspaceId)->where('course_id', $courseId)->orderBy('code')->orderBy('id')->get(['id', 'code', 'name']);
         foreach ($subjects as $s) {
             $folder = Str::slug($s->code ?: 'subject-'.$s->id).'/';
             $zip->addFromString($folder.'D1-subject-outline.docx', $writer->write($this->subjectTree($scope, (int) $s->id, DocumentType::SubjectOutline)));
             $zip->addFromString($folder.'D2-approval-form.docx', $writer->write($this->subjectTree($scope, (int) $s->id, DocumentType::ApprovalForm)));
+            if ($mqa) {
+                $zip->addFromString($folder.'D4-module-outline.docx', $writer->write($this->subjectTree($scope, (int) $s->id, DocumentType::MqaOutline)));
+            }
+        }
+        if ($mqa) {
+            $zip->addFromString('D6-programme-accreditation.docx', $writer->write($this->mqaTree($scope, $courseId)));
         }
         $zip->close();
         $bytes = (string) file_get_contents($path);
