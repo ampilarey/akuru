@@ -69,22 +69,29 @@
     .header-prayer--mobile .prayer-banner-summary, .header-prayer--mobile .prayer-banner-expand,
     .header-prayer--mobile .prayer-banner-unavailable { min-height: 28px; }
     .header-prayer--mobile .prayer-banner-skeleton { height: 28px; }
-    /* Exempt the pill's buttons from the layout's 44px tap-target rule */
-    @media (max-width: 768px) {
-        .header-prayer--mobile .prayer-banner-expand,
-        .header-prayer--mobile .prayer-banner-island { min-height: 28px; min-width: 0; }
+    /* Exempt the pill's buttons from the layout's 44px tap-target rule (≤768px).
+       Phone first: the exemption is the base; a desk gets back what it had. */
+    .header-prayer--mobile .prayer-banner-expand,
+    .header-prayer--mobile .prayer-banner-island { min-height: 28px; min-width: 0; }
+    @media (min-width: 769px) {
+        .header-prayer--mobile .prayer-banner-expand { min-width: auto; }
+        .header-prayer--mobile .prayer-banner-island { min-height: auto; min-width: auto; }
     }
     .header-prayer--mobile .prayer-banner-expand { padding-top: .1rem; padding-bottom: .1rem; padding-inline-start: .6rem; }
     .header-prayer--mobile .prayer-banner-next { font-size: .72rem; }
     .header-prayer--mobile .prayer-banner-island { font-size: .65rem; padding: .1rem .4rem; margin-inline-end: .3rem; }
-    /* Short island label (≤6 chars) so the pill stays one line on phones */
+    /* Short island label (≤6 chars) so the pill stays one line on phones;
+       the countdown shows from 401px. Phone first. */
     .pt-loc-short { display: none; }
-    @media (max-width: 520px) {
-        .header-prayer--mobile .pt-loc-full { display: none; }
-        .header-prayer--mobile .pt-loc-short { display: inline; }
+    .header-prayer--mobile .pt-loc-full { display: none; }
+    .header-prayer--mobile .pt-loc-short { display: inline; }
+    .header-prayer--mobile .prayer-banner-cd { display: none; }
+    @media (min-width: 401px) {
+        .header-prayer--mobile .prayer-banner-cd { display: inline; }
     }
-    @media (max-width: 400px) {
-        .header-prayer--mobile .prayer-banner-cd { display: none; }
+    @media (min-width: 521px) {
+        .header-prayer--mobile .pt-loc-full { display: inline; }
+        .header-prayer--mobile .pt-loc-short { display: none; }
     }
     /* Expanded details drop below the header instead of stretching it:
        fixed full-width sheet under the nav, keeping the page's 1rem padding.

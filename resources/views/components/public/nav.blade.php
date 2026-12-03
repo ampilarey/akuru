@@ -173,8 +173,8 @@
       /* The phone menu: search, the four products, About, the account.
          It scrolls on its own so a short screen reaches the bottom of it
          above the bottom bar. */
-      #mobileMenu:not(.hidden) { max-height: calc(100dvh - 4.5rem); overflow-y: auto; }
-      @media (max-width: 639px) { #mobileMenu:not(.hidden) { max-height: calc(100dvh - 8.5rem); } }
+      #mobileMenu:not(.hidden) { max-height: calc(100dvh - 8.5rem); overflow-y: auto; }
+      @media (min-width: 640px) { #mobileMenu:not(.hidden) { max-height: calc(100dvh - 4.5rem); } }
       .nav-m-search { display: flex; align-items: center; gap: .6rem; padding: 0 .9rem; height: 3rem; border: 1px solid #DCCFBE; border-radius: .75rem; background: #fff; }
       .nav-m-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 16px; padding: 0; box-shadow: none; }
       .nav-m-products { margin-top: .9rem; border: 1px solid #EDE4D8; border-radius: .9rem; overflow: hidden; background: #fff; }
@@ -197,9 +197,12 @@
         .nav-burger { padding: .5rem; margin-inline-end: -.5rem; }
       }
       /* The layout's 44px tap-target rule (button,a ≤768px) would inflate
-         these compact header controls; exempt them explicitly. */
-      @media (max-width: 768px) {
-        .nav-translate, .nav-burger { min-height: 0; min-width: 0; }
+         these compact header controls; exempt them explicitly. Phone first:
+         the exemption is the base, and a desk gets back the browser's own
+         `auto`. */
+      .nav-translate, .nav-burger { min-height: 0; min-width: 0; }
+      @media (min-width: 769px) {
+        .nav-translate, .nav-burger { min-height: auto; min-width: auto; }
       }
     </style>
     <div class="nav-right flex items-center">

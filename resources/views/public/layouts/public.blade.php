@@ -134,13 +134,9 @@
             overflow: hidden;
         }
         
-        /* Improve mobile button spacing */
-        @media (max-width: 640px) {
-            .container {
-                padding-left: 1rem;
-                padding-right: 1rem;
-            }
-        }
+        /* (A phone-only `.container { padding: 0 1rem }` was here; Tailwind's
+           container already pads 1rem at every width, so it repeated it.
+           Removed, NEXT_WORK_PLAN H4.) */
     </style>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-800 font-sans antialiased">

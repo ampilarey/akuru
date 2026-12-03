@@ -44,7 +44,8 @@
         .storefront .prose { color: var(--sf-text); }
         /* B5 (§6.3): sections. The mobile order is a CSS `order`, never a second copy of the markup. */
         .storefront .sf-sections { display: flex; flex-direction: column; }
-        @media (max-width: 767px) { .storefront .sf-section { order: var(--sf-mobile-order, 0); } }
+        .storefront .sf-section { order: var(--sf-mobile-order, 0); }
+        @media (min-width: 768px) { .storefront .sf-section { order: 0; } }
         .storefront .sf-hero { background: var(--sf-secondary); min-height: 14rem; }
         .storefront .sf-hero .sf-slide { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; opacity: 0; animation: sf-slide calc(var(--n) * 6s) infinite; animation-delay: calc(var(--i) * 6s); }
         .storefront .sf-hero .sf-slide:first-child { opacity: 1; }
