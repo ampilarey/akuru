@@ -4983,6 +4983,27 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wg. NEXT_WORK_PLAN H2: no controller uses the DB facade (2026-12-03)
+
+Recounted first: `controllers_using_db_facade.php` held 2. Both moved,
+unchanged (rule 5, no behaviour change):
+- `Admissions\CheckoutController::start`'s transaction (the payer's
+  enrolment, the Payment, its PaymentItem) is now
+  `EnrollmentService::openCheckoutPayment()`. That service already held every
+  model reference the transaction needs, so no new boundary crossing; the
+  controller lost three (`CourseEnrollment`, `Payment`, `PaymentItem`) and
+  its `start` method fell from 95 lines to 32.
+- `Portal\DashboardController`'s connection check and schema size are now
+  `Portal\Actions\ReadDatabaseHealthAction`.
+Baselines: `controllers_using_db_facade` **2 → 0**;
+`cross_domain_non_contract` 135 → 132; `long_controller_methods` 38 → 37.
+
+**Tests:** a new pin in `CheckoutIsScopedToThePayerTest` (the payment's
+payer, student, course, amount, laari, currency, provider; the item; the
+enrolment pending on that payment), run against the code before and after
+the move: the same. Architecture suite, `AdminHubTest` and the full suite
+green; `pint --test` clean.
+
 ## 5wf. NEXT_WORK_PLAN H1: no route name left unregistered (2026-12-03)
 
 Recounted first: `unregistered_route_names.php` held 2. Both were

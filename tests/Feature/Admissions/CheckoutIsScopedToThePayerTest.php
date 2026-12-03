@@ -111,3 +111,20 @@ it('still lets a guardian check out for their own child', function () {
 
     expect(CourseEnrollment::where('unified_student_id', $child->id)->where('course_id', $course->id)->count())->toBe(1);
 });
+
+it('opens one payment for the fee, its item and a pending enrolment, in one go (pinned for H2)', function () {
+    [$payer, $child] = payerWithChild();
+    $course = Course::factory()->create(['registration_fee_amount' => 150, 'registration_fee_currency' => 'MVR']);
+
+    $this->withoutLocalizationMiddleware()->actingAs($payer)
+        ->post('/payments/course/'.$course->slug.'/start', ['accept_terms' => '1', 'student_id' => $child->id]);
+
+    $payment = App\Domains\Finance\Models\Payment::query()->sole();
+    $enrollment = CourseEnrollment::query()->where('unified_student_id', $child->id)->where('course_id', $course->id)->sole();
+    $item = App\Domains\Finance\Models\PaymentItem::query()->sole();
+    expect((int) $payment->user_id)->toBe($payer->id)->and((int) $payment->unified_student_id)->toBe($child->id)->and((int) $payment->course_id)->toBe($course->id)
+        ->and((float) $payment->amount)->toBe(150.0)->and((float) $payment->amount_mvr)->toBe(150.0)->and((int) $payment->amount_laar)->toBe(15000)
+        ->and($payment->currency)->toBe('MVR')->and($payment->provider)->toBe('bml')
+        ->and($enrollment->payment_status)->toBe('pending')->and((int) $enrollment->payment_id)->toBe($payment->id)->and($enrollment->status)->toBe('pending')
+        ->and((int) $item->payment_id)->toBe($payment->id)->and((int) $item->enrollment_id)->toBe($enrollment->id)->and((float) $item->amount)->toBe(150.0);
+});

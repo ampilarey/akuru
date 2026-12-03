@@ -2,7 +2,7 @@
 
 // PHASE_0_CHECKLIST §0.5 rule 2: cross-domain non-contract references.
 // Baseline may only shrink when violations are fixed — never grow.
-// Baseline count: 135
+// Baseline count: 132
 
 return [
     'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php -> App\Domains\People\Models\Teacher',
@@ -22,9 +22,6 @@ return [
     'app/Domains/Academics/Models/Timetable.php -> App\Domains\People\Models\Teacher',
     'app/Domains/Admissions/Http/Controllers/AdminEnrollmentController.php -> App\Domains\Courses\Models\CourseEnrollment',
     'app/Domains/Admissions/Http/Controllers/CheckoutController.php -> App\Domains\Courses\Models\Course',
-    'app/Domains/Admissions/Http/Controllers/CheckoutController.php -> App\Domains\Courses\Models\CourseEnrollment',
-    'app/Domains/Admissions/Http/Controllers/CheckoutController.php -> App\Domains\Finance\Models\Payment',
-    'app/Domains/Admissions/Http/Controllers/CheckoutController.php -> App\Domains\Finance\Models\PaymentItem',
     'app/Domains/Admissions/Http/Controllers/CheckoutController.php -> App\Domains\Finance\Services\BmlConnectService',
     'app/Domains/Admissions/Http/Controllers/CourseRegistrationController.php -> App\Domains\Courses\Models\Course',
     'app/Domains/Admissions/Http/Controllers/CourseRegistrationController.php -> App\Domains\Finance\Models\Payment',

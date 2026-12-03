@@ -280,6 +280,81 @@ class EnrollmentService
      *
      * Must be idempotent: if items already exist, skip silently.
      */
+    /**
+     * The course checkout's registration and payment, in one transaction
+     * (moved from CheckoutController::start, NEXT_WORK_PLAN H2; unchanged):
+     * the payer's own enrolment on the course — the one named, if it is one
+     * of `$mine`; else one for the named student; else the payer's own — a
+     * Payment for the fee, and its PaymentItem against the enrolment.
+     *
+     * @param  list<int>  $mine  the students the payer may act for
+     */
+    public function openCheckoutPayment(Course $course, ?User $user, mixed $studentId, mixed $enrollmentId, float $fee, int $amountLaar, array $mine): Payment
+    {
+        return DB::transaction(function () use ($course, $user, $studentId, $enrollmentId, $fee, $amountLaar, $mine) {
+            $enrollment = null;
+            if ($enrollmentId) {
+                $enrollment = CourseEnrollment::where('id', $enrollmentId)
+                    ->where('course_id', $course->id)
+                    ->whereIn('unified_student_id', $mine)
+                    ->firstOrFail();
+            }
+            if (! $enrollment && $studentId) {
+                $enrollment = CourseEnrollment::firstOrCreate(
+                    [
+                        'unified_student_id' => (int) $studentId,
+                        'course_id' => $course->id,
+                    ],
+                    [
+                        'status' => 'pending',
+                        'payment_status' => 'required',
+                        'created_by_user_id' => $user?->id,
+                    ]
+                );
+            }
+            if (! $enrollment) {
+                $ownId = $user?->student?->id;
+                if ($ownId) {
+                    $enrollment = CourseEnrollment::firstOrCreate(
+                        [
+                            'unified_student_id' => $ownId,
+                            'course_id' => $course->id,
+                        ],
+                        [
+                            'status' => 'pending',
+                            'payment_status' => 'required',
+                            'created_by_user_id' => $user?->id,
+                        ]
+                    );
+                }
+            }
+
+            $payment = Payment::create([
+                'user_id' => $user?->id,
+                'unified_student_id' => $enrollment?->unified_student_id,
+                'course_id' => $course->id,
+                'amount' => $fee,
+                'amount_mvr' => $fee,
+                'amount_laar' => $amountLaar,
+                'currency' => $course->registration_fee_currency ?? config('bml.default_currency', 'MVR'),
+                'status' => 'initiated',
+                'provider' => 'bml',
+            ]);
+
+            if ($enrollment) {
+                $enrollment->update(['payment_status' => 'pending', 'payment_id' => $payment->id]);
+                PaymentItem::create([
+                    'payment_id' => $payment->id,
+                    'enrollment_id' => $enrollment->id,
+                    'course_id' => $course->id,
+                    'amount' => $fee,
+                ]);
+            }
+
+            return $payment;
+        });
+    }
+
     public function createEnrollmentForConfirmedPayment(\App\Domains\Finance\Models\Payment $payment): void
     {
         $payload = $payment->enrollment_pending_payload;
