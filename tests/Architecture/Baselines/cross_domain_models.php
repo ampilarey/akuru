@@ -5,8 +5,12 @@
 // Baseline count: 61
 
 return [
-    'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php',
-    'app/Domains/Academics/Models/AbsenceNote.php',
+    // NEXT_WORK_PLAN H7d — the Academics models keep their People relations:
+    // ClassRoom's `students`/`roster`, and the `teacher`, `absentTeacher` and
+    // `substituteTeacher` relations that the register, timetable and
+    // substitution screens eager-load (`absentTeacher.user`). A relation
+    // needs the related class; replacing these is a new People read API for
+    // every screen that walks them.
     'app/Domains/Academics/Models/ClassRoom.php',
     'app/Domains/Academics/Models/LessonLog.php',
     'app/Domains/Academics/Models/SubstitutionAssignment.php',

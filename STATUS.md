@@ -4983,6 +4983,32 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wr. NEXT_WORK_PLAN H7d: what Academics names of People (2026-12-03)
+
+Recounted first: 8 Academics files in `cross_domain_models.php`, 8
+references in `cross_domain_non_contract.php` — all to People's `Student`
+or `Teacher`. **Two files and two references are gone**; no behaviour
+change:
+- **`SubstitutionRequestController`'s five teacher lists** come from
+  `People\Actions\ListPeopleRecordsAction::teachers()` (H7b's action,
+  which gains a by-first-name order) — the same queries, the same order.
+- **`AbsenceNote::student` was dead and is deleted.** Every reader of an
+  absence note takes `student_id` and asks People for the name; nothing
+  loads the relation, and no view walks it.
+- **What stays, with the reason beside it in the baseline:** the other six
+  models' relations — `ClassRoom`'s `students` and `roster`, and the
+  `teacher`, `absentTeacher` and `substituteTeacher` relations that the
+  register, timetable and substitution screens eager-load.
+Baselines: `cross_domain_models` 47 → 45; `cross_domain_non_contract`
+96 → 94.
+
+**How "no change" was checked:** the 25 test files touching substitutions
+and absence notes ran on the old and new code with every response from
+those 24 routes captured: **60 responses** are identical apart from what a
+test generates at random (class names, upload file names, a seeded
+account's name) and the clock. Architecture suite and full suite green;
+`pint --test` clean. No screen changed.
+
 ## 5wq. NEXT_WORK_PLAN H7c: what the website names of other domains (2026-12-03)
 
 Recounted first: 8 Website files in `cross_domain_models.php` (one fewer

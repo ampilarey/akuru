@@ -5,8 +5,6 @@
 // Baseline count: 122
 
 return [
-    'app/Domains/Academics/Http/Controllers/SubstitutionRequestController.php -> App\Domains\People\Models\Teacher',
-    'app/Domains/Academics/Models/AbsenceNote.php -> App\Domains\People\Models\Student',
     'app/Domains/Academics/Models/ClassRoom.php -> App\Domains\People\Models\Student',
     'app/Domains/Academics/Models/LessonLog.php -> App\Domains\People\Models\Teacher',
     'app/Domains/Academics/Models/SubstitutionAssignment.php -> App\Domains\People\Models\Teacher',

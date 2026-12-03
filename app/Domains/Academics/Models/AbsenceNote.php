@@ -2,7 +2,6 @@
 
 namespace App\Domains\Academics\Models;
 
-use App\Domains\People\Models\Student;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,14 +31,6 @@ class AbsenceNote extends Model
         'reviewed_at' => 'datetime',
         'affects_attendance' => 'boolean',
     ];
-
-    /**
-     * Get the student
-     */
-    public function student(): BelongsTo
-    {
-        return $this->belongsTo(Student::class);
-    }
 
     /**
      * Get the user who created the note (parent/guardian or student)
