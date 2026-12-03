@@ -146,14 +146,6 @@ class MediaGallery extends Model
     }
 
     /**
-     * Get the gallery URL
-     */
-    public function getUrlAttribute()
-    {
-        return route('media-galleries.show', $this->id);
-    }
-
-    /**
      * Get the cover image URL
      */
     public function getCoverImageUrlAttribute()
