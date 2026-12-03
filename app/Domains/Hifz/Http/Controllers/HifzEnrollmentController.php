@@ -6,8 +6,7 @@ use App\Domains\Hifz\Actions\EndHifzEnrollmentAction;
 use App\Domains\Hifz\Models\HifzEnrollment;
 use App\Domains\Hifz\Models\HifzProgram;
 use App\Domains\Hifz\Services\HifzScopeService;
-use App\Domains\People\Models\Student;
-use App\Domains\People\Models\Teacher;
+use App\Domains\People\Actions\ListPeopleRecordsAction;
 use App\Enums\Hifz\HifzEnrollmentStatus;
 use App\Http\Controllers\Controller;
 use App\Support\Inertia\Phrases;
@@ -80,13 +79,12 @@ class HifzEnrollmentController extends Controller
     public function create(HifzProgram $program): Response
     {
         $this->authorize('update', $program);
+        $people = app(ListPeopleRecordsAction::class);
 
         return Inertia::render('Hifz/EnrollmentForm', [
             'program' => ['id' => $program->id, 'name' => $program->name],
-            'students' => Student::with('user')->orderBy('first_name')->get()
-                ->map(fn (Student $student): array => ['id' => (int) $student->id, 'name' => (string) $student->full_name])->values()->all(),
-            'teachers' => Teacher::with('user')->get()
-                ->map(fn (Teacher $teacher): array => ['id' => (int) $teacher->id, 'name' => (string) $teacher->full_name])->values()->all(),
+            'students' => $people->options($people->students(byFirstName: true)),
+            'teachers' => $people->options($people->teachers()),
             'today' => now()->toDateString(),
             't' => Phrases::once('admin'),
         ]);

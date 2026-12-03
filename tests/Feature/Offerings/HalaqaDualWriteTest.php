@@ -106,8 +106,8 @@ it('does not change hifz session create when dual-write is off', function () {
 
     app(HifzSessionService::class)->createSessionForToday(
         $fixture['program'],
-        $fixture['teacher'],
-        $fixture['admin'],
+        (int) $fixture['teacher']->id,
+        (int) $fixture['admin']->id,
     );
 
     expect(HifzSession::query()->count())->toBe(2)
@@ -121,8 +121,8 @@ it('mirrors a new hifz session after catalog sync has enabled the link', functio
 
     app(HifzSessionService::class)->createSessionForToday(
         $fixture['program'],
-        $fixture['teacher'],
-        $fixture['admin'],
+        (int) $fixture['teacher']->id,
+        (int) $fixture['admin']->id,
     );
 
     expect(HifzSession::query()->count())->toBe(2)

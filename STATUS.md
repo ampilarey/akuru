@@ -4983,6 +4983,40 @@ today": today is a Friday, the school week's day off, so the seeder
 plants none) — the portal's own cards are untouched by the one rule that
 reached them.
 
+## 5wp. NEXT_WORK_PLAN H7b: what Hifz names of other domains (2026-12-03)
+
+Recounted first: 16 Hifz files in `cross_domain_models.php` (4 controllers,
+9 models, 3 services), 34 references in `cross_domain_non_contract.php`.
+**Five files and twelve references are gone**; no behaviour change:
+- **The controllers ask the owning domain.** The dean's supervisor count and
+  the programme form's supervisors and deans come from a new
+  `Identity\Actions\ListUsersWithRoleAction`; its classes and years from
+  `Academics\Actions\ListClassAndYearOptionsAction`; students and teachers
+  (for the enrolment and programme pickers, and the Qur'an-progress forms)
+  from `People\Actions\ListPeopleRecordsAction` — each the same query, in
+  the same order, giving the same id-and-name pairs.
+- **The services.** `HifzReportService`'s teachers-not-yet-recorded list
+  asks People. `HifzSessionService::createSessionForToday` takes the
+  teacher's and creator's ids (all it read; only tests call it, and their
+  four calls pass `->id`). `HifzScopeService::canAccessStudent` takes the
+  student's id; its three callers pass the id of the student they hold.
+- **What stays, with the reason written beside it in the baseline:**
+  `QuranProgressController` keeps `Student $student` on two routes — a
+  lookup inside the method would run after the role middleware and turn a
+  missing student's 404 into a 403. The nine Hifz models keep their
+  Eloquent relations, which the screens walk; a contract in a relation's
+  place would be a new read API for every screen. `HifzScopeService` keeps
+  the signed-in `User` the Gate passes.
+Baselines: `cross_domain_models` 56 → 51; `cross_domain_non_contract`
+115 → 103.
+
+**How "no change" was checked:** every Hifz feature test and the Halaqa
+dual-write test ran on the old and new code with each Hifz response
+captured (faker seeded): **138 responses**, from the dashboards, forms,
+reports, exports and Qur'an-progress screens, are identical apart from a
+render timestamp. Architecture suite and full suite green; `pint --test`
+clean. No screen changed.
+
 ## 5wo. NEXT_WORK_PLAN H7a: `Academics/Legacy` — dead code out (2026-12-03)
 
 Recounted first: 5 `Academics/Legacy` files in `cross_domain_models.php`

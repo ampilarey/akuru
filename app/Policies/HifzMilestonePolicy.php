@@ -18,7 +18,7 @@ class HifzMilestonePolicy
     public function recommend(User $user, HifzMilestone $milestone): bool
     {
         return $user->can('recommend_hifz_milestones')
-            && $this->scope->canAccessStudent($user, $milestone->student);
+            && $this->scope->canAccessStudent($user, $milestone->student->id);
     }
 
     public function review(User $user, HifzMilestone $milestone): bool

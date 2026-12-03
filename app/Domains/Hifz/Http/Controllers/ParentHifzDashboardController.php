@@ -30,7 +30,7 @@ class ParentHifzDashboardController extends Controller
         $selectedChild = $request->filled('student_id')
             ? $children->firstWhere('id', (int) $request->student_id)
             : $children->first();
-        abort_unless($selectedChild && $this->scope->canAccessStudent(auth()->user(), $selectedChild), 403);
+        abort_unless($selectedChild && $this->scope->canAccessStudent(auth()->user(), (int) $selectedChild->id), 403);
 
         $todayRecord = HifzSessionRecord::where('student_id', $selectedChild->id)
             ->whereHas('session', fn ($q) => $q->whereDate('session_date', today()))

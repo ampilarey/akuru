@@ -24,9 +24,17 @@ return [
     'app/Domains/Finance/Models/Payment.php',
     'app/Domains/Finance/Models/PaymentItem.php',
     'app/Domains/Finance/Services/Payment/PaymentService.php',
-    'app/Domains/Hifz/Http/Controllers/DeanHifzDashboardController.php',
-    'app/Domains/Hifz/Http/Controllers/HifzEnrollmentController.php',
-    'app/Domains/Hifz/Http/Controllers/HifzProgramController.php',
+    // NEXT_WORK_PLAN H7b — what Hifz still names, and why it stays:
+    // - QuranProgressController: two routes bind `{student}` by type. A lookup
+    //   in the method would run after the role middleware, turning a missing
+    //   student's 404 into a 403 — a behaviour change.
+    // - The Hifz models: Eloquent relations (`student`, `teacher`, `creator`,
+    //   `classRoom`, `academicYear`) that the Blade screens walk
+    //   (`$enrollment->student->full_name`). A relation needs the related
+    //   class; a contract in its place would be a new People/Identity read
+    //   API for every screen — larger than this list is worth.
+    // - HifzScopeService: authorises the signed-in `User` the Gate passes,
+    //   asking its roles and its student/teacher record.
     'app/Domains/Hifz/Http/Controllers/QuranProgressController.php',
     'app/Domains/Hifz/Models/HifzAssignment.php',
     'app/Domains/Hifz/Models/HifzEnrollment.php',
@@ -37,9 +45,7 @@ return [
     'app/Domains/Hifz/Models/HifzSessionRecord.php',
     'app/Domains/Hifz/Models/QuranProgress.php',
     'app/Domains/Hifz/Models/RecitationPractice.php',
-    'app/Domains/Hifz/Services/HifzReportService.php',
     'app/Domains/Hifz/Services/HifzScopeService.php',
-    'app/Domains/Hifz/Services/HifzSessionService.php',
     'app/Domains/Identity/Models/User.php',
     'app/Domains/Notifications/Notifications/NewAdmissionApplication.php',
     'app/Domains/Notifications/Notifications/NewContactMessage.php',
