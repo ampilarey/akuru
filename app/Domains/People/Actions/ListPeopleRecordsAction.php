@@ -23,11 +23,12 @@ class ListPeopleRecordsAction
     /**
      * @param  iterable<int>|null  $ids  only these, when given
      */
-    public function teachers(?iterable $ids = null): Collection
+    public function teachers(?iterable $ids = null, bool $byFirstName = false): Collection
     {
         return Teacher::query()
             ->when($ids !== null, fn ($query) => $query->whereIn('id', $ids))
             ->with('user')
+            ->when($byFirstName, fn ($query) => $query->orderBy('first_name'))
             ->get();
     }
 

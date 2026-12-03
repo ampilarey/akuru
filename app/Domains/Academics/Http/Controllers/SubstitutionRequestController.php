@@ -10,7 +10,7 @@ use App\Domains\Academics\Models\Subject;
 use App\Domains\Academics\Models\SubstitutionAssignment;
 use App\Domains\Academics\Models\SubstitutionRequest;
 use App\Domains\Academics\Models\TeacherAbsence;
-use App\Domains\People\Models\Teacher;
+use App\Domains\People\Actions\ListPeopleRecordsAction;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,7 +65,7 @@ class SubstitutionRequestController extends Controller
      */
     public function create(): View
     {
-        $teachers = Teacher::with('user')->get();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers();
         $subjects = Subject::all();
         $classrooms = ClassRoom::all();
         $periods = Period::orderBy('start_time')->get();
@@ -108,7 +108,7 @@ class SubstitutionRequestController extends Controller
             'assignment.assignedBy',
         ]);
 
-        $teachers = $this->canAssign() ? Teacher::with('user')->orderBy('first_name')->get() : collect();
+        $teachers = $this->canAssign() ? app(ListPeopleRecordsAction::class)->teachers(byFirstName: true) : collect();
 
         return view('substitutions.requests.show', compact('request', 'teachers'));
     }
@@ -124,7 +124,7 @@ class SubstitutionRequestController extends Controller
             abort(403, __('substitutions.error_not_open_edit'));
         }
 
-        $teachers = Teacher::with('user')->get();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers();
         $subjects = Subject::all();
         $classrooms = ClassRoom::all();
         $periods = Period::orderBy('start_time')->get();
@@ -284,7 +284,7 @@ class SubstitutionRequestController extends Controller
 
     public function absencesCreate(): View
     {
-        $teachers = Teacher::with('user')->orderBy('first_name')->get();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers(byFirstName: true);
 
         return view('substitutions.absences.create', compact('teachers'));
     }
@@ -312,7 +312,7 @@ class SubstitutionRequestController extends Controller
 
     public function absencesEdit(TeacherAbsence $absence): View
     {
-        $teachers = Teacher::with('user')->orderBy('first_name')->get();
+        $teachers = app(ListPeopleRecordsAction::class)->teachers(byFirstName: true);
 
         return view('substitutions.absences.edit', compact('absence', 'teachers'));
     }
